@@ -13006,4 +13006,96 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }, 80);
 })();
 </script>
+<script>
+// === TGKA v1.79.6: ONLY UPGRADE ICONS INSIDE TRANSACTION CARDS TO DUOTONE THIN SVG ===
+(function initTxCardsDuotoneOnly() {
+  var CARD_SVGS = {
+    staff: '<svg class="v1796-ico inline-block align-[-2px] mr-1 shrink-0" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6" fill="currentColor" fill-opacity="0.24"/><path d="M4.5 20c0-3.7 3.3-6.3 7.5-6.3s7.5 2.6 7.5 6.3"/></svg>',
+    project: '<svg class="v1796-ico inline-block align-[-2px] mr-1 shrink-0" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V6l8-3v18H5z" fill="currentColor" fill-opacity="0.24"/><path d="M13 9l6 3v9h-6"/><path d="M3 21h18"/><path d="M8.5 9h1M8.5 13h1M8.5 17h1"/></svg>',
+    category: '<svg class="v1796-ico inline-block align-[-2px] mr-1 shrink-0" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="currentColor" fill-opacity="0.24"/><circle cx="7.2" cy="7.2" r="1.1"/></svg>',
+    group: '<svg class="v1796-ico inline-block align-[-2px] mr-1 shrink-0" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" fill-opacity="0.24"/></svg>',
+    date: '<svg class="v1796-ico inline-block align-[-2px] mr-1 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2.5" fill="currentColor" fill-opacity="0.22"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'
+  };
+
+  function swapChipVisual(chip, svgMarkup) {
+    if (!chip || chip.querySelector('.v1796-ico')) return;
+    // Xóa bỏ vòng tròn chữ tắt 2 ký tự (VD: HK, VK, SK) hoặc icon SVG/IMG cũ đứng đầu chip
+    var first = chip.firstElementChild;
+    if (first && (first.tagName === 'SVG' || first.tagName === 'IMG' || (first.tagName === 'SPAN' && (first.textContent || '').trim().length <= 2))) {
+      first.remove();
+    }
+    var extraSvg = chip.querySelector('svg');
+    if (extraSvg) extraSvg.remove();
+    chip.insertAdjacentHTML('afterbegin', svgMarkup);
+  }
+
+  function upgradeOnlyTransactionCards() {
+    var main = document.querySelector('main');
+    if (!main) return;
+
+    // Xác định đúng các thẻ giao dịch (chứa nút "Sửa" và "Xóa")
+    var editBtns = main.querySelectorAll('button');
+    for (var b = 0; b < editBtns.length; b++) {
+      var btn = editBtns[b];
+      if ((btn.textContent || '').trim() !== 'Sửa') continue;
+      var card = btn.closest('.rounded-2xl, .rounded-xl, .bg-white');
+      if (!card || card.getAttribute('data-v1796-card') === '1') continue;
+
+      var chips = card.querySelectorAll('span, div');
+      for (var i = 0; i < chips.length; i++) {
+        var el = chips[i];
+        if (!el || el.querySelector('button') || el.querySelector('.v1796-ico')) continue;
+        var txt = (el.textContent || '').trim();
+        if (!txt || txt.length > 44) continue;
+
+        // 1. Ngày tháng (VD: 28/11/2026)
+        if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(txt)) {
+          swapChipVisual(el, CARD_SVGS.date);
+          continue;
+        }
+
+        // 2. Nhân viên (VD: Hiếu KA, HK Hiếu KA, Việt KA, Sen KA, Quyển KA, Tuấn KA)
+        if (/^(?:[A-ZĐ]{2}\s*)?(Việt KA|Sen KA|Quyển KA|Hiếu KA|Tuấn KA)(\s*→.*)?$/.test(txt)) {
+          swapChipVisual(el, CARD_SVGS.staff);
+          continue;
+        }
+
+        // 3. Mã công trình (VD: TG-A TY)
+        if (/^TG-[A-ZÀ-Ỹ0-9\s\-]+$/i.test(txt)) {
+          swapChipVisual(el, CARD_SVGS.project);
+          continue;
+        }
+
+        // 4. Các thẻ chip phân loại (Chi phí công trình, Dụng cụ xây dựng...)
+        var cls = String(el.className || '');
+        if ((cls.indexOf('rounded') !== -1 || cls.indexOf('inline-flex') !== -1) &&
+            txt !== 'THU' && txt !== 'CHI' && txt !== 'ỨNG QUỸ' && txt !== 'Sửa' && txt !== 'Xóa') {
+          var isPurple = cls.indexOf('purple') !== -1 || cls.indexOf('indigo') !== -1 || cls.indexOf('violet') !== -1;
+          swapChipVisual(el, isPurple ? CARD_SVGS.group : CARD_SVGS.category);
+        }
+      }
+      card.setAttribute('data-v1796-card', '1');
+    }
+  }
+
+  if (typeof window.renderDashboard === 'function' && !window._v1796Hooked) {
+    window._v1796Hooked = true;
+    var _orig = window.renderDashboard;
+    window.renderDashboard = function() {
+      var res = _orig.apply(this, arguments);
+      upgradeOnlyTransactionCards();
+      return res;
+    };
+  }
+
+  var _obs6 = new MutationObserver(function() {
+    upgradeOnlyTransactionCards();
+  });
+
+  setTimeout(function() {
+    upgradeOnlyTransactionCards();
+    if (document.body) _obs6.observe(document.body, { childList: true, subtree: true });
+  }, 80);
+})();
+</script>
 </body>
