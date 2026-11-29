@@ -13372,4 +13372,148 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }, 80);
 })();
 </script>
+<script>
+// === TGKA v1.79.11: FIX TRUNCATED PROJECT YEAR/ADDRESS & EXCLUDE COMPLETED PROJECTS FROM "CÒN CÔNG NỢ" ===
+(function initProjectCardAndDebtTabFix() {
+  function isProjectCompletedOrAccepted(p, cardText) {
+    var st = p ? String(p.status || '').trim().toLowerCase() : '';
+    var txt = String(cardText || '').toLowerCase();
+    return (
+      st.indexOf('hoàn thành') !== -1 ||
+      st.indexOf('quyết toán') !== -1 ||
+      st.indexOf('nghiệm thu') !== -1 ||
+      st.indexOf('bàn giao') !== -1 ||
+      (p && p.hasSettlement) ||
+      txt.indexOf('hoàn thành') !== -1 ||
+      txt.indexOf('đã nghiệm thu') !== -1
+    );
+  }
+
+  function enhanceProjectsModal() {
+    var heading = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).find(function(el) {
+      return el.children.length === 0 && el.textContent &&
+             el.textContent.indexOf('Danh Sách Công Trình & Công Nợ') !== -1 &&
+             el.offsetParent !== null;
+    });
+    if (!heading) return;
+
+    var modal = heading.closest('.modal-sheet') || heading.parentElement;
+    while (modal && modal.parentElement && modal.parentElement !== document.body && modal.clientHeight < 300) {
+      modal = modal.parentElement;
+    }
+    if (!modal) return;
+
+    // Xác định tab nào đang được chọn (Tất cả / Đang thi công / Còn công nợ / Đang bảo hành)
+    var activeTabName = '';
+    var tabBtns = Array.from(modal.querySelectorAll('button'));
+    for (var t = 0; t < tabBtns.length; t++) {
+      var b = tabBtns[t];
+      var label = (b.textContent || '').trim();
+      if ((label === 'Tất cả' || label === 'Đang thi công' || label === 'Còn công nợ' || label === 'Đang bảo hành') &&
+          b.className && b.className.indexOf('bg-[#EA580C]') !== -1 || b.className.indexOf('bg-orange') !== -1) {
+        activeTabName = label;
+        break;
+      }
+    }
+
+    var cards = Array.from(modal.querySelectorAll('.rounded-2xl, .rounded-xl')).filter(function(c) {
+      var txt = c.textContent || '';
+      return txt.indexOf('Giá trị hợp đồng:') !== -1 && txt.indexOf('Công nợ còn phải thu:') !== -1;
+    });
+
+    var visibleDebtSum = 0;
+
+    cards.forEach(function(card) {
+      var cardText = card.textContent || '';
+      var codeMatch = cardText.match(/Mã KH:\s*([A-ZÀ-Ỹ0-9\s\-]+)/i);
+      var projCode = codeMatch ? codeMatch[1].trim() : '';
+      var projObj = (typeof projects !== 'undefined' && Array.isArray(projects))
+        ? projects.find(function(p) { return p && (projCode.indexOf(p.code) === 0 || (p.customer && cardText.indexOf(p.customer) !== -1)); })
+        : null;
+
+      // 1. Sửa bố cục đầu thẻ: tách 2 nút trạng thái thành hàng riêng để không bóp nghẹt tên & số năm ("Năm 2...")
+      if (card.getAttribute('data-v17911-layout') !== '1') {
+        var topFlex = card.firstElementChild;
+        if (topFlex && topFlex.children.length >= 2) {
+          topFlex.style.display = 'flex';
+          topFlex.style.flexDirection = 'column';
+          topFlex.style.alignItems = 'stretch';
+          topFlex.style.gap = '6px';
+
+          var leftInfo = topFlex.children[0];
+          var rightBadges = topFlex.children[1];
+          if (leftInfo) {
+            leftInfo.style.width = '100%';
+            leftInfo.style.maxWidth = '100%';
+            leftInfo.style.overflow = 'visible';
+            // Gỡ bỏ lớp truncate / line-clamp cắt chữ trên tên, số năm và địa chỉ
+            leftInfo.querySelectorAll('*').forEach(function(node) {
+              node.classList.remove('truncate', 'line-clamp-1', 'whitespace-nowrap');
+              node.style.whiteSpace = 'normal';
+              node.style.overflow = 'visible';
+              node.style.textOverflow = 'clip';
+            });
+            // Khôi phục đủ số năm nếu bị cắt thành "Năm 2..."
+            if (projObj && projObj.year) {
+              var yearSpan = Array.from(leftInfo.querySelectorAll('span, div')).find(function(s) {
+                return s.children.length === 0 && (s.textContent || '').indexOf('Năm') !== -1;
+              });
+              if (yearSpan) {
+                yearSpan.textContent = '• Năm ' + projObj.year;
+              }
+            }
+          }
+          if (rightBadges) {
+            rightBadges.style.display = 'flex';
+            rightBadges.style.flexWrap = 'wrap';
+            rightBadges.style.justifyContent = 'flex-start';
+            rightBadges.style.gap = '6px';
+          }
+          card.setAttribute('data-v17911-layout', '1');
+        }
+      }
+
+      // 2. Ở tab "Còn công nợ": ẩn các công trình đã nghiệm thu / hoàn thành
+      var completed = isProjectCompletedOrAccepted(projObj, cardText);
+      if (activeTabName === 'Còn công nợ' && completed) {
+        card.style.display = 'none';
+      } else {
+        card.style.display = '';
+        // Cộng lại tổng công nợ thực tế của các công trình đang hiển thị
+        var debtMatch = cardText.match(/Công nợ còn phải thu:\s*([\d\.,]+)\s*₫/);
+        if (debtMatch) {
+          var val = Number(debtMatch[1].replace(/[^\d]/g, '')) || 0;
+          visibleDebtSum += val;
+        }
+      }
+    });
+
+    // Cập nhật lại con số "Còn Phải Thu" trên thanh tóm tắt khi đang ở tab "Còn công nợ"
+    if (activeTabName === 'Còn công nợ') {
+      var summaryBoxes = Array.from(modal.querySelectorAll('div')).filter(function(d) {
+        return d.children.length === 2 && (d.textContent || '').indexOf('Còn Phải Thu') !== -1;
+      });
+      if (summaryBoxes.length > 0 && summaryBoxes[0].children[1]) {
+        summaryBoxes[0].children[1].textContent = visibleDebtSum.toLocaleString('vi-VN') + ' ₫';
+      }
+    }
+  }
+
+  ['click', 'input', 'change'].forEach(function(ev) {
+    document.addEventListener(ev, function() {
+      setTimeout(enhanceProjectsModal, 30);
+      setTimeout(enhanceProjectsModal, 120);
+    }, true);
+  });
+
+  var _obs11 = new MutationObserver(function() {
+    enhanceProjectsModal();
+  });
+
+  setTimeout(function() {
+    enhanceProjectsModal();
+    if (document.body) _obs11.observe(document.body, { childList: true, subtree: true });
+  }, 80);
+})();
+</script>
 </body>
