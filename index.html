@@ -13120,4 +13120,306 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }, 90);
 })();
 </script>
+<script>
+// === TGKA FINAL v1.79.3: TRUE DUOTONE THIN SVG + VIETINBANK TING-TING + HARD DELETE SITE LOG ON F5 ===
+(function initTgkaFinal3Points() {
+  // 1. BỘ ICON SVG NÉT MẢNH (1.65px) 2 TÔNG MÀU CHUẨN
+  var DUOTONE_SVGS = {
+    project: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18" fill="currentColor" fill-opacity="0.16"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/></svg>',
+    partner: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5" fill="currentColor" fill-opacity="0.16"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>',
+    worker: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0v1H4v-1z" fill="currentColor" fill-opacity="0.2"/><path d="M2 14h20"/><path d="M7 14v2a5 5 0 0 0 10 0v-2"/></svg>',
+    cashbook: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5" fill="currentColor" fill-opacity="0.16"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>',
+    history: '<svg class="inline-block align-[-2px] mr-1.5 shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5" fill="currentColor" fill-opacity="0.15"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+    chart: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="currentColor" fill-opacity="0.14"/><path d="M8 16v-5M12 16V8M16 16v-3"/></svg>',
+    user: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.8" fill="currentColor" fill-opacity="0.2"/><path d="M4.5 20c0-3.8 3.4-6.5 7.5-6.5s7.5 2.7 7.5 6.5"/></svg>',
+    tag: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="currentColor" fill-opacity="0.18"/><circle cx="7" cy="7" r="1.1"/></svg>',
+    folder: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" fill-opacity="0.18"/></svg>',
+    calendar: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2.5" fill="currentColor" fill-opacity="0.16"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'
+  };
+
+  function replaceButtonOrLabelIcon(el, svgMarkup) {
+    if (!el || el.getAttribute('data-v1793-icon') === '1') return;
+    var oldSvg = el.querySelector('svg');
+    if (oldSvg) {
+      var temp = document.createElement('span');
+      temp.innerHTML = svgMarkup;
+      if (temp.firstChild) oldSvg.replaceWith(temp.firstChild);
+    } else {
+      el.insertAdjacentHTML('afterbegin', svgMarkup);
+    }
+    el.setAttribute('data-v1793-icon', '1');
+  }
+
+  function applyTrueDuotoneIcons() {
+    // 4 nút danh mục & nút Báo cáo LSGD
+    document.querySelectorAll('button').forEach(function(btn) {
+      var t = (btn.textContent || '').trim();
+      if (t === 'Công trình') replaceButtonOrLabelIcon(btn, DUOTONE_SVGS.project);
+      else if (t === 'Đối tác') replaceButtonOrLabelIcon(btn, DUOTONE_SVGS.partner);
+      else if (t === 'Lương thợ') replaceButtonOrLabelIcon(btn, DUOTONE_SVGS.worker);
+      else if (t === 'Sổ quỹ') replaceButtonOrLabelIcon(btn, DUOTONE_SVGS.cashbook);
+      else if (t.indexOf('Báo cáo LSGD') !== -1) replaceButtonOrLabelIcon(btn, DUOTONE_SVGS.chart);
+    });
+
+    // Tiêu đề Lịch sử giao dịch
+    document.querySelectorAll('h2, h3, div, span').forEach(function(el) {
+      if (el.children.length <= 2 && (el.textContent || '').indexOf('Lịch sử giao dịch') !== -1 && el.querySelector('svg')) {
+        replaceButtonOrLabelIcon(el, DUOTONE_SVGS.history);
+      }
+    });
+
+    // Các thẻ giao dịch trong #tx-list
+    var txList = document.getElementById('tx-list');
+    if (!txList) return;
+    txList.querySelectorAll('span, div').forEach(function(chip) {
+      if (chip.getAttribute('data-v1793-icon') === '1') return;
+      var svg = chip.querySelector('svg');
+      if (!svg || chip.querySelector('button')) return;
+      var txt = (chip.textContent || '').trim();
+      if (!txt) return;
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(txt)) {
+        replaceButtonOrLabelIcon(chip, DUOTONE_SVGS.calendar);
+      } else if (/^(Việt KA|Sen KA|Quyển KA|Hiếu KA|Tuấn KA)$/.test(txt)) {
+        replaceButtonOrLabelIcon(chip, DUOTONE_SVGS.user);
+      } else if (txt.indexOf('TG-') === 0) {
+        replaceButtonOrLabelIcon(chip, DUOTONE_SVGS.project);
+      } else if (chip.className && chip.className.indexOf('bg-') !== -1 && chip.className.indexOf('rounded') !== -1) {
+        replaceButtonOrLabelIcon(chip, DUOTONE_SVGS.tag);
+      }
+    });
+  }
+
+  // 2. ÂM THANH "TING TING" NHẬN TIỀN VIETINBANK (CHUÔNG ĐÔI B5 -> E6 NGÂN VANG)
+  function playVietinBankTingTing(isDelete) {
+    var on = true;
+    try { on = localStorage.getItem('tgka_sound_enabled') !== '0'; } catch (e) {}
+    if (!on) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!window._vtbAudioCtx) window._vtbAudioCtx = new AC();
+      var ctx = window._vtbAudioCtx;
+      if (ctx.state === 'suspended') ctx.resume();
+      var now = ctx.currentTime;
+
+      function strikeBell(freq, startTime, duration, peakGain) {
+        // Âm cơ bản + hòa âm chuông ngân thanh thoát đặc trưng thông báo nhận tiền ngân hàng
+        var osc1 = ctx.createOscillator();
+        var osc2 = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc1.type = 'sine';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, startTime);
+        osc2.frequency.setValueAtTime(freq * 2, startTime);
+
+        var harmonicGain = ctx.createGain();
+        harmonicGain.gain.setValueAtTime(0.18, startTime);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
+
+        osc1.connect(gain);
+        osc2.connect(harmonicGain);
+        harmonicGain.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc1.start(startTime);
+        osc2.start(startTime);
+        osc1.stop(startTime + duration + 0.02);
+        osc2.stop(startTime + duration + 0.02);
+      }
+
+      if (isDelete) {
+        strikeBell(1174.66, now, 0.22, 0.16);        // D6
+        strikeBell(880.00, now + 0.11, 0.34, 0.16);  // A5
+      } else {
+        // Nhịp "Ting - Ting!" ngân vang chuẩn thông báo nhận tiền VietinBank (B5 -> E6)
+        strikeBell(987.77, now, 0.28, 0.20);         // Nốt 1: Si5 (Ting)
+        strikeBell(1318.51, now + 0.13, 0.55, 0.22); // Nốt 2: Mi6 (Ting~)
+      }
+    } catch (e) {}
+  }
+
+  window.playSuccessChime = function() { playVietinBankTingTing(false); };
+
+  // Gắn trực tiếp âm thanh VietinBank vào nút Loa cạnh Việt KA & thao tác Thêm/Sửa/Xóa
+  function bindVietinBankSoundToButtons() {
+    var spk = document.getElementById('tgka-single-speaker-btn');
+    if (spk && spk.getAttribute('data-vtb-bound') !== '1') {
+      spk.setAttribute('data-vtb-bound', '1');
+      spk.addEventListener('click', function() {
+        setTimeout(function() {
+          var on = true;
+          try { on = localStorage.getItem('tgka_sound_enabled') !== '0'; } catch (e) {}
+          if (on) playVietinBankTingTing(false);
+        }, 20);
+      });
+    }
+  }
+
+  if (!window._vtbCrudSoundHooked) {
+    window._vtbCrudSoundHooked = true;
+    document.addEventListener('click', function(e) {
+      var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!btn) return;
+      var t = (btn.textContent || '').trim();
+      if (t === 'Xóa') {
+        playVietinBankTingTing(true);
+      } else if (
+        t.indexOf('Lưu Giao Dịch') !== -1 ||
+        t.indexOf('Lưu Phiếu') !== -1 ||
+        t.indexOf('Cập Nhật') !== -1 ||
+        t.indexOf('Ghi Nhật Ký') !== -1 ||
+        t.indexOf('Lưu Nhật Ký') !== -1
+      ) {
+        playVietinBankTingTing(false);
+      }
+    }, true);
+  }
+
+  // 3. XÓA TRIỆT ĐỂ NHẬT KÝ CÔNG TRÌNH (CHỐNG HỒI SINH KHI F5 LẠI TRANG)
+  function purgeDeletedSiteLogsFromStorage() {
+    var delIds = [];
+    try {
+      var q = JSON.parse(localStorage.getItem('tgka_deleted_ids_v1') || '{}');
+      delIds = Array.isArray(q.siteLogs) ? q.siteLogs : [];
+    } catch (e) {}
+    if (!delIds.length || typeof siteLogs === 'undefined' || !Array.isArray(siteLogs)) return;
+
+    var before = siteLogs.length;
+    siteLogs = siteLogs.filter(function(l) {
+      return l && delIds.indexOf(String(l.id || '').trim()) === -1;
+    });
+    if (siteLogs.length !== before) {
+      try { localStorage.setItem('tgka_site_logs_v1', JSON.stringify(siteLogs)); } catch (e) {}
+      if (typeof saveAllLocal === 'function') saveAllLocal();
+    }
+  }
+
+  function hardDeleteSiteLogEverywhere(logId, fallbackCardText) {
+    if (typeof siteLogs === 'undefined' || !Array.isArray(siteLogs)) return;
+    var removedIds = [];
+    var cleanId = String(logId || '').trim();
+
+    siteLogs = siteLogs.filter(function(l) {
+      if (!l) return false;
+      var idStr = String(l.id || '').trim();
+      var matchById = cleanId && idStr === cleanId;
+      var matchByText = !cleanId && fallbackCardText && l.project &&
+        fallbackCardText.indexOf(l.project) !== -1 &&
+        ((l.morningWork && fallbackCardText.indexOf(l.morningWork) !== -1) ||
+         (l.afternoonWork && fallbackCardText.indexOf(l.afternoonWork) !== -1));
+      if (matchById || matchByText) {
+        if (idStr) removedIds.push(idStr);
+        return false;
+      }
+      return true;
+    });
+
+    // Lưu ngay danh sách đã xóa vào localStorage + IndexedDB để F5 không bao giờ hồi sinh
+    try {
+      localStorage.setItem('tgka_site_logs_v1', JSON.stringify(siteLogs));
+      var q = JSON.parse(localStorage.getItem('tgka_deleted_ids_v1') || '{}');
+      if (!Array.isArray(q.siteLogs)) q.siteLogs = [];
+      removedIds.forEach(function(rid) {
+        if (q.siteLogs.indexOf(rid) === -1) q.siteLogs.push(rid);
+      });
+      localStorage.setItem('tgka_deleted_ids_v1', JSON.stringify(q));
+    } catch (e) {}
+
+    if (typeof saveAllLocal === 'function') saveAllLocal();
+
+    // Cập nhật trực tiếp vào IndexedDB của Gói 3
+    if (window.indexedDB) {
+      try {
+        var req = window.indexedDB.open('TGKA_KhoiAn_IDB_v3', 1);
+        req.onsuccess = function(ev) {
+          var db = ev.target.result;
+          if (db.objectStoreNames.contains('kv_store')) {
+            var tx = db.transaction('kv_store', 'readwrite');
+            tx.objectStore('kv_store').put(siteLogs, 'tgka_site_logs_v1');
+            tx.oncomplete = function() { db.close(); };
+          } else {
+            db.close();
+          }
+        };
+      } catch (e) {}
+    }
+
+    // Đẩy ngay danh sách nhật ký mới + ID xóa lên Google Sheets
+    var url = '';
+    try { url = (typeof execUrl !== 'undefined' && execUrl) ? execUrl : (localStorage.getItem('tgka_exec_url_v1') || ''); } catch (e) {}
+    if (url) {
+      var delQueue = [];
+      try { delQueue = (JSON.parse(localStorage.getItem('tgka_deleted_ids_v1') || '{}')).siteLogs || removedIds; } catch (e) { delQueue = removedIds; }
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ siteLogs: siteLogs, deletedIds: { siteLogs: delQueue } })
+      }).then(function(r) { return r.json(); }).then(function(d) {
+        if (d && d.ok && Array.isArray(d.siteLogs)) {
+          siteLogs = d.siteLogs;
+          try {
+            localStorage.setItem('tgka_site_logs_v1', JSON.stringify(siteLogs));
+            var q2 = JSON.parse(localStorage.getItem('tgka_deleted_ids_v1') || '{}');
+            q2.siteLogs = [];
+            localStorage.setItem('tgka_deleted_ids_v1', JSON.stringify(q2));
+          } catch (e) {}
+          if (typeof saveAllLocal === 'function') saveAllLocal();
+        }
+      }).catch(function() {});
+    }
+  }
+
+  // Bắt mọi thao tác xóa trên thẻ nhật ký (ngay cả khi hàm gốc dùng confirm)
+  if (!window._v1793SiteLogHooked) {
+    window._v1793SiteLogHooked = true;
+    document.addEventListener('click', function(e) {
+      var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!btn || (btn.textContent || '').trim() !== 'Xóa') return;
+      var card = btn.closest('.rounded-2xl, .rounded-xl, .bg-white');
+      var cardTxt = card ? (card.textContent || '') : '';
+      var oc = btn.getAttribute('onclick') || '';
+      var isLog = oc.toLowerCase().indexOf('log') !== -1 || cardTxt.indexOf('Ca Sáng') !== -1 || cardTxt.indexOf('Ca Chiều') !== -1 || cardTxt.indexOf('Người ghi:') !== -1;
+      if (!isLog) return;
+
+      var m = oc.match(/['"]([^'"]+)['"]/);
+      var targetId = m ? m[1] : '';
+      setTimeout(function() {
+        // Nếu người dùng đã bấm OK trên hộp thoại xác nhận (thẻ bị xóa khỏi DOM hoặc siteLogs giảm)
+        if (!card || !document.body.contains(card) || (targetId && !siteLogs.some(function(x) { return x && x.id === targetId; }))) {
+          hardDeleteSiteLogEverywhere(targetId, cardTxt);
+        }
+      }, 120);
+    }, true);
+  }
+
+  function runFinal3Points() {
+    purgeDeletedSiteLogsFromStorage();
+    bindVietinBankSoundToButtons();
+    applyTrueDuotoneIcons();
+  }
+
+  if (typeof window.renderDashboard === 'function' && !window._v1793RenderHooked) {
+    window._v1793RenderHooked = true;
+    var _origRender = window.renderDashboard;
+    window.renderDashboard = function() {
+      purgeDeletedSiteLogsFromStorage();
+      var r = _origRender.apply(this, arguments);
+      runFinal3Points();
+      return r;
+    };
+  }
+
+  var _obs3 = new MutationObserver(function() {
+    runFinal3Points();
+  });
+
+  setTimeout(function() {
+    runFinal3Points();
+    if (document.body) _obs3.observe(document.body, { childList: true, subtree: true });
+  }, 100);
+})();
+</script>
 </body>
