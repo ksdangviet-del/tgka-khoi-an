@@ -1285,17 +1285,35 @@
   var OrigMO = window.MutationObserver;
   if (OrigMO) {
     window.MutationObserver = function(cb) {
-      var timer = null;
+      var rafId = null;
       var busy = false;
       var throttledCb = function(mutations, observer) {
         if (busy || window._isPullingSheets) return;
-        if (timer) return;
-        timer = setTimeout(function() {
-          timer = null;
+        var hasModalOpen = false;
+        for (var i = 0; i < mutations.length; i++) {
+          var m = mutations[i];
+          if (m.type === 'attributes' && m.attributeName === 'class' && m.target && m.target.classList && m.target.classList.contains('modal-sheet')) {
+            hasModalOpen = true;
+            break;
+          }
+          if (m.addedNodes && m.addedNodes.length > 0) {
+            hasModalOpen = true;
+            break;
+          }
+        }
+        if (hasModalOpen) {
+          busy = true;
+          try { cb(mutations, observer); } catch (e) {}
+          setTimeout(function() { busy = false; }, 60);
+          return;
+        }
+        if (rafId) return;
+        rafId = requestAnimationFrame(function() {
+          rafId = null;
           busy = true;
           try { cb(mutations, observer); } catch (e) {}
           setTimeout(function() { busy = false; }, 120);
-        }, 280);
+        });
       };
       return new OrigMO(throttledCb);
     };
