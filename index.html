@@ -13006,4 +13006,89 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }, 80);
 })();
 </script>
+<script>
+// === TGKA SECURITY LOCK v1.79.7: PREVENT UNAUTHORIZED ACCOUNT SWITCHING ===
+(function enforceStrictAccountLock() {
+  function getCurrentLoggedUser() {
+    try {
+      return String(
+        localStorage.getItem('tgka_auth_session_user_v174') ||
+        localStorage.getItem('tgka_auth_remembered_user_v174') ||
+        localStorage.getItem('tgka_current_user') || ''
+      ).trim();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // 1. Chặn mọi lệnh gọi switchAccount / selectAccount trực tiếp nếu khác tài khoản đang đăng nhập
+  ['switchAccount', 'selectAccount', 'setCurrentAccount', 'changeActiveUser'].forEach(function(fnName) {
+    if (typeof window[fnName] === 'function' && !window['_locked_' + fnName]) {
+      window['_locked_' + fnName] = true;
+      var origFn = window[fnName];
+      window[fnName] = function(targetId) {
+        var active = getCurrentLoggedUser();
+        var next = String(targetId || '').trim();
+        if (active && next && active !== next) {
+          if (typeof showToast === 'function') {
+            showToast('🔒 Vui lòng Đăng xuất và nhập mã PIN của ' + next + ' để chuyển tài khoản!');
+          }
+          return false;
+        }
+        return origFn.apply(this, arguments);
+      };
+    }
+  });
+
+  // 2. Trong hộp thoại Cài đặt & Tài khoản Nhân sự:
+  // - Ẩn hoàn toàn nút "Chuyển sang"
+  // - Nếu đang đăng nhập bằng tài khoản nhân viên (không phải Việt KA), ẩn luôn thẻ của Việt KA và người khác
+  function lockSettingsModalAccounts() {
+    var activeUser = getCurrentLoggedUser();
+    var modals = document.querySelectorAll('.modal-sheet');
+    for (var m = 0; m < modals.length; m++) {
+      var modal = modals[m];
+      if (!modal || modal.offsetParent === null) continue;
+      var txt = modal.textContent || '';
+      if (txt.indexOf('Tài Khoản Nhân Sự') === -1 && txt.indexOf('Cài Đặt') === -1) continue;
+
+      // Xóa bỏ toàn bộ nút "Chuyển sang"
+      var btns = modal.querySelectorAll('button');
+      for (var b = 0; b < btns.length; b++) {
+        var label = (btns[b].textContent || '').trim();
+        if (label === 'Chuyển sang') {
+          btns[b].remove();
+        }
+      }
+
+      // Nếu không phải Việt KA (Admin), ẩn các thẻ nhân sự khác trong danh sách cài đặt
+      if (activeUser && activeUser !== 'Việt KA') {
+        var allStaff = ['Việt KA', 'Sen KA', 'Quyển KA', 'Hiếu KA', 'Tuấn KA'];
+        allStaff.forEach(function(staffName) {
+          if (staffName === activeUser) return;
+          var nodes = modal.querySelectorAll('div, span');
+          for (var n = 0; n < nodes.length; n++) {
+            var el = nodes[n];
+            if (el.children.length === 0 && (el.textContent || '').trim() === staffName) {
+              var rowCard = el.closest('.rounded-2xl, .rounded-xl');
+              if (rowCard && !rowCard.classList.contains('v175-session-card')) {
+                rowCard.style.display = 'none';
+              }
+            }
+          }
+        });
+      }
+    }
+  }
+
+  var _lockObs = new MutationObserver(function() {
+    lockSettingsModalAccounts();
+  });
+
+  setTimeout(function() {
+    lockSettingsModalAccounts();
+    if (document.body) _lockObs.observe(document.body, { childList: true, subtree: true });
+  }, 80);
+})();
+</script>
 </body>
