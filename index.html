@@ -12804,4 +12804,186 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }, 150);
 })();
 </script>
+<script>
+// === TGKA FIX ITEM 1: HEADER SPEAKER NEXT TO USER BADGE + TX AUDIO + DUOTONE SVG ICONS ===
+(function initHeaderSpeakerAndDuotoneSvgFix() {
+  var DUOTONE = {
+    speakerOn: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.25"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+    speakerOff: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.12"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
+    user: '<svg class="inline-block align-[-2px] mr-1" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" fill="currentColor" fill-opacity="0.22"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
+    building: '<svg class="inline-block align-[-2px] mr-1" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2" fill="currentColor" fill-opacity="0.18"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/><path d="M10 21v-3h4v3"/></svg>',
+    tag: '<svg class="inline-block align-[-2px] mr-1" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="currentColor" fill-opacity="0.18"/><circle cx="7" cy="7" r="1.2"/></svg>',
+    folder: '<svg class="inline-block align-[-2px] mr-1" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" fill-opacity="0.18"/></svg>',
+    calendar: '<svg class="inline-block align-[-2px] mr-1" width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" fill="currentColor" fill-opacity="0.18"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    handshake: '<svg class="inline-block align-[-2px] mr-1" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" fill="currentColor" fill-opacity="0.18"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'
+  };
+
+  function isSoundOn() {
+    try { return localStorage.getItem('tgka_sound_enabled') !== '0'; } catch (e) { return true; }
+  }
+
+  function triggerBellChime(mode) {
+    if (!isSoundOn()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!window._tgkaBellCtx) window._tgkaBellCtx = new AC();
+      var ctx = window._tgkaBellCtx;
+      if (ctx.state === 'suspended') ctx.resume();
+      var now = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'triangle';
+      if (mode === 'delete') {
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.exponentialRampToValueAtTime(349.23, now + 0.18);
+      } else {
+        osc.frequency.setValueAtTime(659.25, now);
+        osc.frequency.setValueAtTime(987.77, now + 0.08);
+      }
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    } catch (e) {}
+  }
+
+  // Đặt nút Loa SVG 2 tông màu ngay bên phải thẻ Việt KA (Giám đốc / Admin)
+  function mountSpeakerBesideUserPill() {
+    var header = document.querySelector('header');
+    if (!header) return;
+
+    var userPill = header.querySelector('.v175-profile-badge');
+    if (!userPill) {
+      userPill = Array.from(header.querySelectorAll('button, div')).find(function(el) {
+        var t = el.textContent || '';
+        return (t.indexOf('Giám đốc') !== -1 || t.indexOf('Kế toán') !== -1 || t.indexOf('Quản lý thi công') !== -1 || t.indexOf('Kỹ thuật') !== -1 || t.indexOf('Cổ đông') !== -1) &&
+               el.offsetParent !== null && el.clientHeight > 20 && el.clientHeight < 60;
+      });
+    }
+    if (!userPill || !userPill.parentElement) return;
+
+    var row = userPill.parentElement;
+    var btn = document.getElementById('tgka-user-row-speaker');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'tgka-user-row-speaker';
+      btn.type = 'button';
+      btn.className = 'w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition shrink-0';
+      btn.style.cssText = 'display:inline-flex !important;align-items:center;justify-content:center;margin-left:6px;flex-shrink:0;';
+      btn.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var next = !isSoundOn();
+        try {
+          localStorage.setItem('tgka_sound_enabled', next ? '1' : '0');
+          if (typeof soundEnabled !== 'undefined') soundEnabled = next;
+        } catch (err) {}
+        refreshSpeakerIcon();
+        if (next) triggerBellChime('save');
+        if (typeof showToast === 'function') {
+          showToast(next ? 'Đã BẬT âm thanh thông báo' : 'Đã TẮT âm thanh thông báo');
+        }
+      };
+    }
+    btn.style.setProperty('display', 'inline-flex', 'important');
+    if (btn.previousElementSibling !== userPill) {
+      row.insertBefore(btn, userPill.nextSibling);
+    }
+    refreshSpeakerIcon();
+  }
+
+  function refreshSpeakerIcon() {
+    var btn = document.getElementById('tgka-user-row-speaker');
+    if (!btn) return;
+    var on = isSoundOn();
+    var svg = on ? DUOTONE.speakerOn : DUOTONE.speakerOff;
+    if (btn.innerHTML !== svg) btn.innerHTML = svg;
+    btn.style.opacity = on ? '1' : '0.55';
+    btn.setAttribute('title', on ? 'Âm thanh: Đang BẬT (Bấm để tắt)' : 'Âm thanh: Đang TẮT (Bấm để bật)');
+  }
+
+  // Phát âm thanh khi tạo, sửa hoặc xóa giao dịch nháp
+  if (!window._tgkaTxAudioListener) {
+    window._tgkaTxAudioListener = true;
+    document.addEventListener('click', function(e) {
+      var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!btn) return;
+      var label = (btn.textContent || '').trim();
+      if (label === 'Xóa') {
+        setTimeout(function() { triggerBellChime('delete'); }, 50);
+      } else if (
+        label.indexOf('Lưu Giao Dịch') !== -1 ||
+        label.indexOf('Lưu Phiếu') !== -1 ||
+        label.indexOf('Cập Nhật Giao Dịch') !== -1 ||
+        label.indexOf('Lưu Thay Đổi') !== -1 ||
+        label.indexOf('Ghi Nhật Ký') !== -1
+      ) {
+        setTimeout(function() { triggerBellChime('save'); }, 50);
+      }
+    }, true);
+  }
+
+  // Thay thế toàn bộ Emoji trên thẻ giao dịch sang Icon SVG nét mảnh 2 tông màu
+  var EMOJI_PAIRS = [
+    [/👷\s*/g, DUOTONE.user],
+    [/👤\s*/g, DUOTONE.user],
+    [/🏢\s*/g, DUOTONE.building],
+    [/🏗️\s*/g, DUOTONE.building],
+    [/🏷️?\s*/g, DUOTONE.tag],
+    [/📂\s*/g, DUOTONE.folder],
+    [/📁\s*/g, DUOTONE.folder],
+    [/📅\s*/g, DUOTONE.calendar],
+    [/📆\s*/g, DUOTONE.calendar],
+    [/🤝\s*/g, DUOTONE.handshake]
+  ];
+
+  function upgradeTxCardsToDuotoneSvg() {
+    var list = document.getElementById('tx-list');
+    if (!list) return;
+    var targets = list.querySelectorAll('span, div, p');
+    for (var i = 0; i < targets.length; i++) {
+      var el = targets[i];
+      if (!el || el.children.length > 0) continue;
+      var raw = el.textContent || '';
+      if (!raw) continue;
+      var updated = raw;
+      var hit = false;
+      for (var j = 0; j < EMOJI_PAIRS.length; j++) {
+        if (EMOJI_PAIRS[j][0].test(updated)) {
+          updated = updated.replace(EMOJI_PAIRS[j][0], EMOJI_PAIRS[j][1]);
+          hit = true;
+        }
+      }
+      if (hit) el.innerHTML = updated;
+    }
+  }
+
+  function syncItem1Fixes() {
+    mountSpeakerBesideUserPill();
+    upgradeTxCardsToDuotoneSvg();
+  }
+
+  if (typeof window.renderDashboard === 'function' && !window._tgkaItem1RenderHooked) {
+    window._tgkaItem1RenderHooked = true;
+    var _origRender = window.renderDashboard;
+    window.renderDashboard = function() {
+      var out = _origRender.apply(this, arguments);
+      syncItem1Fixes();
+      return out;
+    };
+  }
+
+  var _obs1 = new MutationObserver(function() {
+    syncItem1Fixes();
+  });
+
+  setTimeout(function() {
+    syncItem1Fixes();
+    if (document.body) _obs1.observe(document.body, { childList: true, subtree: true });
+  }, 100);
+})();
+</script>
 </body>
