@@ -11869,4 +11869,25 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }
 })();
 </script>
+<script>
+  (function unlockStartupScreen() {
+    try {
+      localStorage.setItem('tgka_logged_in_v170', '1');
+      localStorage.setItem('tgka_remember_user_v170', '1');
+      localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
+    } catch (e) {}
+    function removeLoginOverlay() {
+      document.querySelectorAll('div').forEach(function(el) {
+        if (el.children.length > 0 && el.textContent &&
+            el.textContent.indexOf('Đăng Nhập Hệ Thống Quản Lý') !== -1 &&
+            window.getComputedStyle(el).position === 'fixed') {
+          el.remove();
+        }
+      });
+    }
+    removeLoginOverlay();
+    setTimeout(removeLoginOverlay, 50);
+    setTimeout(removeLoginOverlay, 250);
+  })();
+</script>
 </body>
