@@ -12119,4 +12119,252 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   setTimeout(injectExecFieldIntoLogin, 400);
 })();
 </script>
+<script>
+// === TGKA GOI 3: INDEXEDDB STORAGE + MULTI-DEVICE AVATAR & DRIVE PHOTO SYNC ===
+(function initTgkaPackage3Suite() {
+  var DB_NAME = 'TGKA_KhoiAn_IDB_v3';
+  var STORE_NAME = 'kv_store';
+  var EXEC_KEY = 'tgka_exec_url_v1';
+  var AVATAR_KEYS = ['tgka_staff_avatars_v160', 'tgka_persistent_avatars_v175', 'tgka_avatars'];
+  var DATA_KEYS = [
+    'tgka_transactions_v1',
+    'tgka_projects_v1',
+    'tgka_partners_v1',
+    'tgka_workers_v1',
+    'tgka_site_logs_v1',
+    'tgka_deleted_ids_v1'
+  ];
+
+  // 1. KHO LƯU TRỮ DÀI HẠN INDEXEDDB (VƯỢT GIỚI HẠN 5MB CỦA SAFARI IPHONE)
+  function openIdb() {
+    return new Promise(function(resolve, reject) {
+      if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+      var req = window.indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function(e) {
+        var db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = function(e) { resolve(e.target.result); };
+      req.onerror = function(e) { reject(e.target.error); };
+    });
+  }
+
+  function idbSetMany(entries) {
+    return openIdb().then(function(db) {
+      return new Promise(function(resolve, reject) {
+        var tx = db.transaction(STORE_NAME, 'readwrite');
+        var store = tx.objectStore(STORE_NAME);
+        entries.forEach(function(pair) {
+          if (pair[1] !== null && pair[1] !== undefined) {
+            store.put(pair[1], pair[0]);
+          }
+        });
+        tx.oncomplete = function() { db.close(); resolve(true); };
+        tx.onerror = function(e) { db.close(); reject(e.target.error); };
+      });
+    }).catch(function() { return false; });
+  }
+
+  function idbGetAll(keys) {
+    return openIdb().then(function(db) {
+      return new Promise(function(resolve) {
+        var tx = db.transaction(STORE_NAME, 'readonly');
+        var store = tx.objectStore(STORE_NAME);
+        var result = {};
+        var pending = keys.length;
+        if (!pending) { db.close(); return resolve(result); }
+        keys.forEach(function(k) {
+          var req = store.get(k);
+          req.onsuccess = function() {
+            if (req.result !== undefined) result[k] = req.result;
+            if (--pending === 0) { db.close(); resolve(result); }
+          };
+          req.onerror = function() {
+            if (--pending === 0) { db.close(); resolve(result); }
+          };
+        });
+      });
+    }).catch(function() { return {}; });
+  }
+
+  // Bọc saveAllLocal() để đồng thời ghi an toàn vào IndexedDB (không bao giờ mất dữ liệu khi đầy 5MB localStorage)
+  if (typeof window.saveAllLocal === 'function' && !window._v178IdbHooked) {
+    window._v178IdbHooked = true;
+    var _origSaveAllLocal = window.saveAllLocal;
+    window.saveAllLocal = function() {
+      try {
+        _origSaveAllLocal.apply(this, arguments);
+      } catch (eQuota) {
+        // Khi localStorage chạm ngưỡng 5MB trên iOS, bỏ qua ảnh Base64 ở bản sao localStorage nhưng giữ nguyên đầy đủ ở IndexedDB
+        try {
+          var slimTxs = (typeof transactions !== 'undefined' ? transactions : []).map(function(t) {
+            var copy = Object.assign({}, t);
+            if (Array.isArray(copy.photos)) {
+              copy.photos = copy.photos.filter(function(u) { return String(u).indexOf('http') === 0; });
+            }
+            return copy;
+          });
+          localStorage.setItem('tgka_transactions_v1', JSON.stringify(slimTxs));
+          if (typeof projects !== 'undefined') localStorage.setItem('tgka_projects_v1', JSON.stringify(projects));
+          if (typeof partners !== 'undefined') localStorage.setItem('tgka_partners_v1', JSON.stringify(partners));
+          if (typeof workers !== 'undefined') localStorage.setItem('tgka_workers_v1', JSON.stringify(workers));
+          if (typeof siteLogs !== 'undefined') localStorage.setItem('tgka_site_logs_v1', JSON.stringify(siteLogs));
+        } catch (e2) {}
+      }
+
+      var batch = [];
+      try {
+        if (typeof transactions !== 'undefined') batch.push(['tgka_transactions_v1', transactions]);
+        if (typeof projects !== 'undefined') batch.push(['tgka_projects_v1', projects]);
+        if (typeof partners !== 'undefined') batch.push(['tgka_partners_v1', partners]);
+        if (typeof workers !== 'undefined') batch.push(['tgka_workers_v1', workers]);
+        if (typeof siteLogs !== 'undefined') batch.push(['tgka_site_logs_v1', siteLogs]);
+        AVATAR_KEYS.forEach(function(ak) {
+          var v = localStorage.getItem(ak);
+          if (v) batch.push([ak, v]);
+        });
+      } catch (e) {}
+      if (batch.length) idbSetMany(batch);
+    };
+  }
+
+  // Khôi phục dữ liệu từ IndexedDB nếu bộ nhớ tạm trình duyệt bị dọn dẹp hoặc thiếu dữ liệu
+  idbGetAll(DATA_KEYS.concat(AVATAR_KEYS)).then(function(stored) {
+    var changed = false;
+    if (Array.isArray(stored.tgka_transactions_v1) && typeof transactions !== 'undefined') {
+      if (transactions.length === 0 && stored.tgka_transactions_v1.length > 0) {
+        transactions = stored.tgka_transactions_v1;
+        changed = true;
+      }
+    }
+    if (Array.isArray(stored.tgka_projects_v1) && typeof projects !== 'undefined' && projects.length === 0 && stored.tgka_projects_v1.length > 0) {
+      projects = stored.tgka_projects_v1;
+      changed = true;
+    }
+    if (Array.isArray(stored.tgka_partners_v1) && typeof partners !== 'undefined' && partners.length === 0 && stored.tgka_partners_v1.length > 0) {
+      partners = stored.tgka_partners_v1;
+      changed = true;
+    }
+    if (Array.isArray(stored.tgka_workers_v1) && typeof workers !== 'undefined' && workers.length === 0 && stored.tgka_workers_v1.length > 0) {
+      workers = stored.tgka_workers_v1;
+      changed = true;
+    }
+    if (Array.isArray(stored.tgka_site_logs_v1) && typeof siteLogs !== 'undefined' && siteLogs.length === 0 && stored.tgka_site_logs_v1.length > 0) {
+      siteLogs = stored.tgka_site_logs_v1;
+      changed = true;
+    }
+
+    AVATAR_KEYS.forEach(function(ak) {
+      if (stored[ak] && !localStorage.getItem(ak)) {
+        try { localStorage.setItem(ak, stored[ak]); changed = true; } catch (e) {}
+      }
+    });
+
+    if (changed) {
+      if (typeof _lastSortedTxSig !== 'undefined') _lastSortedTxSig = '';
+      if (typeof ensureTransactionsNormalizedAndSorted === 'function') ensureTransactionsNormalizedAndSorted(true);
+      if (typeof renderDashboard === 'function') renderDashboard();
+    } else if (typeof transactions !== 'undefined' && transactions.length > 0 && typeof window.saveAllLocal === 'function') {
+      // Đồng bộ ngược bản hiện tại vào IndexedDB ngay lần đầu mở app
+      window.saveAllLocal();
+    }
+  });
+
+  // 2. ĐỒNG BỘ ẢNH ĐẠI DIỆN ĐA THIẾT BỊ QUA GOOGLE SHEETS (BaoMatPIN)
+  function getExecEndpoint() {
+    try {
+      if (typeof execUrl !== 'undefined' && execUrl) return String(execUrl).trim();
+      return String(localStorage.getItem(EXEC_KEY) || '').trim();
+    } catch (e) { return ''; }
+  }
+
+  function applyServerAvatarsMap(avatarsMap) {
+    if (!avatarsMap || typeof avatarsMap !== 'object') return;
+    var keys = Object.keys(avatarsMap);
+    if (!keys.length) return;
+    var updated = false;
+    AVATAR_KEYS.forEach(function(storeKey) {
+      var cur = {};
+      try { cur = JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) {}
+      keys.forEach(function(uid) {
+        if (avatarsMap[uid] && cur[uid] !== avatarsMap[uid]) {
+          cur[uid] = avatarsMap[uid];
+          updated = true;
+        }
+      });
+      try { localStorage.setItem(storeKey, JSON.stringify(cur)); } catch (e) {}
+    });
+    if (typeof accounts !== 'undefined' && Array.isArray(accounts)) {
+      accounts.forEach(function(acc) {
+        var id = String((acc && (acc.id || acc.name)) || '').trim();
+        if (id && avatarsMap[id]) {
+          acc.avatar = avatarsMap[id];
+          acc.photo = avatarsMap[id];
+        }
+      });
+    }
+    if (updated && typeof renderDashboard === 'function') {
+      renderDashboard();
+    }
+  }
+
+  function fetchAvatarsFromServer() {
+    var url = getExecEndpoint();
+    if (!url) return;
+    var sep = url.indexOf('?') !== -1 ? '&' : '?';
+    fetch(url + sep + 'action=getAvatars&t=' + Date.now())
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data && data.ok && data.avatars) {
+          applyServerAvatarsMap(data.avatars);
+        }
+      })
+      .catch(function() {});
+  }
+
+  function pushSingleAvatarToServer(uid, avatarDataUrl) {
+    var url = getExecEndpoint();
+    if (!url || !uid || !avatarDataUrl) return;
+    if (String(avatarDataUrl).length > 44000) return;
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'saveAvatar', userId: uid, avatar: avatarDataUrl })
+    })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        if (res && res.ok && typeof showToast === 'function') {
+          showToast('☁️ Đã đồng bộ ảnh đại diện ' + uid + ' lên máy chủ');
+        }
+      })
+      .catch(function() {});
+  }
+
+  // Theo dõi thay đổi localStorage cho ảnh đại diện để tự động đẩy lên server
+  var _origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(key, value) {
+    var prevVal = null;
+    if (AVATAR_KEYS.indexOf(key) !== -1) {
+      try { prevVal = localStorage.getItem(key); } catch (e) {}
+    }
+    _origSetItem(key, value);
+    if (AVATAR_KEYS.indexOf(key) !== -1 && value && value !== prevVal) {
+      try {
+        var oldObj = prevVal ? JSON.parse(prevVal) : {};
+        var newObj = JSON.parse(value);
+        Object.keys(newObj).forEach(function(uid) {
+          if (newObj[uid] && newObj[uid] !== oldObj[uid] && String(newObj[uid]).indexOf('data:image/') === 0) {
+            pushSingleAvatarToServer(uid, newObj[uid]);
+          }
+        });
+        idbSetMany([[key, value]]);
+      } catch (e) {}
+    }
+  };
+
+  setTimeout(fetchAvatarsFromServer, 1500);
+})();
+</script>
 </body>
