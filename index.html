@@ -10890,6 +10890,218 @@
       })();
       // === V178_CORE_END ===
 
+            // === V178_SURGICAL_FIX_START ===
+      (function applySurgicalFixesOnV178() {
+        if (window.__TGKA_V178_SURGICAL_DONE__) return;
+        window.__TGKA_V178_SURGICAL_DONE__ = true;
+
+        var SOUND_KEY = 'tgka_v178_sound_enabled';
+        var MONTHS = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, nov:11, dec:12 };
+
+        // 1. CHUẨN HÓA NGÀY CHO SAFARI IPHONE & SẮP XẾP ƯU TIÊN NGÀY GẦN NHẤT
+        function toIsoDateV178(raw) {
+          if (!raw) return '';
+          if (raw instanceof Date && !isNaN(raw.getTime())) {
+            return raw.getFullYear() + '-' + String(raw.getMonth() + 1).padStart(2, '0') + '-' + String(raw.getDate()).padStart(2, '0');
+          }
+          var s = String(raw).trim();
+          if (!s) return '';
+          var y = 0, m = 0, d = 0;
+
+          var iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+          if (iso) {
+            y = Number(iso[1]); m = Number(iso[2]); d = Number(iso[3]);
+          } else if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(s)) {
+            var dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            d = Number(dmy[1]); m = Number(dmy[2]); y = Number(dmy[3]);
+          } else {
+            var eng = s.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})/i);
+            if (eng) {
+              m = MONTHS[eng[1].slice(0, 3).toLowerCase()] || 1;
+              d = Number(eng[2]);
+              y = Number(eng[3]);
+            } else {
+              return s;
+            }
+          }
+          if (m < 1) m = 1;
+          if (m > 12) m = 12;
+          var maxD = new Date(y, m, 0).getDate();
+          if (d < 1) d = 1;
+          if (d > maxD) d = maxD;
+          return String(y) + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+        }
+
+        function normalizeAndSortTxV178() {
+          if (typeof transactions !== 'undefined' && Array.isArray(transactions)) {
+            transactions.forEach(function(t) {
+              if (t && t.date) t.date = toIsoDateV178(t.date);
+            });
+            transactions.sort(function(a, b) {
+              var da = String((a && a.date) || '');
+              var db = String((b && b.date) || '');
+              if (da !== db) return db.localeCompare(da);
+              return String((b && b.id) || '').localeCompare(String((a && a.id) || ''));
+            });
+          }
+          if (typeof siteLogs !== 'undefined' && Array.isArray(siteLogs)) {
+            siteLogs.forEach(function(l) {
+              if (l && l.date) l.date = toIsoDateV178(l.date);
+            });
+            siteLogs.sort(function(a, b) {
+              return String((b && b.date) || '').localeCompare(String((a && a.date) || ''));
+            });
+          }
+        }
+
+        // Bọc nhẹ hàm vẽ dashboard và lưu dữ liệu của v1.78 để ngày luôn chuẩn & mới nhất lên đầu
+        if (typeof renderDashboard === 'function') {
+          var _origDash = renderDashboard;
+          renderDashboard = function() {
+            normalizeAndSortTxV178();
+            var res = _origDash.apply(this, arguments);
+            injectSoundButtonAfterV178();
+            return res;
+          };
+        }
+
+        if (typeof saveAllLocal === 'function') {
+          var _origSave = saveAllLocal;
+          saveAllLocal = function() {
+            normalizeAndSortTxV178();
+            return _origSave.apply(this, arguments);
+          };
+        }
+
+        // 2. NÚT BẬT / TẮT ÂM THANH ĐỨNG NGAY SAU v1.78
+        function isSoundOn() {
+          try { return localStorage.getItem(SOUND_KEY) !== '0'; } catch (e) { return true; }
+        }
+
+        function syncAudioMute() {
+          var muted = !isSoundOn();
+          window.__TGKA_SOUND_MUTED__ = muted;
+          document.querySelectorAll('audio, video').forEach(function(el) { el.muted = muted; });
+        }
+
+        if (!window.__TGKA_V178_AUDIO_GUARD__) {
+          window.__TGKA_V178_AUDIO_GUARD__ = true;
+          var _origPlay = HTMLMediaElement.prototype.play;
+          HTMLMediaElement.prototype.play = function() {
+            if (window.__TGKA_SOUND_MUTED__) {
+              this.muted = true;
+              return Promise.resolve();
+            }
+            return _origPlay.apply(this, arguments);
+          };
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (AC && AC.prototype && AC.prototype.createGain) {
+            var _origGain = AC.prototype.createGain;
+            AC.prototype.createGain = function() {
+              var g = _origGain.apply(this, arguments);
+              if (window.__TGKA_SOUND_MUTED__ && g && g.gain) g.gain.value = 0;
+              return g;
+            };
+          }
+        }
+
+        function updateSoundBtnUI(btn) {
+          if (!btn) return;
+          var on = isSoundOn();
+          btn.style.opacity = on ? '1' : '0.6';
+          btn.setAttribute('title', on ? 'Âm thanh: Đang BẬT (Bấm để tắt)' : 'Âm thanh: Đang TẮT (Bấm để bật)');
+          btn.innerHTML = on
+            ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
+            : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+        }
+
+        function injectSoundButtonAfterV178() {
+          var header = document.querySelector('header');
+          if (!header) return;
+          var verBtn = Array.from(header.querySelectorAll('button')).find(function(b) {
+            return /^v1\.78$/i.test((b.textContent || '').trim());
+          });
+          if (!verBtn || !verBtn.parentElement) return;
+
+          var btn = document.getElementById('v178-sound-btn');
+          if (!btn) {
+            btn = document.createElement('button');
+            btn.id = 'v178-sound-btn';
+            btn.type = 'button';
+            btn.className = 'w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition shrink-0';
+            btn.onclick = function(e) {
+              e.preventDefault();
+              e.stopPropagation();
+              var next = !isSoundOn();
+              try { localStorage.setItem(SOUND_KEY, next ? '1' : '0'); } catch (err) {}
+              syncAudioMute();
+              updateSoundBtnUI(btn);
+              if (typeof showToast === 'function') {
+                showToast(next ? '🔊 Đã bật âm thanh' : '🔇 Đã tắt âm thanh');
+              }
+            };
+            verBtn.insertAdjacentElement('afterend', btn);
+          } else if (verBtn.nextElementSibling !== btn) {
+            verBtn.insertAdjacentElement('afterend', btn);
+          }
+          updateSoundBtnUI(btn);
+        }
+
+        // 3. TINH GỌN HỘP THOẠI CÀI ĐẶT v1.78 (ẨN VÒNG TRÒN ẢNH LẺ Ở GIỮA & TĂNG ĐỆM CUỘN ĐÁY)
+        function tidyAccountModalV178() {
+          var titleEl = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).find(function(el) {
+            return el.children.length === 0 && el.textContent &&
+              el.textContent.indexOf('Cài Đặt & Tài Khoản Nhân Sự') !== -1 &&
+              el.offsetParent !== null;
+          });
+          if (!titleEl) return;
+
+          var modal = titleEl.closest('.modal-sheet') || titleEl.parentElement;
+          while (modal && modal.parentElement && modal.parentElement !== document.body) {
+            if (modal.classList && modal.classList.contains('modal-sheet')) break;
+            if (modal.clientHeight > 240 && modal.clientWidth > 260) break;
+            modal = modal.parentElement;
+          }
+          if (!modal) return;
+
+          // Tìm vòng tròn avatar đứng lẻ giữa hộp PIN và danh sách 5 nhân sự để ẩn đi
+          Array.from(modal.querySelectorAll('div')).forEach(function(div) {
+            if (div.closest('.v170-pin-security-box')) return;
+            var parentText = div.parentElement ? (div.parentElement.textContent || '') : '';
+            if (parentText.indexOf('Cấp lại PIN') !== -1 && parentText.indexOf('Việt KA') !== -1) {
+              var hasAvatarCircle = div.querySelector('.rounded-full') && div.querySelectorAll('button').length === 0 && (div.textContent || '').trim().length <= 4;
+              if (hasAvatarCircle) div.style.display = 'none';
+            }
+          });
+
+          // Tăng khoảng đệm đáy để cuộn trọn tới cuối trên màn hình dọc điện thoại
+          var scrollArea = Array.from(modal.children).find(function(ch) {
+            return ch.tagName === 'DIV' && ch.scrollHeight >= ch.clientHeight;
+          });
+          if (scrollArea) scrollArea.style.paddingBottom = '90px';
+        }
+
+        if (typeof openModal === 'function') {
+          var _origOpen = openModal;
+          openModal = function(modalId) {
+            var r = _origOpen.apply(this, arguments);
+            if (String(modalId || '').indexOf('account') !== -1) {
+              setTimeout(tidyAccountModalV178, 30);
+              setTimeout(tidyAccountModalV178, 150);
+            }
+            return r;
+          };
+        }
+
+        setTimeout(function() {
+          syncAudioMute();
+          normalizeAndSortTxV178();
+          if (typeof renderDashboard === 'function') renderDashboard();
+          injectSoundButtonAfterV178();
+        }, 200);
+      })();
+      // === V178_SURGICAL_FIX_END ===
+
       function copyAppsScriptCode() {
         const cfg = resolveVersionConfig(ACTIVE_VERSION);
         const code = cfg.features.twoWaySheetsSync5SheetsV155
