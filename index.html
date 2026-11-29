@@ -2407,6 +2407,9 @@
       function updateSoundButtonVisual() {
         const btn = document.getElementById('header-sound-btn');
         if (!btn) return;
+        const stateStr = soundEnabled ? '1' : '0';
+        if (btn.getAttribute('data-sound-state') === stateStr) return;
+        btn.setAttribute('data-sound-state', stateStr);
         btn.style.opacity = soundEnabled ? '1' : '0.6';
         btn.setAttribute('title', soundEnabled ? 'Âm thanh: Đang BẬT (Bấm để tắt)' : 'Âm thanh: Đang TẮT (Bấm để bật)');
         btn.innerHTML = soundEnabled
@@ -6661,34 +6664,57 @@ function openCashbookModal(tab = 'overview') {
       }
 
       async function pullAllDataFromSheets() {
+        if (window._isPullingSheets) return;
         saveSyncUrl();
         if (!execUrl) {
           showToast('⚠️ Vui lòng dán link Google Apps Script /exec trước');
           return;
         }
+        window._isPullingSheets = true;
         const stEl = document.getElementById('sync-status-label');
-        if (stEl) stEl.textContent = 'Đang tải dữ liệu từ Google Sheets...';
+        const btnPull = document.getElementById('btn-pull-from-sheets');
+        if (btnPull) btnPull.disabled = true;
+        if (stEl) stEl.textContent = 'Đang kết nối Google Sheets...';
+
+        const yieldUi = () => new Promise(r => setTimeout(r, 25));
+
         try {
           const sep = execUrl.includes('?') ? '&' : '?';
           const res = await fetch(`${execUrl}${sep}action=loadAll&t=${Date.now()}`);
+          if (stEl) stEl.textContent = 'Đang giải mã dữ liệu 5 trang tính...';
+          await yieldUi();
+
           const data = await res.json();
           if (!data || !data.ok) {
             throw new Error(data?.error || 'Phản hồi không hợp lệ');
           }
+
           if (Array.isArray(data.projects)) projects = data.projects;
           if (Array.isArray(data.partners)) partners = data.partners;
           if (Array.isArray(data.workers)) workers = data.workers;
           if (Array.isArray(data.transactions)) transactions = data.transactions;
           if (Array.isArray(data.siteLogs)) siteLogs = data.siteLogs;
 
+          if (stEl) stEl.textContent = `Đang sắp xếp ${transactions.length} giao dịch...`;
+          await yieldUi();
+
+          _lastSortedTxSig = '';
+          ensureTransactionsNormalizedAndSorted(true);
+          await yieldUi();
+
           saveAllLocal();
+          await yieldUi();
+
           renderDashboard();
           if (stEl) stEl.textContent = `Đã tải về: ${transactions.length} GD • ${projects.length} CT`;
           playSuccessChime();
           showToast(`Đã tải đồng bộ từ Sheets (${transactions.length} GD, ${projects.length} CT)`);
         } catch (err) {
           if (stEl) stEl.textContent = 'Lỗi đọc Sheets (kiểm tra quyền Anyone)';
-          showToast('⚠️ Không đọc được từ Sheets. Hãy kiểm tra Mã.gs v1.55 và quyền truy cập Anyone');
+          showToast('⚠️ Không đọc được từ Sheets. Hãy kiểm tra Mã.gs và quyền truy cập Anyone');
+        } finally {
+          window._isPullingSheets = false;
+          if (btnPull) btnPull.disabled = false;
         }
       }
 
