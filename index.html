@@ -488,7 +488,7 @@
 
           <div class="flex items-center gap-1.5 flex-shrink-0">
             <button id="header-version-pill" onclick="openVersionModal()" class="glass-pill h-7 px-2.5 rounded-full text-white text-[11px] font-semibold">v1.78</button>
-            <button onclick="toggleSound()" title="Bật / Tắt âm thanh" class="glass-pill w-7 h-7 rounded-full text-white flex items-center justify-center">
+            <button id="header-sound-btn" onclick="toggleSound()" title="Bật / Tắt âm thanh" class="glass-pill w-7 h-7 rounded-full text-white flex items-center justify-center transition">
               <svg class="svg-duo" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="rgba(255,255,255,0.2)"/>
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
@@ -2130,24 +2130,91 @@
       // =========================================================================
       // 4. TÍNH TOÁN DÒNG TIỀN, TỒN QUỸ NHÂN SỰ, CÔNG TRÌNH & ĐỐI TÁC
       // =========================================================================
+            const _MONTH_MAP_V178 = {
+        jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+        jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12
+      };
+
+      function normalizeIsoDateV178(raw) {
+        if (!raw) return '';
+        if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+        if (raw instanceof Date && !isNaN(raw.getTime())) {
+          return raw.getFullYear() + '-' +
+            String(raw.getMonth() + 1).padStart(2, '0') + '-' +
+            String(raw.getDate()).padStart(2, '0');
+        }
+        const s = String(raw).trim();
+        if (!s) return '';
+        let y = 0, m = 0, d = 0;
+
+        const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (iso) {
+          y = Number(iso[1]); m = Number(iso[2]); d = Number(iso[3]);
+        } else if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(s)) {
+          const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+          d = Number(dmy[1]); m = Number(dmy[2]); y = Number(dmy[3]);
+        } else {
+          const eng = s.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})/i);
+          if (eng) {
+            m = _MONTH_MAP_V178[eng[1].slice(0, 3).toLowerCase()] || 1;
+            d = Number(eng[2]);
+            y = Number(eng[3]);
+          } else {
+            return s;
+          }
+        }
+        if (m < 1) m = 1;
+        if (m > 12) m = 12;
+        const maxD = new Date(y, m, 0).getDate();
+        if (d < 1) d = 1;
+        if (d > maxD) d = maxD;
+        return String(y) + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      }
+
+      let _lastSortedTxSig = '';
+      function ensureTransactionsNormalizedAndSorted(force) {
+        if (!Array.isArray(transactions) || !transactions.length) return;
+        const firstId = String(transactions[0].id || '');
+        const lastId = String(transactions[transactions.length - 1].id || '');
+        const sig = transactions.length + '|' + firstId + '|' + lastId;
+        if (!force && sig === _lastSortedTxSig) return;
+
+        for (let i = 0; i < transactions.length; i++) {
+          if (transactions[i] && transactions[i].date) {
+            transactions[i].date = normalizeIsoDateV178(transactions[i].date);
+          }
+        }
+        transactions.sort((a, b) => {
+          const da = String((a && a.date) || '');
+          const db = String((b && b.date) || '');
+          if (da !== db) return db > da ? 1 : -1;
+          const ia = String((a && a.id) || '');
+          const ib = String((b && b.id) || '');
+          const impA = ia.startsWith('IMP_NL_') ? 1 : 0;
+          const impB = ib.startsWith('IMP_NL_') ? 1 : 0;
+          if (impB !== impA) return impB - impA;
+          const seqA = Number((ia.match(/(\d+)$/) || [0, 0])[1]);
+          const seqB = Number((ib.match(/(\d+)$/) || [0, 0])[1]);
+          return seqB - seqA;
+        });
+        _lastSortedTxSig = transactions.length + '|' + String(transactions[0].id || '') + '|' + String(transactions[transactions.length - 1].id || '');
+      }
+
       function getFilteredTransactions() {
+        ensureTransactionsNormalizedAndSorted(false);
+        const cy = periodCursor.getFullYear();
+        const cm = periodCursor.getMonth() + 1;
+        const cd = periodCursor.getDate();
+
         return transactions.filter(tx => {
           if (periodMode === 'all') return true;
-          if (!tx.date) return false;
-          const d = new Date(tx.date + 'T00:00:00');
-          if (isNaN(d.getTime())) return true;
-          if (periodMode === 'day') {
-            return d.getFullYear() === periodCursor.getFullYear() &&
-                  d.getMonth() === periodCursor.getMonth() &&
-                  d.getDate() === periodCursor.getDate();
-          }
-          if (periodMode === 'month') {
-            return d.getFullYear() === periodCursor.getFullYear() &&
-                  d.getMonth() === periodCursor.getMonth();
-          }
-          if (periodMode === 'year') {
-            return d.getFullYear() === periodCursor.getFullYear();
-          }
+          const iso = normalizeIsoDateV178(tx && tx.date);
+          const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (!m) return false;
+          const ty = Number(m[1]), tm = Number(m[2]), td = Number(m[3]);
+          if (periodMode === 'day') return ty === cy && tm === cm && td === cd;
+          if (periodMode === 'month') return ty === cy && tm === cm;
+          if (periodMode === 'year') return ty === cy;
           return true;
         });
       }
@@ -2304,9 +2371,6 @@
         };
       }
 
-      // =========================================================================
-      // 5. ĐIỀU HƯỚNG KỲ THỜI GIAN, BỘ LỌC & KẾT XUẤT MÀN HÌNH CHÍNH (renderDashboard)
-      // =========================================================================
       function getPeriodDisplayLabel() {
         const y = periodCursor.getFullYear();
         const m = String(periodCursor.getMonth() + 1).padStart(2, '0');
@@ -2338,14 +2402,24 @@
         renderDashboard();
       }
 
+      function updateSoundButtonVisual() {
+        const btn = document.getElementById('header-sound-btn');
+        if (!btn) return;
+        btn.style.opacity = soundEnabled ? '1' : '0.6';
+        btn.setAttribute('title', soundEnabled ? 'Âm thanh: Đang BẬT (Bấm để tắt)' : 'Âm thanh: Đang TẮT (Bấm để bật)');
+        btn.innerHTML = soundEnabled
+          ? `<svg class="svg-duo" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="rgba(255,255,255,0.2)"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`
+          : `<svg class="svg-duo" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+      }
+
       function toggleSound() {
         soundEnabled = !soundEnabled;
         localStorage.setItem('tgka_sound_v1', soundEnabled ? '1' : '0');
+        updateSoundButtonVisual();
         if (soundEnabled) playSuccessChime(true);
-        showToast(soundEnabled ? 'Đã bật chuông thông báo' : 'Đã tắt âm thanh');
+        showToast(soundEnabled ? '🔊 Đã bật âm thanh thông báo' : '🔇 Đã tắt âm thanh');
       }
-
-      function resetDashboardFilters() {
+function resetDashboardFilters() {
         const sEl = document.getElementById('search-input');
         const tEl = document.getElementById('filter-type');
         const stEl = document.getElementById('filter-staff');
@@ -2659,11 +2733,20 @@
           return true;
         });
 
-        const countLbl = document.getElementById('history-count-label');
+                const countLbl = document.getElementById('history-count-label');
         if (countLbl) countLbl.textContent = String(list.length);
+
+        updateSoundButtonVisual();
 
         const listEl = document.getElementById('tx-history-list');
         if (!listEl) return;
+
+        const filterSig = [periodMode, periodCursor.toDateString(), fType, fStaff, fProj, q].join('|');
+        if (window._v178FilterSig !== filterSig) {
+          window._v178FilterSig = filterSig;
+          window._v178VisibleLimit = 40;
+        }
+        const visibleLimit = window._v178VisibleLimit || 40;
 
         if (!list.length) {
           listEl.innerHTML = `
@@ -2675,50 +2758,119 @@
           return;
         }
 
+        const escCard = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const avatarMetaMap = {
+          'Việt KA':  { initials: 'VK', bg: '#EA580C', color: '#FFFFFF' },
+          'Sen KA':   { initials: 'SK', bg: '#0284C7', color: '#FFFFFF' },
+          'Hiếu KA':  { initials: 'HK', bg: '#059669', color: '#FFFFFF' },
+          'Quyển KA': { initials: 'QK', bg: '#7C3AED', color: '#FFFFFF' }
+        };
+        let savedAvatars = {};
+        try { savedAvatars = JSON.parse(localStorage.getItem('tgka_staff_avatars_v160') || '{}'); } catch (e) {}
+
+        const renderStaffAvatarMini = (staffName) => {
+          const name = String(staffName || '').trim();
+          const meta = avatarMetaMap[name];
+          if (!meta) return '';
+          if (savedAvatars[name]) {
+            return `<img src="${savedAvatars[name]}" alt="${escCard(name)}" class="rounded-full object-cover inline-block shrink-0 border border-white shadow-2xs" style="width:17px;height:17px;margin-right:4px;"/>`;
+          }
+          return `<span class="rounded-full inline-flex items-center justify-center font-extrabold shrink-0 border border-white/80 shadow-2xs" style="width:17px;height:17px;background:${meta.bg};color:${meta.color};font-size:8px;line-height:1;margin-right:4px;">${meta.initials}</span>`;
+        };
+
+        const detectInternalGrp = (tx) => {
+          if (!tx) return '';
+          const rawGrp = String(tx.internalGroup || '').trim();
+          const text = (rawGrp + ' ' + (tx.category || '') + ' ' + (tx.note || '')).toLowerCase();
+          if (rawGrp.includes('Văn phòng') || text.includes('trả lương') || text.includes('tiền bảo hiểm') || text.includes('tiền vp') || text.includes('văn phòng') || text.includes('thưởng') || text.includes('khám sk') || text.includes('đồng phục') || text.includes('máy photo')) return 'Văn phòng';
+          if (rawGrp.includes('Máy móc') || rawGrp.includes('Dụng cụ') || text.includes('cây chống') || text.includes('ván sàn') || text.includes('cốt pha') || text.includes('que hàn') || text.includes('mũi khoan') || text.includes('thước') || text.includes('dây xây') || text.includes('máy đầm') || text.includes('quấn mô tơ') || text.includes('lưới') || text.includes('xẻng') || text.includes('máy cắt') || text.includes('máy bơm') || text.includes('bắn ghim') || text.includes('ốc vít') || text.includes('xe rùa') || text.includes('xốp') || text.includes('đinh bt')) return 'Dụng cụ xây dựng';
+          if (rawGrp.includes('Xăng xe') || rawGrp.includes('Xe bán tải') || text.includes('xe bán tải') || text.includes('đổ dầu') || text.includes('đăng kiểm') || text.includes('bảo dưỡng xe')) return 'Xe bán tải';
+          if (rawGrp.includes('Nuôi ăn') || rawGrp.includes('Nhà thợ') || text.includes('ứng công thợ') || text.includes('lương thợ') || text.includes('tiền ăn') || text.includes('mua gạo') || text.includes('thuốc lá') || text.includes('gia vị') || text.includes('đổi ga') || text.includes('đổi nước') || text.includes('liên hoan') || text.includes('tiền nhà') || text.includes('tiền điện') || text.includes('tiền nước') || text.includes('sửa xe máy') || text.includes('mua chè') || text.includes('lễ cúng') || text.includes('tạm trú')) return 'Nhà thợ';
+          return rawGrp;
+        };
+
         const hasV146 = !!f.v146ProfitGlossaryPreviewAndSplitCommon;
-        listEl.innerHTML = list.map(tx => {
+        const visibleSlice = list.slice(0, visibleLimit);
+
+        const cardsHtml = visibleSlice.map(tx => {
           const isTransfer = tx.type === 'ChuyenQuy';
           const isThu = tx.type === 'Thu';
           const isChi = tx.type === 'Chi';
-          const amtColor = isTransfer ? 'text-sky-700' : (isThu ? 'text-[#059669]' : (isChi ? 'text-[#DC2626]' : 'text-slate-700'));
+          const badgeBg = isThu ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (isTransfer ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-rose-50 text-rose-700 border-rose-200');
+          const badgeText = isThu ? 'THU' : (isTransfer ? 'CHUYỂN QUỸ' : 'CHI');
+          const amtColor = isTransfer ? 'text-blue-600' : (isThu ? 'text-emerald-600' : 'text-rose-600');
+          const sign = isTransfer ? '⇄ ' : (isThu ? '+' : (isChi ? '-' : ''));
           const amtText = privacyMasked
             ? `*** <span class="vnd-u">₫</span>`
-            : `${isTransfer ? '⇄ ' : (isThu ? '+' : (isChi ? '-' : ''))}${formatVNDHtml(tx.amount)}`;
+            : `${sign}${formatVNDHtml(tx.amount)}`;
 
-          const tagLabel = isTransfer
-            ? `${tx.staff} → ${tx.recipient}`
-            : [tx.staff, tx.partner || tx.project].filter(Boolean).join(' • ');
-
+          const staffDisplay = isTransfer && tx.recipient
+            ? `${escCard(tx.staff || 'Việt KA')} → ${escCard(tx.recipient)}`
+            : escCard(tx.staff || 'Việt KA');
+          const titleText = escCard(tx.note || tx.category || (isThu ? 'Thu tiền hợp đồng' : 'Chi phí công trình'));
+          const resolvedGroup = detectInternalGrp(tx);
           const isUnassignedChi = hasV146 && isChi && !tx.project;
           const photos = Array.isArray(tx.photos) ? tx.photos : [];
 
+          let tagsHtml = '';
+          if (tx.project) {
+            tagsHtml += `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-orange-50 text-[#C2410C] border border-orange-200">🏗️ ${escCard(tx.project)}</span>`;
+          } else if (isChi) {
+            tagsHtml += `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-medium bg-amber-50 text-amber-800 border border-amber-200/80">Chi chung / Chưa gắn CT</span>`;
+          }
+          if (tx.partner) {
+            tagsHtml += `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">🤝 Đối tác: ${escCard(tx.partner)}</span>`;
+          }
+          if (tx.category && tx.category !== tx.note) {
+            tagsHtml += `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">🏷️ ${escCard(tx.category)}</span>`;
+          }
+          if (resolvedGroup) {
+            tagsHtml += `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-purple-50 text-purple-800 border border-purple-200">🏢 ${escCard(resolvedGroup)}</span>`;
+          }
+          if (photos.length) {
+            tagsHtml += `<button type="button" onclick="openTxProofPhotoGallery('${escCard(tx.id)}', 0)" class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">🖼️ ${photos.length} ảnh</button>`;
+          }
+
           return `
             <div class="report-card !p-3 space-y-1.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-full bg-[#FFF7ED] border border-[#FED7AA] text-[#C2410C] text-[10.5px] font-semibold truncate">${tagLabel || 'TGKA Khởi An'}</span>
-                <span class="text-[13px] font-semibold ${amtColor} amount-nowrap flex-shrink-0">${amtText}</span>
-              </div>
-
-              <div class="flex items-center justify-between gap-2">
-                <div class="text-[12.5px] font-semibold text-slate-900 truncate min-w-0">${tx.note || tx.category || '(Không có nội dung)'}</div>
-                <div class="flex items-center gap-1 flex-shrink-0">
-                  ${isUnassignedChi ? `<button type="button" onclick="openSplitCommonTransaction('${tx.id}')" class="h-7 px-2.5 rounded-full bg-[#FFF7ED] border border-[#FED7AA] text-[#EA580C] text-[10.5px] font-bold">Tách CT</button>` : ''}
-                  <button type="button" onclick="editTransaction('${tx.id}')" class="h-7 px-2.5 rounded-full bg-slate-100 text-slate-700 text-[10.5px] font-semibold">Sửa</button>
-                  <button type="button" onclick="deleteTransaction('${tx.id}')" class="h-7 px-2.5 rounded-full bg-rose-50 text-[#DC2626] text-[10.5px] font-semibold">Xóa</button>
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center flex-wrap gap-1.5 min-w-0">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-[#9A3412] text-[11px] font-bold whitespace-nowrap">
+                    ${renderStaffAvatarMini(tx.staff)}${staffDisplay}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md border text-[10px] font-extrabold tracking-wide whitespace-nowrap ${badgeBg}">${badgeText}</span>
                 </div>
+                <span class="text-[13.5px] font-extrabold ${amtColor} amount-nowrap flex-shrink-0">${amtText}</span>
               </div>
 
-              <div class="flex flex-wrap items-center gap-1.5 text-[10.5px] text-slate-400">
-                <span class="tabular-nums">📅 ${formatShortVNDate(tx.date)}</span>
-                ${tx.project ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">${tx.project}</span>` : (isChi ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/70 font-medium">Chi chung / Chưa gắn CT</span>` : '')}
-                ${photos.length ? `<button type="button" onclick="openTxProofPhotoGallery('${tx.id}', 0)" class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 font-semibold">🖼️ ${photos.length} ảnh</button>` : ''}
+              <div class="text-[13px] font-bold text-slate-800 leading-snug break-words">${titleText}</div>
+
+              ${tagsHtml ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${tagsHtml}</div>` : ''}
+
+              <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                <span class="text-[11px] font-medium text-slate-500 tabular-nums whitespace-nowrap">📅 ${formatShortVNDate(tx.date)}</span>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                  ${isUnassignedChi ? `<button type="button" onclick="openSplitCommonTransaction('${escCard(tx.id)}')" class="px-2.5 py-1 rounded-lg bg-[#FFF7ED] border border-[#FED7AA] text-[#EA580C] text-[11px] font-bold">Tách CT</button>` : ''}
+                  <button type="button" onclick="editTransaction('${escCard(tx.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Sửa</button>
+                  <button type="button" onclick="deleteTransaction('${escCard(tx.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">Xóa</button>
+                </div>
               </div>
             </div>
           `;
         }).join('');
-      }
 
-      function openCashbookModal(tab = 'overview') {
+        const remaining = list.length - visibleSlice.length;
+        const loadMoreHtml = remaining > 0
+          ? `<div class="py-2 text-center">
+              <button type="button" onclick="window._v178VisibleLimit=(window._v178VisibleLimit||40)+40;renderDashboard();" class="h-9 px-4 rounded-full bg-[#FFF7ED] hover:bg-orange-100 text-[#EA580C] border border-[#FED7AA] text-[12px] font-bold shadow-2xs transition">
+                ⬇ Xem thêm ${Math.min(40, remaining)} giao dịch cũ hơn (còn ${remaining} phiếu)
+              </button>
+            </div>`
+          : '';
+
+        listEl.innerHTML = cardsHtml + loadMoreHtml;
+      }
+function openCashbookModal(tab = 'overview') {
         const cfg = resolveVersionConfig(ACTIVE_VERSION);
         const hasV142 = !!cfg.features.revenueHeroAndFinancialReportExport;
         const hasV144 = !!cfg.features.focusedFinancialReportV144;
@@ -6807,7 +6959,7 @@
           if (typeof renderDashboard === 'function') renderDashboard();
         };
 
-        function enrichTransactionCards() {
+        function enrichTransactionCards() { return; } function _unusedEnrichTransactionCards() {
           if (typeof transactions === 'undefined' || !Array.isArray(transactions) || !transactions.length) return;
           var txById = {};
           transactions.forEach(function(t) { if (t && t.id) txById[String(t.id)] = t; });
