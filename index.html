@@ -13926,4 +13926,23 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }
 })();
 </script>
+<style id="tgka-v17919-no-bottom-whitespace">
+@media (max-width: 639px) {
+  .modal-sheet.v17918-tx-matched-sheet {
+    height: 82dvh !important;
+    max-height: 82dvh !important;
+    padding-bottom: 0px !important;
+  }
+  /* Gỡ bỏ mọi lớp giới hạn chiều cao cũ (max-h-[...]) bên trong để vùng nội dung cuộn kéo sát xuống đáy màn hình */
+  .modal-sheet.v17918-tx-matched-sheet > div:not(:first-child) {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px) !important;
+    margin-bottom: 0px !important;
+  }
+}
+</style>
 </body>
