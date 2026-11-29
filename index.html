@@ -4891,7 +4891,7 @@ function openCashbookModal(tab = 'overview') {
         const tx = transactions.find(t => t.id === id);
         if (!tx) return;
         requestConfirmDelete(`Bạn có chắc chắn muốn xóa giao dịch "${tx.note || tx.category}" (${formatVND(tx.amount)}) không?`, () => {
-          trackDeletedIdV178('transactions', id); transactions = transactions.filter(t => t.id !== id);
+          trackDeletedIdV178('transactions', id); trackDeletedIdV178('transactions', id); transactions = transactions.filter(t => t.id !== id);
           saveAllLocal();
           renderDashboard();
           showToast('Đã xóa giao dịch');
@@ -6031,7 +6031,7 @@ function openCashbookModal(tab = 'overview') {
 
       function deleteCatalogProject(code) {
         requestConfirmDelete(`Bạn có chắc chắn muốn xóa công trình "${code}" khỏi danh mục không?`, () => {
-          trackDeletedIdV178('projects', code); projects = projects.filter(p => p.code !== code);
+          trackDeletedIdV178('projects', code); trackDeletedIdV178('projects', code); projects = projects.filter(p => p.code !== code);
           saveAllLocal();
           renderCatalogModal();
           renderDashboard();
@@ -6078,7 +6078,7 @@ function openCashbookModal(tab = 'overview') {
         const pt = partners.find(x => x.id === id);
         if (!pt) return;
         requestConfirmDelete(`Bạn có chắc chắn muốn xóa hợp đồng đối tác "${pt.name}" không?`, () => {
-          trackDeletedIdV178('partners', id); partners = partners.filter(x => x.id !== id);
+          trackDeletedIdV178('partners', id); trackDeletedIdV178('partners', id); partners = partners.filter(x => x.id !== id);
           saveAllLocal();
           renderCatalogModal();
           renderDashboard();
@@ -6132,7 +6132,7 @@ function openCashbookModal(tab = 'overview') {
         const w = workers.find(x => x.id === id);
         if (!w) return;
         requestConfirmDelete(`Bạn có chắc chắn muốn xóa thợ "${w.name}" khỏi danh sách không?`, () => {
-          trackDeletedIdV178('workers', id); workers = workers.filter(x => x.id !== id);
+          trackDeletedIdV178('workers', id); trackDeletedIdV178('workers', id); workers = workers.filter(x => x.id !== id);
           saveAllLocal();
           renderCatalogModal();
           showToast('Đã xóa thợ ' + w.name);
@@ -6661,6 +6661,36 @@ function openCashbookModal(tab = 'overview') {
         execUrl = val;
         saveAllLocal();
         showToast('Đã lưu link Google Sheets /exec');
+      }
+
+      function getDeletedIdsQueueV178() {
+        try {
+          const raw = localStorage.getItem('tgka_deleted_ids_v1');
+          const parsed = raw ? JSON.parse(raw) : {};
+          return {
+            transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+            projects: Array.isArray(parsed.projects) ? parsed.projects : [],
+            partners: Array.isArray(parsed.partners) ? parsed.partners : [],
+            workers: Array.isArray(parsed.workers) ? parsed.workers : [],
+            siteLogs: Array.isArray(parsed.siteLogs) ? parsed.siteLogs : []
+          };
+        } catch (e) {
+          return { transactions: [], projects: [], partners: [], workers: [], siteLogs: [] };
+        }
+      }
+
+      function trackDeletedIdV178(bucket, itemId) {
+        if (!bucket || !itemId) return;
+        const q = getDeletedIdsQueueV178();
+        const key = String(itemId).trim();
+        if (key && !q[bucket].includes(key)) {
+          q[bucket].push(key);
+          try { localStorage.setItem('tgka_deleted_ids_v1', JSON.stringify(q)); } catch (e) {}
+        }
+      }
+
+      function clearDeletedIdsQueueV178() {
+        try { localStorage.removeItem('tgka_deleted_ids_v1'); } catch (e) {}
       }
 
       function getDeletedIdsQueueV178() {
