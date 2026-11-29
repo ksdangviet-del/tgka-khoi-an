@@ -13269,4 +13269,107 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }, 80);
 })();
 </script>
+<script>
+// === TGKA v1.79.10: ALWAYS ENFORCE "Đang thi công" PROJECTS EVERY TIME "GHI NHẬT KÝ MỚI" OPENS ===
+(function enforceActiveProjectsOnEveryReopen() {
+  function getActiveProjectsOnly() {
+    if (typeof projects === 'undefined' || !Array.isArray(projects)) return [];
+    var active = projects.filter(function(p) {
+      if (!p || !p.code) return false;
+      var st = String(p.status || '').trim().toLowerCase();
+      return st.indexOf('đang thi công') !== -1 || st === 'active';
+    });
+    if (active.length > 0) return active;
+
+    return projects.filter(function(p) {
+      if (!p || !p.code) return false;
+      var st = String(p.status || '').trim().toLowerCase();
+      if (
+        st.indexOf('hoàn') !== -1 ||
+        st.indexOf('bàn giao') !== -1 ||
+        st.indexOf('quyết toán') !== -1 ||
+        st.indexOf('kết thúc') !== -1 ||
+        st.indexOf('xong') !== -1 ||
+        st.indexOf('dừng') !== -1 ||
+        st.indexOf('hủy') !== -1
+      ) return false;
+      if (p.hasSettlement || (p.handoverDate && String(p.handoverDate).trim() !== '')) return false;
+      return (Number(p.year) || 2026) >= 2026;
+    });
+  }
+
+  function sanitizeNewLogProjectDropdown() {
+    var heading = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).find(function(el) {
+      return el.children.length === 0 && el.textContent &&
+             el.textContent.indexOf('Nhật Ký Công Trình & Chấm Công') !== -1 &&
+             el.offsetParent !== null;
+    });
+    if (!heading) return;
+
+    var modal = heading.closest('.modal-sheet') || heading.parentElement;
+    while (modal && modal.parentElement && modal.parentElement !== document.body && modal.clientHeight < 300) {
+      modal = modal.parentElement;
+    }
+    if (!modal) return;
+
+    var newTabBtn = Array.from(modal.querySelectorAll('button')).find(function(b) {
+      return (b.textContent || '').trim() === 'Ghi Nhật Ký Mới';
+    });
+    if (newTabBtn && newTabBtn.className.indexOf('bg-white') !== -1 && newTabBtn.className.indexOf('text-slate') !== -1) {
+      return;
+    }
+
+    var activeList = getActiveProjectsOnly();
+    if (!activeList.length) return;
+    var activeCodes = activeList.map(function(p) { return String(p.code).trim(); });
+
+    var selects = Array.from(modal.querySelectorAll('select'));
+    for (var i = 0; i < selects.length; i++) {
+      var sel = selects[i];
+      if (!sel || sel.offsetParent === null) continue;
+      var firstOpt = sel.options && sel.options[0] ? (sel.options[0].textContent || '').trim() : '';
+      if (firstOpt.indexOf('Tất cả') !== -1) continue;
+
+      var wrap = sel.parentElement;
+      var lbl = wrap ? (wrap.textContent || '') : '';
+      if (sel.id !== 'log-project' && lbl.indexOf('Công trình') === -1) continue;
+
+      // Kiểm tra thực tế số lượng option hiện tại trong <select>; nếu khác danh sách đang thi công thì ghi đè lại ngay
+      var currentOpts = Array.from(sel.options).map(function(o) { return o.value; });
+      var needsRewrite = currentOpts.length !== activeCodes.length ||
+        currentOpts.some(function(code, idx) { return code !== activeCodes[idx]; });
+
+      if (needsRewrite) {
+        var prevVal = sel.value;
+        sel.innerHTML = activeCodes.map(function(c) {
+          return '<option value="' + c + '">' + c + '</option>';
+        }).join('');
+        if (prevVal && activeCodes.indexOf(prevVal) !== -1) {
+          sel.value = prevVal;
+        } else if (activeCodes[0]) {
+          sel.value = activeCodes[0];
+        }
+      }
+    }
+  }
+
+  // Bắt mọi sự kiện mở modal, chuyển tab hoặc bấm vào ô chọn Công trình
+  ['click', 'mousedown', 'focusin'].forEach(function(evtName) {
+    document.addEventListener(evtName, function() {
+      sanitizeNewLogProjectDropdown();
+      setTimeout(sanitizeNewLogProjectDropdown, 40);
+      setTimeout(sanitizeNewLogProjectDropdown, 150);
+    }, true);
+  });
+
+  var _obs10 = new MutationObserver(function() {
+    sanitizeNewLogProjectDropdown();
+  });
+
+  setTimeout(function() {
+    sanitizeNewLogProjectDropdown();
+    if (document.body) _obs10.observe(document.body, { childList: true, subtree: true, attributes: true });
+  }, 80);
+})();
+</script>
 </body>
