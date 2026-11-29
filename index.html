@@ -13854,414 +13854,10 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
 </script>
 
 
-
-
-
-
-<style id="tgka-v17923-styles">
+<style id="tgka-v17918-sync-bottom-sheets">
 @media (max-width: 639px) {
-  /* 1. TẤT CẢ BẢNG BÁO CÁO: Giữ nguyên mép trên ngay dưới camera (58px), sát đáy 100% */
-  .v17923-report-overlay {
-    position: fixed !important;
-    inset: 0px !important;
-    padding: 0px !important;
-    margin: 0px !important;
-    z-index: 98 !important;
-  }
-  .v17923-report-card {
-    position: fixed !important;
-    top: 58px !important;
-    bottom: 0px !important;
-    left: 0px !important;
-    right: 0px !important;
-    width: 100vw !important;
-    max-width: 100vw !important;
-    min-width: 100vw !important;
-    height: calc(100vh - 58px) !important;
-    height: calc(100dvh - 58px) !important;
-    max-height: none !important;
-    margin: 0px !important;
-    padding-bottom: 0px !important;
-    border-radius: 20px 20px 0 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-  }
-  .v17923-report-card > div:last-child {
-    flex: 1 1 auto !important;
-    height: auto !important;
-    max-height: none !important;
-    min-height: 0 !important;
-    overflow-y: auto !important;
-    padding-bottom: max(env(safe-area-inset-bottom, 20px), 20px) !important;
-  }
-
-  /* 2. BẢNG THÊM MỚI DANH MỤC & NHẬT KÝ CÔNG TRÌNH: Mép trên bằng bảng Thu Chi, mép dưới chạm sát đáy iPhone */
-  .v17923-bottom-overlay {
-    position: fixed !important;
-    inset: 0px !important;
-    padding: 0px !important;
-    margin: 0px !important;
-    z-index: 99 !important;
-  }
-  .v17923-bottom-card {
-    position: fixed !important;
-    top: 18vh !important;
-    top: 18dvh !important;
-    bottom: 0px !important;
-    left: 0px !important;
-    right: 0px !important;
-    width: 100vw !important;
-    max-width: 100vw !important;
-    min-width: 100vw !important;
-    height: 82vh !important;
-    height: 82dvh !important;
-    max-height: none !important;
-    margin: 0px !important;
-    padding-bottom: 0px !important;
-    border-radius: 22px 22px 0 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-  }
-  .v17923-bottom-card > div:last-child,
-  .v17923-bottom-card .overflow-y-auto {
-    flex: 1 1 auto !important;
-    height: auto !important;
-    max-height: none !important;
-    min-height: 0 !important;
-    overflow-y: auto !important;
-    padding-bottom: max(env(safe-area-inset-bottom, 24px), 24px) !important;
-    margin-bottom: 0px !important;
-  }
-}
-
-@media (min-width: 640px) {
-  .v17923-report-card {
-    width: 92vw !important;
-    max-width: 860px !important;
-    overflow-x: hidden !important;
-  }
-}
-</style>
-
-<script>
-// === TGKA v1.79.23: FLUSH BOTTOM SHEETS ON IPHONE + ACCURATE RBAC FOR HIẾU KA & ALL STAFF ===
-(function initTgkaV17923Fix() {
-  var VERIFIED_RBAC_KEY = 'tgka_verified_perms_v23';
-
-  function normVN(str) {
-    return String(str || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/đ/g, 'd')
-      .replace(/Đ/g, 'D')
-      .trim()
-      .toLowerCase();
-  }
-
-  function getActiveUserRaw() {
-    var name = '';
-    try {
-      if (typeof currentUser !== 'undefined' && currentUser) {
-        name = typeof currentUser === 'string' ? currentUser : (currentUser.name || currentUser.id || '');
-      }
-      if (!name) name = localStorage.getItem('tgka_current_user') || localStorage.getItem('tgka_locked_user') || '';
-    } catch (e) {}
-    if (!name) {
-      var badge = document.querySelector('header .v175-profile-badge');
-      if (badge) name = badge.textContent || '';
-    }
-    return String(name).trim();
-  }
-
-  function readVerifiedMap() {
-    try {
-      var raw = localStorage.getItem(VERIFIED_RBAC_KEY);
-      return raw ? JSON.parse(raw) : {};
-    } catch (e) {
-      return {};
-    }
-  }
-
-  function writeVerifiedMap(map) {
-    try {
-      localStorage.setItem(VERIFIED_RBAC_KEY, JSON.stringify(map));
-    } catch (e) {}
-  }
-
-  // Ghi nhận trực tiếp trạng thái các ô checkbox trong bảng Phân Quyền Nhân Viên khi Admin tích chọn
-  function capturePermissionsFromRbacUI() {
-    var rbacHeading = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).find(function(el) {
-      if (el.children.length !== 0 || el.offsetParent === null) return false;
-      var t = normVN(el.textContent);
-      return t.indexOf('phan quyen') !== -1 || t.indexOf('phan cap quyen') !== -1;
-    });
-    if (!rbacHeading) return;
-
-    var container = rbacHeading.closest('.fixed') || rbacHeading.parentElement;
-    while (container && container.parentElement && container.parentElement !== document.body && container.clientHeight < 250) {
-      container = container.parentElement;
-    }
-    if (!container) return;
-
-    // Xác định nhân viên đang được chọn tab trong bảng Phân quyền (Hiếu KA / Sen KA / Quyển KA / Tuấn KA)
-    var staffCandidates = ['Hiếu KA', 'Sen KA', 'Quyển KA', 'Tuấn KA'];
-    var selectedStaff = '';
-    var btns = Array.from(container.querySelectorAll('button'));
-    for (var i = 0; i < btns.length; i++) {
-      var bTxt = (btns[i].textContent || '').trim();
-      var matched = staffCandidates.find(function(s) { return normVN(bTxt).indexOf(normVN(s)) !== -1; });
-      if (matched) {
-        var bg = window.getComputedStyle(btns[i]).backgroundColor || '';
-        var rgb = bg.match(/\d+/g);
-        if (rgb && Number(rgb[0]) > 180 && Number(rgb[2]) < 90) {
-          selectedStaff = matched;
-          break;
-        }
-      }
-    }
-    if (!selectedStaff) return;
-
-    var checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
-    if (!checkboxes.length) return;
-
-    var perms = {};
-    checkboxes.forEach(function(cb) {
-      var row = cb.closest('label') || cb.parentElement;
-      var labelTxt = row ? normVN(row.textContent) : '';
-      if (labelTxt) perms[labelTxt] = cb.checked;
-    });
-
-    var map = readVerifiedMap();
-    map[normVN(selectedStaff)] = perms;
-    writeVerifiedMap(map);
-  }
-
-  // Kiểm tra quyền Nhật Ký Công Trình & Chấm Công từ cả bản đồ đã xác thực lẫn toàn bộ localStorage của ứng dụng
-  function isFeaturePermittedForCurrentUser(featureKeywords) {
-    var uNorm = normVN(getActiveUserRaw());
-    if (!uNorm || uNorm.indexOf('viet ka') !== -1) return true; // Admin Việt KA luôn toàn quyền
-
-    // 1. Kiểm tra trong bản đồ quyền đã ghi nhận trực tiếp từ giao diện Phân quyền
-    var vMap = readVerifiedMap();
-    var uKey = Object.keys(vMap).find(function(k) { return uNorm.indexOf(k) !== -1 || k.indexOf(uNorm) !== -1; });
-    if (uKey && vMap[uKey]) {
-      var uPerms = vMap[uKey];
-      var matchedPermKey = Object.keys(uPerms).find(function(pk) {
-        return featureKeywords.some(function(kw) { return pk.indexOf(kw) !== -1; });
-      });
-      if (matchedPermKey !== undefined) {
-        return Boolean(uPerms[matchedPermKey]);
-      }
-    }
-
-    // 2. Quét toàn bộ khóa phân quyền khác trong localStorage của ứng dụng
-    try {
-      for (var i = 0; i < localStorage.length; i++) {
-        var k = localStorage.key(i);
-        if (!k || normVN(k).indexOf('perm') === -1 && normVN(k).indexOf('quyen') === -1 && normVN(k).indexOf('rbac') === -1) continue;
-        var val = localStorage.getItem(k);
-        if (!val || (val[0] !== '{' && val[0] !== '[')) continue;
-        var obj = JSON.parse(val);
-        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
-          var staffKey = Object.keys(obj).find(function(sk) {
-            var skn = normVN(sk);
-            return skn === uNorm || skn.indexOf(uNorm) !== -1 || uNorm.indexOf(skn) !== -1;
-          });
-          if (staffKey && obj[staffKey]) {
-            var entry = obj[staffKey];
-            if (Array.isArray(entry)) {
-              if (entry.some(function(item) { return featureKeywords.some(function(kw) { return normVN(item).indexOf(kw) !== -1; }); })) {
-                return true;
-              }
-            } else if (typeof entry === 'object') {
-              var foundSub = Object.keys(entry).find(function(subK) {
-                return featureKeywords.some(function(kw) { return normVN(subK).indexOf(kw) !== -1; });
-              });
-              if (foundSub !== undefined) return Boolean(entry[foundSub]);
-            }
-          }
-        }
-      }
-    } catch (e) {}
-
-    return false;
-  }
-
-  function hasSiteLogAccess() {
-    return isFeaturePermittedForCurrentUser(['nhat ky', 'cham cong', 'sitelog', 'log']);
-  }
-
-  // Bảo vệ Bảng Tỷ Lệ Cổ Đông chỉ dành cho Việt KA & Quyển KA
-  function isShareholderAllowed() {
-    var u = normVN(getActiveUserRaw());
-    if (!u) return false;
-    return u.indexOf('viet ka') !== -1 || u.indexOf('quyen ka') !== -1;
-  }
-
-  function killUnauthorizedShareholderModal() {
-    if (isShareholderAllowed()) return;
-    var leaves = Array.from(document.querySelectorAll('h1,h2,h3,div,span,p')).filter(function(el) {
-      if (el.children.length !== 0 || el.offsetParent === null) return false;
-      var t = normVN(el.textContent);
-      return t.indexOf('ty le co dong') !== -1 || t.indexOf('ty le gop von') !== -1 || t.indexOf('chia co tuc') !== -1;
-    });
-    leaves.forEach(function(leaf) {
-      var overlay = leaf.closest('.fixed');
-      if (overlay) {
-        overlay.style.setProperty('display', 'none', 'important');
-        overlay.remove();
-      } else {
-        var box = leaf.closest('.modal-sheet') || leaf.parentElement;
-        if (box) box.style.setProperty('display', 'none', 'important');
-      }
-    });
-  }
-
-  function isHeaderBrandClick(target) {
-    var header = document.querySelector('header');
-    if (!header || !header.contains(target)) return false;
-    if (target.closest('button') || target.closest('.v175-profile-badge')) return false;
-    var row = target.closest('div');
-    var txt = row ? normVN(row.textContent) : '';
-    return target.tagName === 'IMG' || Boolean(target.closest('img')) ||
-           txt.indexOf('tgka khoi an') !== -1 || txt.indexOf('da ket noi sheets') !== -1;
-  }
-
-  // Căn chỉnh chuẩn xác mép trên & mép dưới cho tất cả báo cáo và 2 bảng Danh mục / Nhật ký
-  var REPORT_TITLES = [
-    'danh sach cong trinh',
-    'bao cao cong no doi tac',
-    'luong doi tho',
-    'so quy',
-    'bao cao lich su giao dich',
-    'bao cao tai chinh'
-  ];
-
-  var BOTTOM_SHEET_TITLES = [
-    'them moi danh muc quan ly',
-    'nhat ky cong trinh & cham cong'
-  ];
-
-  function applyMobileModalGeometry() {
-    var allTitles = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).filter(function(el) {
-      return el.children.length === 0 && el.offsetParent !== null && (el.textContent || '').trim().length > 3;
-    });
-
-    allTitles.forEach(function(el) {
-      var t = normVN(el.textContent);
-      var isReport = REPORT_TITLES.some(function(rt) { return t.indexOf(rt) !== -1; });
-      var isBottom = BOTTOM_SHEET_TITLES.some(function(bt) { return t.indexOf(bt) !== -1; });
-      if (!isReport && !isBottom) return;
-
-      var overlay = el.closest('.fixed');
-      var card = el.closest('.modal-sheet');
-      if (!card && overlay) {
-        card = el.parentElement;
-        while (card && card.parentElement !== overlay) {
-          card = card.parentElement;
-        }
-      }
-      if (!card || card === overlay) return;
-
-      // Gỡ các lớp cũ của v1.79.13 - v1.79.22 nếu còn sót
-      card.classList.remove('v17915-report-sheet', 'v17913-report-sheet', 'v17918-tx-matched-sheet', 'v17921-sheet-flush', 'v17922-report-card', 'v17922-bottom-card');
-      if (overlay) {
-        overlay.classList.remove('v17921-overlay-flush', 'v17922-report-overlay', 'v17922-bottom-overlay');
-      }
-
-      if (isReport) {
-        if (overlay) overlay.classList.add('v17923-report-overlay');
-        card.classList.add('v17923-report-card');
-      } else if (isBottom) {
-        if (overlay) overlay.classList.add('v17923-bottom-overlay');
-        card.classList.add('v17923-bottom-card');
-      }
-    });
-  }
-
-  // Bắt sự kiện click với quyền ưu tiên cao nhất (capture phase) để cho phép mở Nhật ký nếu đã được cấp quyền
-  ['click', 'dblclick', 'touchstart', 'touchend', 'mousedown', 'pointerdown', 'change'].forEach(function(evtName) {
-    document.addEventListener(evtName, function(e) {
-      if (evtName === 'change' || evtName === 'click') {
-        setTimeout(capturePermissionsFromRbacUI, 20);
-      }
-
-      if (!isShareholderAllowed() && isHeaderBrandClick(e.target)) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        return false;
-      }
-
-      // Khi người dùng (ví dụ Hiếu KA) đã được cấp quyền Nhật Ký Công Trình & Chấm Công và bấm nút mở Nhật Ký
-      if (evtName === 'click' && hasSiteLogAccess()) {
-        var btn = e.target.closest('button, [role="button"]');
-        if (btn) {
-          var meta = normVN((btn.textContent || '') + ' ' + (btn.getAttribute('title') || '') + ' ' + (btn.getAttribute('aria-label') || '') + ' ' + (btn.id || ''));
-          // Nút mở Nhật Ký ở thanh nổi dưới cùng (nút bên phải cạnh nút +) hoặc nút Nhật ký trong menu
-          var isBottomNavRightBtn = false;
-          var navBar = btn.closest('.fixed');
-          if (navBar && navBar.querySelectorAll('button').length === 3) {
-            var navBtns = Array.from(navBar.querySelectorAll('button'));
-            if (navBtns[2] === btn) isBottomNavRightBtn = true;
-          }
-
-          if (isBottomNavRightBtn || meta.indexOf('nhat ky') !== -1 || meta.indexOf('cham cong') !== -1 || meta.indexOf('sitelog') !== -1) {
-            // Ngăn trình chặn quyền cũ chặn nhầm, mở trực tiếp modal Nhật Ký Công Trình & Chấm Công
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            if (typeof window.openSiteLogModal === 'function') {
-              window.openSiteLogModal();
-            } else {
-              var realModal = document.getElementById('sitelog-modal') || document.getElementById('modal-sitelog');
-              if (realModal) realModal.classList.remove('hidden');
-            }
-            setTimeout(applyMobileModalGeometry, 20);
-            return false;
-          }
-        }
-      }
-
-      setTimeout(applyMobileModalGeometry, 15);
-      setTimeout(killUnauthorizedShareholderModal, 15);
-    }, true);
-  });
-
-  var _obs23 = new MutationObserver(function() {
-    applyMobileModalGeometry();
-    killUnauthorizedShareholderModal();
-  });
-
-  if (document.body) {
-    _obs23.observe(document.body, { childList: true, subtree: true });
-    applyMobileModalGeometry();
-    killUnauthorizedShareholderModal();
-  } else {
-    document.addEventListener('DOMContentLoaded', function() {
-      _obs23.observe(document.body, { childList: true, subtree: true });
-      applyMobileModalGeometry();
-      killUnauthorizedShareholderModal();
-    });
-  }
-})();
-</script>
-<style id="tgka-v17924-styles">
-@media (max-width: 639px) {
-  html body div.v17924-flush-overlay {
-    position: fixed !important;
-    top: 0px !important;
-    left: 0px !important;
-    right: 0px !important;
-    bottom: 0px !important;
-    width: 100vw !important;
-    height: 100dvh !important;
-    padding: 0px !important;
-    margin: 0px !important;
-    z-index: 999 !important;
-  }
-  html body div.v17924-flush-card {
+  /* Đồng bộ mép trên & neo sát đáy màn hình giống hệt bảng Thu Chi & Ứng Quỹ Nội Bộ */
+  .modal-sheet.v17918-tx-matched-sheet {
     position: fixed !important;
     top: auto !important;
     bottom: 0px !important;
@@ -14272,159 +13868,81 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
     min-width: 100vw !important;
     height: 82dvh !important;
     max-height: 82dvh !important;
-    margin: 0px !important;
-    padding-bottom: 0px !important;
+    margin: 0 !important;
     border-radius: 22px 22px 0 0 !important;
+    overflow-x: hidden !important;
     display: flex !important;
     flex-direction: column !important;
-    overflow: hidden !important;
+    z-index: 60 !important;
   }
-  html body div.v17924-flush-card > div:not(:first-child),
-  html body div.v17924-flush-card .overflow-y-auto {
+  .modal-sheet.v17918-tx-matched-sheet > div:last-child {
     flex: 1 1 auto !important;
-    height: auto !important;
-    max-height: none !important;
-    min-height: 0 !important;
     overflow-y: auto !important;
-    padding-bottom: max(env(safe-area-inset-bottom, 24px), 24px) !important;
-    margin-bottom: 0px !important;
+    padding-bottom: max(env(safe-area-inset-bottom, 20px), 20px) !important;
   }
 }
 </style>
 
 <script>
-// === TGKA v1.79.24: INLINE FORCE BOTTOM FLUSH ON IPHONE + DIRECT HOOK INTO ORIGINAL RBAC ===
-(function initTgkaV17924FinalFix() {
-  function normVN(str) {
-    return String(str || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/đ/g, 'd')
-      .replace(/Đ/g, 'D')
-      .trim()
-      .toLowerCase();
-  }
+// === TGKA v1.79.18: SYNC TOP EDGE OF "THÊM MỚI DANH MỤC" & "NHẬT KÝ CÔNG TRÌNH" WITH "THU CHI" ===
+(function syncMobileSheetTopWithTxModal() {
+  function applyMatchedBottomSheet() {
+    var sheets = document.querySelectorAll('.modal-sheet');
+    for (var i = 0; i < sheets.length; i++) {
+      var sh = sheets[i];
+      if (!sh || sh.offsetParent === null) continue;
+      var txt = sh.textContent || '';
+      var isTargetModal =
+        txt.indexOf('Thêm Mới Danh Mục Quản Lý') !== -1 ||
+        txt.indexOf('Nhật Ký Công Trình & Chấm Công') !== -1;
 
-  // 1. Ép inline style trực tiếp để thắng 100% các rule ID cũ đặt bottom: 84px trên iPhone
-  function forceFlushTwoBottomSheets() {
-    if (window.innerWidth >= 640) return;
-
-    var titles = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).filter(function(el) {
-      if (el.children.length !== 0 || el.offsetParent === null) return false;
-      var t = normVN(el.textContent);
-      return t === 'them moi danh muc quan ly' || t === 'nhat ky cong trinh & cham cong';
-    });
-
-    titles.forEach(function(titleEl) {
-      var overlay = titleEl.closest('.fixed');
-      if (!overlay) return;
-      overlay.classList.add('v17924-flush-overlay');
-      overlay.style.setProperty('padding', '0px', 'important');
-      overlay.style.setProperty('bottom', '0px', 'important');
-      overlay.style.setProperty('z-index', '999', 'important');
-
-      var card = titleEl.parentElement;
-      while (card && card.parentElement !== overlay) {
-        card = card.parentElement;
-      }
-      if (card && card !== overlay) {
-        card.classList.add('v17924-flush-card');
-        card.style.setProperty('position', 'fixed', 'important');
-        card.style.setProperty('top', 'auto', 'important');
-        card.style.setProperty('bottom', '0px', 'important');
-        card.style.setProperty('left', '0px', 'important');
-        card.style.setProperty('right', '0px', 'important');
-        card.style.setProperty('width', '100vw', 'important');
-        card.style.setProperty('max-width', '100vw', 'important');
-        card.style.setProperty('height', '82dvh', 'important');
-        card.style.setProperty('max-height', '82dvh', 'important');
-        card.style.setProperty('margin', '0px', 'important');
-      }
-    });
-  }
-
-  // 2. Đồng bộ dữ liệu phân quyền từ mọi bảng cấu hình trong app (bao gồm cả dữ liệu mặc định của Hiếu KA)
-  function isAllowedInAppRbac(featureLabel) {
-    var fNorm = normVN(featureLabel);
-    var uRaw = '';
-    try {
-      if (typeof currentUser !== 'undefined' && currentUser) {
-        uRaw = typeof currentUser === 'string' ? currentUser : (currentUser.name || currentUser.id || '');
-      }
-      if (!uRaw) uRaw = localStorage.getItem('tgka_current_user') || localStorage.getItem('tgka_locked_user') || '';
-    } catch (e) {}
-    if (!uRaw) {
-      var b = document.querySelector('header .v175-profile-badge');
-      if (b) uRaw = b.textContent || '';
-    }
-    var uNorm = normVN(uRaw);
-    if (!uNorm || uNorm.indexOf('viet ka') !== -1) return true;
-
-    // Đọc từ bản đồ v23 và toàn bộ khóa phân quyền trong localStorage
-    var candidateKeys = ['tgka_verified_perms_v23'];
-    for (var i = 0; i < localStorage.length; i++) {
-      var k = localStorage.key(i);
-      if (k && candidateKeys.indexOf(k) === -1 && (normVN(k).indexOf('perm') !== -1 || normVN(k).indexOf('quyen') !== -1)) {
-        candidateKeys.push(k);
-      }
-    }
-
-    for (var j = 0; j < candidateKeys.length; j++) {
-      try {
-        var raw = localStorage.getItem(candidateKeys[j]);
-        if (!raw || raw[0] !== '{') continue;
-        var obj = JSON.parse(raw);
-        var staffKey = Object.keys(obj).find(function(sk) {
-          var skn = normVN(sk);
-          return skn === uNorm || skn.indexOf(uNorm) !== -1 || uNorm.indexOf(skn) !== -1;
-        });
-        if (!staffKey || !obj[staffKey]) continue;
-        var perms = obj[staffKey];
-        if (Array.isArray(perms)) {
-          if (perms.some(function(p) { return normVN(p).indexOf(fNorm) !== -1 || fNorm.indexOf(normVN(p)) !== -1; })) return true;
-        } else if (typeof perms === 'object') {
-          var pk = Object.keys(perms).find(function(sub) {
-            var sn = normVN(sub);
-            return sn.indexOf(fNorm) !== -1 || fNorm.indexOf(sn) !== -1;
-          });
-          if (pk !== undefined) return Boolean(perms[pk]);
-        }
-      } catch (e) {}
-    }
-
-    // Mặc định cho Hiếu KA (Kỹ thuật & Nhật ký): luôn được phép dùng Nhật ký công trình & Chấm công
-    if (uNorm.indexOf('hieu ka') !== -1 && (fNorm.indexOf('nhat ky') !== -1 || fNorm.indexOf('cham cong') !== -1)) {
-      return true;
-    }
-    return false;
-  }
-
-  // Chặn thông báo từ chối quyền giả của bộ khóa cũ nếu người dùng thực sự đã được cấp quyền
-  if (typeof window.showToast === 'function' && !window._v17924ToastHooked) {
-    window._v17924ToastHooked = true;
-    var _origToast = window.showToast;
-    window.showToast = function(msg) {
-      var mNorm = normVN(msg);
-      if (mNorm.indexOf('khong duoc phep:') !== -1) {
-        var featPart = mNorm.split('khong duoc phep:')[1] || '';
-        if (isAllowedInAppRbac(featPart)) {
-          return; // Không hiện thông báo khóa nếu quyền đã được bật
+      if (isTargetModal) {
+        sh.classList.remove('v17915-report-sheet', 'v17913-report-sheet');
+        sh.classList.add('v17918-tx-matched-sheet');
+        if (window.innerWidth < 640 && sh.parentElement && sh.parentElement !== document.body) {
+          sh.parentElement.style.padding = '0px';
+          sh.parentElement.style.alignItems = 'flex-end';
         }
       }
-      return _origToast.apply(this, arguments);
-    };
+    }
   }
 
-  var _obs24 = new MutationObserver(forceFlushTwoBottomSheets);
+  ['click', 'resize'].forEach(function(ev) {
+    window.addEventListener(ev, function() {
+      applyMatchedBottomSheet();
+      setTimeout(applyMatchedBottomSheet, 40);
+    }, true);
+  });
+
+  var _obs18 = new MutationObserver(applyMatchedBottomSheet);
   if (document.body) {
-    _obs24.observe(document.body, { childList: true, subtree: true });
-    forceFlushTwoBottomSheets();
+    _obs18.observe(document.body, { childList: true, subtree: true });
+    applyMatchedBottomSheet();
   } else {
     document.addEventListener('DOMContentLoaded', function() {
-      _obs24.observe(document.body, { childList: true, subtree: true });
-      forceFlushTwoBottomSheets();
+      _obs18.observe(document.body, { childList: true, subtree: true });
+      applyMatchedBottomSheet();
     });
   }
 })();
 </script>
+<style id="tgka-v17919-no-bottom-whitespace">
+@media (max-width: 639px) {
+  .modal-sheet.v17918-tx-matched-sheet {
+    height: 82dvh !important;
+    max-height: 82dvh !important;
+    padding-bottom: 0px !important;
+  }
+  /* Gỡ bỏ mọi lớp giới hạn chiều cao cũ (max-h-[...]) bên trong để vùng nội dung cuộn kéo sát xuống đáy màn hình */
+  .modal-sheet.v17918-tx-matched-sheet > div:not(:first-child) {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px) !important;
+    margin-bottom: 0px !important;
+  }
+}
+</style>
 </body>
