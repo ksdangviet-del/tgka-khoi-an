@@ -13853,33 +13853,77 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 
-<style id="tgka-v17917-iphone-exact-bounds">
+
+<style id="tgka-v17918-sync-bottom-sheets">
 @media (max-width: 639px) {
-  .modal-sheet.v17915-report-sheet,
-  .modal-sheet.v17913-report-sheet {
+  /* Đồng bộ mép trên & neo sát đáy màn hình giống hệt bảng Thu Chi & Ứng Quỹ Nội Bộ */
+  .modal-sheet.v17918-tx-matched-sheet {
     position: fixed !important;
-    top: 56px !important;
+    top: auto !important;
     bottom: 0px !important;
     left: 0px !important;
     right: 0px !important;
     width: 100vw !important;
     max-width: 100vw !important;
     min-width: 100vw !important;
-    height: calc(100dvh - 56px) !important;
-    max-height: calc(100dvh - 56px) !important;
+    height: 82dvh !important;
+    max-height: 82dvh !important;
     margin: 0 !important;
-    border-radius: 20px 20px 0 0 !important;
+    border-radius: 22px 22px 0 0 !important;
     overflow-x: hidden !important;
     display: flex !important;
     flex-direction: column !important;
+    z-index: 60 !important;
   }
-  /* Vùng danh sách bên trong tự giãn hết chiều cao tới sát đáy, không để khoảng trắng thừa */
-  .modal-sheet.v17915-report-sheet > div:last-child,
-  .modal-sheet.v17913-report-sheet > div:last-child {
+  .modal-sheet.v17918-tx-matched-sheet > div:last-child {
     flex: 1 1 auto !important;
     overflow-y: auto !important;
-    padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px) !important;
+    padding-bottom: max(env(safe-area-inset-bottom, 20px), 20px) !important;
   }
 }
 </style>
+
+<script>
+// === TGKA v1.79.18: SYNC TOP EDGE OF "THÊM MỚI DANH MỤC" & "NHẬT KÝ CÔNG TRÌNH" WITH "THU CHI" ===
+(function syncMobileSheetTopWithTxModal() {
+  function applyMatchedBottomSheet() {
+    var sheets = document.querySelectorAll('.modal-sheet');
+    for (var i = 0; i < sheets.length; i++) {
+      var sh = sheets[i];
+      if (!sh || sh.offsetParent === null) continue;
+      var txt = sh.textContent || '';
+      var isTargetModal =
+        txt.indexOf('Thêm Mới Danh Mục Quản Lý') !== -1 ||
+        txt.indexOf('Nhật Ký Công Trình & Chấm Công') !== -1;
+
+      if (isTargetModal) {
+        sh.classList.remove('v17915-report-sheet', 'v17913-report-sheet');
+        sh.classList.add('v17918-tx-matched-sheet');
+        if (window.innerWidth < 640 && sh.parentElement && sh.parentElement !== document.body) {
+          sh.parentElement.style.padding = '0px';
+          sh.parentElement.style.alignItems = 'flex-end';
+        }
+      }
+    }
+  }
+
+  ['click', 'resize'].forEach(function(ev) {
+    window.addEventListener(ev, function() {
+      applyMatchedBottomSheet();
+      setTimeout(applyMatchedBottomSheet, 40);
+    }, true);
+  });
+
+  var _obs18 = new MutationObserver(applyMatchedBottomSheet);
+  if (document.body) {
+    _obs18.observe(document.body, { childList: true, subtree: true });
+    applyMatchedBottomSheet();
+  } else {
+    document.addEventListener('DOMContentLoaded', function() {
+      _obs18.observe(document.body, { childList: true, subtree: true });
+      applyMatchedBottomSheet();
+    });
+  }
+})();
+</script>
 </body>
