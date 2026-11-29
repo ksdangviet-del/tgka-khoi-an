@@ -1281,6 +1281,37 @@
     </div>
 
     <script>
+(function installAntiFreezeGuard() {
+  var OrigMO = window.MutationObserver;
+  if (OrigMO) {
+    window.MutationObserver = function(cb) {
+      var timer = null;
+      var busy = false;
+      var throttledCb = function(mutations, observer) {
+        if (busy || window._isPullingSheets) return;
+        if (timer) return;
+        timer = setTimeout(function() {
+          timer = null;
+          busy = true;
+          try { cb(mutations, observer); } catch (e) {}
+          setTimeout(function() { busy = false; }, 120);
+        }, 280);
+      };
+      return new OrigMO(throttledCb);
+    };
+    window.MutationObserver.prototype = OrigMO.prototype;
+  }
+  var origSetInterval = window.setInterval;
+  window.setInterval = function(fn, delay) {
+    var safeDelay = (typeof delay === 'number' && delay < 2500) ? 2500 : delay;
+    return origSetInterval.call(window, function() {
+      if (window._isPullingSheets) return;
+      if (typeof fn === 'function') fn();
+    }, safeDelay);
+  };
+})();
+</script>
+<script>
       // =========================================================================
       // 1. SỔ ĐĂNG KÝ PHIÊN BẢN & ĐÓNG BĂNG CẤU HÌNH (v1.0 -> v1.46)
       // =========================================================================
@@ -2026,8 +2057,9 @@
 
       function formatShortVNDate(isoStr) {
         if (!isoStr) return '';
-        const parts = String(isoStr).split('-');
-        if (parts.length !== 3) return isoStr;
+        const norm = typeof normalizeIsoDateV178 === 'function' ? normalizeIsoDateV178(isoStr) : String(isoStr);
+        const parts = String(norm).split('-');
+        if (parts.length !== 3) return norm;
         return `${parts[2]}/${parts[1]}/${parts[0]}`;
       }
 
@@ -2156,11 +2188,12 @@
           const dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
           d = Number(dmy[1]); m = Number(dmy[2]); y = Number(dmy[3]);
         } else {
-          const eng = s.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})/i);
+          // Hỗ trợ cả "Wed Sep 30 2026..." lẫn chuỗi bị Mã.gs cắt 10 ký tự "Wed Sep 30"
+          const eng = s.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})(?:,?\s+(\d{4}))?/i);
           if (eng) {
             m = _MONTH_MAP_V178[eng[1].slice(0, 3).toLowerCase()] || 1;
             d = Number(eng[2]);
-            y = Number(eng[3]);
+            y = eng[3] ? Number(eng[3]) : (typeof periodCursor !== 'undefined' ? periodCursor.getFullYear() : 2026);
           } else {
             return s;
           }
