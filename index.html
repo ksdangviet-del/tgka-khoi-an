@@ -11870,24 +11870,106 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 <script>
-  (function unlockStartupScreen() {
-    try {
-      localStorage.setItem('tgka_logged_in_v170', '1');
-      localStorage.setItem('tgka_remember_user_v170', '1');
-      localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
-    } catch (e) {}
-    function removeLoginOverlay() {
-      document.querySelectorAll('div').forEach(function(el) {
-        if (el.children.length > 0 && el.textContent &&
-            el.textContent.indexOf('Đăng Nhập Hệ Thống Quản Lý') !== -1 &&
-            window.getComputedStyle(el).position === 'fixed') {
-          el.remove();
-        }
+(function enhanceLoginWithExecField() {
+  var EXEC_KEY = 'tgka_exec_url_v1';
+
+  function syncExecValue(rawVal) {
+    var val = String(rawVal || '').trim();
+    if (!val) return '';
+    try { localStorage.setItem(EXEC_KEY, val); } catch (e) {}
+    try { if (typeof execUrl !== 'undefined') execUrl = val; } catch (e) {}
+    var syncInput = document.getElementById('sync-exec-url');
+    if (syncInput) syncInput.value = val;
+    return val;
+  }
+
+  function injectExecFieldIntoLogin() {
+    var pinInput = document.querySelector('input[placeholder*="Nhập mã PIN"]');
+    if (!pinInput || document.getElementById('v178-login-exec-box')) return;
+
+    var pinFieldWrap = pinInput.parentElement;
+    while (pinFieldWrap && pinFieldWrap.parentElement && pinFieldWrap.parentElement.children.length < 3) {
+      pinFieldWrap = pinFieldWrap.parentElement;
+    }
+    if (!pinFieldWrap || !pinFieldWrap.parentElement) return;
+
+    var savedUrl = '';
+    try { savedUrl = (localStorage.getItem(EXEC_KEY) || '').trim(); } catch (e) {}
+
+    var box = document.createElement('div');
+    box.id = 'v178-login-exec-box';
+    box.style.marginBottom = '12px';
+
+    box.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">' +
+        '<label for="v178-login-exec-input" style="font-size:12px;font-weight:700;color:#334155;">Link Google Apps Script (/exec)</label>' +
+        '<button type="button" id="v178-toggle-exec-btn" style="font-size:11px;font-weight:700;color:#EA580C;background:none;border:none;padding:0;cursor:pointer;">' +
+          (savedUrl ? 'Đổi link' : 'Bắt buộc khi máy mới') +
+        '</button>' +
+      '</div>' +
+      '<div id="v178-login-exec-input-wrap" style="' + (savedUrl ? 'display:none;' : 'display:block;') + '">' +
+        '<input id="v178-login-exec-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="' + savedUrl.replace(/"/g, '&quot;') + '" ' +
+          'style="width:100%;height:42px;border-radius:14px;border:1.5px solid #CBD5E1;padding:0 12px;font-size:12.5px;color:#0F172A;background:#F8FAFC;outline:none;" />' +
+        '<div style="font-size:10.5px;color:#64748B;margin-top:3px;">Tự động lưu cho các lần đăng nhập sau</div>' +
+      '</div>' +
+      (savedUrl
+        ? '<div id="v178-login-exec-saved-note" style="font-size:11px;color:#059669;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:6px 10px;">✓ Đã sẵn sàng kết nối Google Sheets</div>'
+        : '');
+
+    pinFieldWrap.parentElement.insertBefore(box, pinFieldWrap);
+
+    var inp = document.getElementById('v178-login-exec-input');
+    var togBtn = document.getElementById('v178-toggle-exec-btn');
+    var inpWrap = document.getElementById('v178-login-exec-input-wrap');
+    var savedNote = document.getElementById('v178-login-exec-saved-note');
+
+    if (inp) {
+      inp.addEventListener('input', function() { syncExecValue(inp.value); });
+      inp.addEventListener('change', function() { syncExecValue(inp.value); });
+      inp.addEventListener('blur', function() { syncExecValue(inp.value); });
+    }
+    if (togBtn && inpWrap) {
+      togBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        var isHidden = inpWrap.style.display === 'none';
+        inpWrap.style.display = isHidden ? 'block' : 'none';
+        if (savedNote) savedNote.style.display = isHidden ? 'none' : 'block';
+        togBtn.textContent = isHidden ? 'Thu gọn' : 'Đổi link';
+        if (isHidden && inp) inp.focus();
       });
     }
-    removeLoginOverlay();
-    setTimeout(removeLoginOverlay, 50);
-    setTimeout(removeLoginOverlay, 250);
-  })();
+  }
+
+  // Lưu ngay link /exec trước khi nút Đăng Nhập kiểm tra PIN
+  document.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!btn) return;
+    if ((btn.textContent || '').trim() === 'Đăng Nhập') {
+      var inp = document.getElementById('v178-login-exec-input');
+      if (inp && inp.value.trim()) {
+        syncExecValue(inp.value);
+      }
+      // Tự động tải dữ liệu từ Sheets nếu máy vừa xóa cache và đăng nhập thành công
+      setTimeout(function() {
+        var stillLocked = document.querySelector('input[placeholder*="Nhập mã PIN"]');
+        var visibleLock = stillLocked && stillLocked.offsetParent !== null;
+        if (!visibleLock && typeof transactions !== 'undefined' && transactions.length === 0 && typeof pullAllDataFromSheets === 'function') {
+          pullAllDataFromSheets();
+        }
+      }, 900);
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      var inp = document.getElementById('v178-login-exec-input');
+      if (inp && inp.value.trim()) syncExecValue(inp.value);
+    }
+  }, true);
+
+  injectExecFieldIntoLogin();
+  setTimeout(injectExecFieldIntoLogin, 100);
+  setTimeout(injectExecFieldIntoLogin, 400);
+})();
 </script>
 </body>
