@@ -13833,4 +13833,146 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }
 })();
 </script>
+<style id="tgka-v17914-wide-pc">
+@media (min-width: 768px) {
+  .v17913-report-sheet,
+  .v17913-report-sheet.max-w-md,
+  .v17913-report-sheet.max-w-lg,
+  .v17913-report-sheet.max-w-xl {
+    width: 90vw !important;
+    max-width: 860px !important;
+  }
+}
+</style>
+
+<script>
+// === TGKA v1.79.14: FIX "NỢ NGHIỆM THU & BH = 0 ₫" + ACCURATE YEARLY BREAKDOWN ===
+(function fixWarrantyDebtCalculationV17914() {
+  function parseVndDigits(str) {
+    var digits = String(str || '').replace(/[^\d]/g, '');
+    return digits ? Number(digits) : 0;
+  }
+
+  function recalculateDebtBreakdownAccurately() {
+    var heading = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).find(function(el) {
+      return el.children.length === 0 && el.textContent &&
+             el.textContent.indexOf('Danh Sách Công Trình & Công Nợ') !== -1 &&
+             el.offsetParent !== null;
+    });
+    if (!heading) return;
+
+    var modal = heading.closest('.modal-sheet') || heading.parentElement;
+    while (modal && modal.parentElement && modal.parentElement !== document.body && modal.clientHeight < 300) {
+      modal = modal.parentElement;
+    }
+    if (!modal) return;
+
+    var valueLabels = Array.from(modal.querySelectorAll('div, span')).filter(function(el) {
+      return el.children.length === 0 && (el.textContent || '').trim() === 'Giá trị hợp đồng:';
+    });
+
+    var sumActive = 0;
+    var sumWarranty = 0;
+
+    valueLabels.forEach(function(lblEl) {
+      var card = lblEl.parentElement;
+      while (card && card !== modal && (card.textContent || '').indexOf('Mã KH:') === -1) {
+        card = card.parentElement;
+      }
+      if (!card || card === modal || card.style.display === 'none' || card.offsetParent === null) return;
+
+      var cardText = card.textContent || '';
+      var codeMatch = cardText.match(/Mã KH:\s*([A-ZÀ-Ỹ0-9\s\-]+)/i);
+      var rawCode = codeMatch ? codeMatch[1].trim() : '';
+
+      var projObj = (typeof projects !== 'undefined' && Array.isArray(projects))
+        ? projects.find(function(p) {
+            if (!p) return false;
+            return (rawCode && rawCode.indexOf(p.code) === 0) || (p.customer && cardText.indexOf(p.customer) !== -1);
+          })
+        : null;
+
+      // Tìm đúng hàng hiển thị công nợ (bất kể nhãn là "Công nợ còn phải thu:" hay "Công nợ sau nghiệm thu / BH:")
+      var debtLblNode = Array.from(card.querySelectorAll('div, span')).find(function(el) {
+        if (el.children.length !== 0) return false;
+        var t = (el.textContent || '').trim();
+        return t.indexOf('Công nợ còn phải thu') === 0 || t.indexOf('Công nợ sau nghiệm thu') === 0;
+      });
+
+      var debtAmount = 0;
+      if (debtLblNode && debtLblNode.nextElementSibling) {
+        debtAmount = parseVndDigits(debtLblNode.nextElementSibling.textContent);
+      }
+
+      var statusStr = projObj ? String(projObj.status || '').toLowerCase() : '';
+      var isPostAcceptance =
+        statusStr.indexOf('hoàn thành') !== -1 ||
+        statusStr.indexOf('nghiệm thu') !== -1 ||
+        statusStr.indexOf('quyết toán') !== -1 ||
+        statusStr.indexOf('bàn giao') !== -1 ||
+        statusStr.indexOf('bảo hành') !== -1 ||
+        (projObj && (projObj.hasSettlement || (projObj.handoverDate && String(projObj.handoverDate).trim() !== ''))) ||
+        cardText.indexOf('Hoàn thành') !== -1 ||
+        cardText.indexOf('Đã nghiệm thu') !== -1 ||
+        cardText.indexOf('Bảo hành tự động') !== -1;
+
+      if (debtLblNode) {
+        if (isPostAcceptance && debtAmount > 0) {
+          debtLblNode.textContent = 'Công nợ sau nghiệm thu / BH:';
+          debtLblNode.style.color = '#B45309';
+          debtLblNode.style.fontWeight = '600';
+        } else {
+          debtLblNode.textContent = 'Công nợ còn phải thu:';
+        }
+      }
+
+      if (debtAmount > 0) {
+        if (isPostAcceptance) {
+          sumWarranty += debtAmount;
+        } else {
+          sumActive += debtAmount;
+        }
+      }
+    });
+
+    var breakBox = document.getElementById('v17913-debt-breakdown');
+    if (breakBox) {
+      breakBox.innerHTML =
+        '<div class="bg-white rounded-lg p-2 border border-orange-100">' +
+          '<div class="text-slate-500 font-medium">Nợ đang thi công</div>' +
+          '<div class="text-orange-600 font-extrabold text-[13px] mt-0.5">' + sumActive.toLocaleString('vi-VN') + ' ₫</div>' +
+        '</div>' +
+        '<div class="bg-white rounded-lg p-2 border border-amber-200">' +
+          '<div class="text-amber-800 font-medium">Nợ nghiệm thu &amp; BH</div>' +
+          '<div class="text-amber-700 font-extrabold text-[13px] mt-0.5">' + sumWarranty.toLocaleString('vi-VN') + ' ₫</div>' +
+        '</div>';
+    }
+
+    // Cập nhật luôn chỉ số "Còn Phải Thu" trên thanh tóm tắt theo đúng tổng thực tế đang hiển thị
+    var totalDebtBoth = sumActive + sumWarranty;
+    var summaryBoxes = Array.from(modal.querySelectorAll('div')).filter(function(d) {
+      return d.children.length === 2 && (d.textContent || '').indexOf('Còn Phải Thu') !== -1;
+    });
+    if (summaryBoxes.length > 0 && summaryBoxes[0].children[1]) {
+      summaryBoxes[0].children[1].textContent = totalDebtBoth.toLocaleString('vi-VN') + ' ₫';
+    }
+  }
+
+  ['click', 'input', 'change'].forEach(function(ev) {
+    document.addEventListener(ev, function() {
+      setTimeout(recalculateDebtBreakdownAccurately, 35);
+      setTimeout(recalculateDebtBreakdownAccurately, 140);
+    }, true);
+  });
+
+  var _obs14 = new MutationObserver(function() {
+    recalculateDebtBreakdownAccurately();
+  });
+
+  setTimeout(function() {
+    recalculateDebtBreakdownAccurately();
+    if (document.body) _obs14.observe(document.body, { childList: true, subtree: true });
+  }, 60);
+})();
+</script>
 </body>
