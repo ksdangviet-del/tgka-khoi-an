@@ -10894,10 +10894,12 @@
 
             
 
-            // === V202_FAST_STABLE_START ===
-      (function initTGKAFastStableV202() {
-        if (window.__TGKA_V202_FAST_DONE__) return;
-        window.__TGKA_V202_FAST_DONE__ = true;
+            
+
+            // === V202_RAM_SAFE_START ===
+      (function initTGKARamSafeV202() {
+        if (window.__TGKA_V202_RAM_SAFE__) return;
+        window.__TGKA_V202_RAM_SAFE__ = true;
 
         var SOUND_KEY = 'tgka_v202_sound_enabled';
         var BATCH_SIZE = 35;
@@ -10907,7 +10909,7 @@
         var _lastSortedFirstId = '';
         var MONTHS = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, nov:11, dec:12 };
 
-        // 1. CHUẨN HÓA NGÀY & SẮP XẾP MỚI NHẤT LÊN ĐẦU (CHỈ CHẠY KHI DỮ LIỆU THAY ĐỔI)
+        // 1. CHUẨN HÓA NGÀY IOS SAFARI & SẮP XẾP MỚI NHẤT LÊN ĐẦU
         function toIsoDateFast(raw) {
           if (!raw) return '';
           if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
@@ -10966,43 +10968,73 @@
           _lastSortedFirstId = len > 0 ? String(transactions[0].id || '') : '';
         }
 
-        // 2. PHÂN TRANG CUỐN CHIẾU 35 PHIẾU/LƯỢT CHỐNG ĐƠ & TREO SAFARI IPHONE
-        function trimRenderedCardsForMobileSpeed() {
-          var listEl = document.getElementById('tx-list');
-          if (!listEl) return;
-
-          var oldWrap = listEl.querySelector('.v202-batch-wrap');
-          if (oldWrap) oldWrap.remove();
-
-          var cards = listEl.children;
-          var total = cards.length;
-          if (total <= _visibleLimit) return;
-
-          // Xóa bớt các thẻ DOM vượt quá giới hạn thay vì chỉ ẩn CSS để giải phóng RAM cho Safari iPhone
-          while (listEl.children.length > _visibleLimit) {
-            listEl.removeChild(listEl.lastElementChild);
+        // 2. CẮT LÁT HTML TRƯỚC KHI DỰNG DOM TRONG #tx-list (CHỐNG TRÀN RAM SAFARI IPHONE)
+        function sliceTopLevelCardsHtml(rawHtml, limit) {
+          if (!rawHtml || typeof rawHtml !== 'string') return { html: rawHtml, total: 0 };
+          var chunks = [];
+          var depth = 0;
+          var start = -1;
+          var tagRe = /<\/?div\b[^>]*>/gi;
+          var m;
+          while ((m = tagRe.exec(rawHtml)) !== null) {
+            var tag = m[0];
+            var isClose = tag.charAt(1) === '/';
+            var isSelfClose = tag.slice(-2) === '/>';
+            if (!isClose && !isSelfClose) {
+              if (depth === 0) start = m.index;
+              depth++;
+            } else if (isClose) {
+              depth--;
+              if (depth === 0 && start >= 0) {
+                chunks.push(rawHtml.slice(start, m.index + tag.length));
+                start = -1;
+              }
+            }
           }
-
-          var remaining = total - _visibleLimit;
-          var nextStep = Math.min(40, remaining);
-          var wrap = document.createElement('div');
-          wrap.className = 'v202-batch-wrap py-3 text-center';
-          wrap.innerHTML =
-            '<button type="button" id="v202-load-more-btn" class="px-4 py-2 rounded-full bg-orange-50 hover:bg-orange-100 text-[#EA580C] border border-orange-200 text-[12px] font-extrabold transition">' +
-              '⬇ Xem thêm ' + nextStep + ' giao dịch cũ hơn (còn ' + remaining + ' phiếu)' +
-            '</button>';
-          listEl.appendChild(wrap);
-
-          var moreBtn = document.getElementById('v202-load-more-btn');
-          if (moreBtn) {
-            moreBtn.onclick = function() {
-              _visibleLimit += 40;
-              if (typeof renderDashboard === 'function') renderDashboard();
-            };
-          }
+          if (chunks.length <= limit) return { html: rawHtml, total: chunks.length };
+          return {
+            html: chunks.slice(0, limit).join(''),
+            total: chunks.length
+          };
         }
 
-        // 3. NÚT BẬT / TẮT ÂM THANH LUÔN GIỮ CỐ ĐỊNH SAU NHÃN v2.02
+        function attachTxListMemoryGuard() {
+          var listEl = document.getElementById('tx-list');
+          if (!listEl || listEl.__v202RamGuarded) return;
+          var desc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+          if (!desc || !desc.set) return;
+
+          listEl.__v202RamGuarded = true;
+          Object.defineProperty(listEl, 'innerHTML', {
+            configurable: true,
+            get: function() { return desc.get.call(this); },
+            set: function(val) {
+              var sliced = sliceTopLevelCardsHtml(val, _visibleLimit);
+              if (sliced.total > _visibleLimit) {
+                var rem = sliced.total - _visibleLimit;
+                var step = Math.min(40, rem);
+                var moreBtnHtml =
+                  '<div class="v202-batch-wrap py-3 text-center">' +
+                    '<button type="button" id="v202-load-more-btn" class="px-4 py-2 rounded-full bg-orange-50 hover:bg-orange-100 text-[#EA580C] border border-orange-200 text-[12px] font-extrabold transition">' +
+                      '⬇ Xem thêm ' + step + ' giao dịch cũ hơn (còn ' + rem + ' phiếu)' +
+                    '</button>' +
+                  '</div>';
+                desc.set.call(this, sliced.html + moreBtnHtml);
+                var btn = document.getElementById('v202-load-more-btn');
+                if (btn) {
+                  btn.onclick = function() {
+                    _visibleLimit += 40;
+                    if (typeof renderDashboard === 'function') renderDashboard();
+                  };
+                }
+              } else {
+                desc.set.call(this, val);
+              }
+            }
+          });
+        }
+
+        // 3. NÚT BẬT / TẮT ÂM THANH CỐ ĐỊNH SAU NHÃN v2.02 (KHÔNG DÙNG MUTATION OBSERVER)
         function isSoundOn() {
           try { return localStorage.getItem(SOUND_KEY) !== '0'; } catch (e) { return true; }
         }
@@ -11013,8 +11045,8 @@
           document.querySelectorAll('audio, video').forEach(function(el) { el.muted = muted; });
         }
 
-        if (!window.__TGKA_AUDIO_GUARD_FAST__) {
-          window.__TGKA_AUDIO_GUARD_FAST__ = true;
+        if (!window.__TGKA_AUDIO_GUARD_SAFE__) {
+          window.__TGKA_AUDIO_GUARD_SAFE__ = true;
           var _origPlay = HTMLMediaElement.prototype.play;
           HTMLMediaElement.prototype.play = function() {
             if (window.__TGKA_SOUND_MUTED__) { this.muted = true; return Promise.resolve(); }
@@ -11071,21 +11103,6 @@
           paintSoundIcon(btn);
         }
 
-        // Theo dõi nhẹ vùng tiêu đề để nút loa không bao giờ bị mất sau khi tải lại trang
-        var _obsTimer = null;
-        var headerObserver = new MutationObserver(function() {
-          if (_obsTimer) return;
-          _obsTimer = setTimeout(function() {
-            _obsTimer = null;
-            if (!document.getElementById('v202-sound-toggle-btn')) {
-              ensureSoundButtonAfterVersion();
-            }
-          }, 80);
-        });
-        if (document.body) {
-          headerObserver.observe(document.body, { childList: true, subtree: true });
-        }
-
         // 4. TINH GỌN HỘP THOẠI CÀI ĐẶT
         function tidySettingsModal() {
           var titleEl = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).find(function(el) {
@@ -11121,6 +11138,7 @@
         if (typeof renderDashboard === 'function') {
           var _origDash = renderDashboard;
           renderDashboard = function() {
+            attachTxListMemoryGuard();
             sortTransactionsIfNeeded(false);
             var sig = (typeof periodMode !== 'undefined' ? periodMode : '') + '_' +
                       (typeof periodCursor !== 'undefined' && periodCursor ? periodCursor.toDateString() : '');
@@ -11129,7 +11147,15 @@
               _visibleLimit = BATCH_SIZE;
             }
             var res = _origDash.apply(this, arguments);
-            trimRenderedCardsForMobileSpeed();
+            ensureSoundButtonAfterVersion();
+            return res;
+          };
+        }
+
+        if (typeof renderHeader === 'function') {
+          var _origHeader = renderHeader;
+          renderHeader = function() {
+            var res = _origHeader.apply(this, arguments);
             ensureSoundButtonAfterVersion();
             return res;
           };
@@ -11155,14 +11181,14 @@
           };
         }
 
-        setTimeout(function() {
-          syncAudioMute();
-          sortTransactionsIfNeeded(true);
-          if (typeof renderDashboard === 'function') renderDashboard();
-          ensureSoundButtonAfterVersion();
-        }, 180);
+        attachTxListMemoryGuard();
+        syncAudioMute();
+        sortTransactionsIfNeeded(true);
+        ensureSoundButtonAfterVersion();
+        setTimeout(ensureSoundButtonAfterVersion, 400);
+        setTimeout(ensureSoundButtonAfterVersion, 1200);
       })();
-      // === V202_FAST_STABLE_END ===
+      // === V202_RAM_SAFE_END ===
 
       function copyAppsScriptCode() {
         const cfg = resolveVersionConfig(ACTIVE_VERSION);
