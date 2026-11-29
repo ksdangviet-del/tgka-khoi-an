@@ -449,16 +449,15 @@
       }
     </style>
   <script>
-  (function disableStartupLoginGate() {
-    try {
-      localStorage.setItem('tgka_logged_in_v170', '1');
-      localStorage.setItem('tgka_remember_user_v170', '1');
-    } catch (e) {}
-    var st = document.createElement('style');
-    st.textContent = '#v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }';
-    document.head.appendChild(st);
-  })();
+  try {
+    localStorage.setItem('tgka_logged_in_v170', '1');
+    localStorage.setItem('tgka_remember_user_v170', '1');
+    localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
+  } catch (e) {}
 </script>
+<style>
+  #v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }
+</style>
 </head>
   <body>
     <div id="toast-box"></div>
@@ -3451,16 +3450,15 @@ function openCashbookModal(tab = 'overview') {
         const excelDoc = `
           <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
           <head><meta charset="UTF-8" /><script>
-  (function disableStartupLoginGate() {
-    try {
-      localStorage.setItem('tgka_logged_in_v170', '1');
-      localStorage.setItem('tgka_remember_user_v170', '1');
-    } catch (e) {}
-    var st = document.createElement('style');
-    st.textContent = '#v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }';
-    document.head.appendChild(st);
-  })();
+  try {
+    localStorage.setItem('tgka_logged_in_v170', '1');
+    localStorage.setItem('tgka_remember_user_v170', '1');
+    localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
+  } catch (e) {}
 </script>
+<style>
+  #v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }
+</style>
 </head>
           <body>
             <table border="1" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt;">
@@ -4477,16 +4475,15 @@ function openCashbookModal(tab = 'overview') {
         const excelDoc = `
           <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
           <head><meta charset="UTF-8" /><script>
-  (function disableStartupLoginGate() {
-    try {
-      localStorage.setItem('tgka_logged_in_v170', '1');
-      localStorage.setItem('tgka_remember_user_v170', '1');
-    } catch (e) {}
-    var st = document.createElement('style');
-    st.textContent = '#v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }';
-    document.head.appendChild(st);
-  })();
+  try {
+    localStorage.setItem('tgka_logged_in_v170', '1');
+    localStorage.setItem('tgka_remember_user_v170', '1');
+    localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
+  } catch (e) {}
 </script>
+<style>
+  #v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }
+</style>
 </head>
           <body>
             <table border="1" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt;">
@@ -5284,16 +5281,15 @@ function openCashbookModal(tab = 'overview') {
         const excelDoc = `
           <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
           <head><meta charset="UTF-8" /><script>
-  (function disableStartupLoginGate() {
-    try {
-      localStorage.setItem('tgka_logged_in_v170', '1');
-      localStorage.setItem('tgka_remember_user_v170', '1');
-    } catch (e) {}
-    var st = document.createElement('style');
-    st.textContent = '#v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }';
-    document.head.appendChild(st);
-  })();
+  try {
+    localStorage.setItem('tgka_logged_in_v170', '1');
+    localStorage.setItem('tgka_remember_user_v170', '1');
+    localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
+  } catch (e) {}
 </script>
+<style>
+  #v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }
+</style>
 </head>
           <body>
             <table border="1" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt;">
@@ -5613,16 +5609,15 @@ function openCashbookModal(tab = 'overview') {
               .c { text-align: center; } .r { text-align: right; }
             </style>
           <script>
-  (function disableStartupLoginGate() {
-    try {
-      localStorage.setItem('tgka_logged_in_v170', '1');
-      localStorage.setItem('tgka_remember_user_v170', '1');
-    } catch (e) {}
-    var st = document.createElement('style');
-    st.textContent = '#v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }';
-    document.head.appendChild(st);
-  })();
+  try {
+    localStorage.setItem('tgka_logged_in_v170', '1');
+    localStorage.setItem('tgka_remember_user_v170', '1');
+    localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
+  } catch (e) {}
 </script>
+<style>
+  #v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }
+</style>
 </head>
           <body>
             <h3>BÁO CÁO CHI TIẾT LỊCH SỬ GIAO DỊCH - TGKA KHỞI AN</h3>
@@ -7355,16 +7350,15 @@ function openCashbookModal(tab = 'overview') {
             return '<tr><td style="text-align:center;">' + (i + 1) + '</td><td>' + escHtml(w) + '</td><td style="text-align:center;font-weight:bold;">' + d.workerTotals[w] + '</td></tr>';
           }).join('');
           var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"/><script>
-  (function disableStartupLoginGate() {
-    try {
-      localStorage.setItem('tgka_logged_in_v170', '1');
-      localStorage.setItem('tgka_remember_user_v170', '1');
-    } catch (e) {}
-    var st = document.createElement('style');
-    st.textContent = '#v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }';
-    document.head.appendChild(st);
-  })();
+  try {
+    localStorage.setItem('tgka_logged_in_v170', '1');
+    localStorage.setItem('tgka_remember_user_v170', '1');
+    localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
+  } catch (e) {}
 </script>
+<style>
+  #v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }
+</style>
 </head><body>' +
             '<h2>BÁO CÁO NHẬT KÝ THI CÔNG & CHẤM CÔNG - CÔNG TY XÂY DỰNG TRỌN GÓI KHỞI AN</h2>' +
             '<p><b>Công trình:</b> ' + escHtml(d.projCode) + ' | <b>Chủ đầu tư:</b> ' + escHtml(d.customer) + ' | <b>Địa chỉ:</b> ' + escHtml(d.address) + '</p>' +
@@ -7403,16 +7397,15 @@ function openCashbookModal(tab = 'overview') {
             'th{background:#f8fafc;color:#0f172a;font-weight:700;text-align:left;}' +
             '.sign{margin-top:26px;display:flex;justify-content:space-between;text-align:center;}' +
             '@media print{.no-print{display:none;}}</style><script>
-  (function disableStartupLoginGate() {
-    try {
-      localStorage.setItem('tgka_logged_in_v170', '1');
-      localStorage.setItem('tgka_remember_user_v170', '1');
-    } catch (e) {}
-    var st = document.createElement('style');
-    st.textContent = '#v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }';
-    document.head.appendChild(st);
-  })();
+  try {
+    localStorage.setItem('tgka_logged_in_v170', '1');
+    localStorage.setItem('tgka_remember_user_v170', '1');
+    localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
+  } catch (e) {}
 </script>
+<style>
+  #v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }
+</style>
 </head><body>' +
             '<div class="no-print" style="background:#FFF7ED;border:1px solid #FDBA74;padding:8px 12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">' +
               '<span>Bấm <b>In / Lưu PDF</b> để xuất bản báo cáo chuẩn khổ A4</span>' +
@@ -7995,16 +7988,15 @@ function openCashbookModal(tab = 'overview') {
         'th{background:#f8fafc;font-weight:700;text-align:left;}' +
         '.sign{margin-top:26px;display:flex;justify-content:space-between;text-align:center;}' +
         '@media print{.no-print{display:none;}}</style><script>
-  (function disableStartupLoginGate() {
-    try {
-      localStorage.setItem('tgka_logged_in_v170', '1');
-      localStorage.setItem('tgka_remember_user_v170', '1');
-    } catch (e) {}
-    var st = document.createElement('style');
-    st.textContent = '#v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }';
-    document.head.appendChild(st);
-  })();
+  try {
+    localStorage.setItem('tgka_logged_in_v170', '1');
+    localStorage.setItem('tgka_remember_user_v170', '1');
+    localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
+  } catch (e) {}
 </script>
+<style>
+  #v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }
+</style>
 </head><body>' +
         '<div class="no-print" style="background:#FFF7ED;border:1px solid #FDBA74;padding:8px 12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">' +
           '<span>Bấm <b>In / Lưu PDF</b> để xuất báo cáo Chi Phí Nội Bộ chuẩn khổ A4</span>' +
@@ -8827,16 +8819,15 @@ function openCashbookModal(tab = 'overview') {
           }).join('');
 
           var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"/><script>
-  (function disableStartupLoginGate() {
-    try {
-      localStorage.setItem('tgka_logged_in_v170', '1');
-      localStorage.setItem('tgka_remember_user_v170', '1');
-    } catch (e) {}
-    var st = document.createElement('style');
-    st.textContent = '#v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }';
-    document.head.appendChild(st);
-  })();
+  try {
+    localStorage.setItem('tgka_logged_in_v170', '1');
+    localStorage.setItem('tgka_remember_user_v170', '1');
+    localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
+  } catch (e) {}
 </script>
+<style>
+  #v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }
+</style>
 </head><body>' +
             '<h2>BÁO CÁO ĐỐI CHIẾU CÔNG NỢ ĐỐI TÁC - CÔNG TY XÂY DỰNG TRỌN GÓI KHỞI AN</h2>' +
             '<p><b>Đối tác:</b> ' + escHtml(d.partnerLabel) + ' &nbsp;|&nbsp; <b>Công trình:</b> ' + escHtml(d.projectLabel) + ' &nbsp;|&nbsp; <b>Ngày xuất:</b> ' + new Date().toLocaleDateString('vi-VN') + '</p>' +
@@ -8904,16 +8895,15 @@ function openCashbookModal(tab = 'overview') {
             'th{background:#f8fafc;font-weight:700;text-align:left;}' +
             '.sign{margin-top:28px;display:flex;justify-content:space-between;text-align:center;}' +
             '@media print{.no-print{display:none;}}</style><script>
-  (function disableStartupLoginGate() {
-    try {
-      localStorage.setItem('tgka_logged_in_v170', '1');
-      localStorage.setItem('tgka_remember_user_v170', '1');
-    } catch (e) {}
-    var st = document.createElement('style');
-    st.textContent = '#v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }';
-    document.head.appendChild(st);
-  })();
+  try {
+    localStorage.setItem('tgka_logged_in_v170', '1');
+    localStorage.setItem('tgka_remember_user_v170', '1');
+    localStorage.setItem('tgka_auth_user_v170', localStorage.getItem('tgka_current_user_v1') || 'Việt KA');
+  } catch (e) {}
 </script>
+<style>
+  #v170-login-gate, #tgka-login-overlay, .tgka-login-gate { display: none !important; }
+</style>
 </head><body>' +
             '<div class="no-print" style="background:#FFF7ED;border:1px solid #FDBA74;padding:8px 12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">' +
               '<span>Bấm <b>In / Lưu PDF</b> để xuất biên bản đối chiếu công nợ chuẩn khổ A4</span>' +
