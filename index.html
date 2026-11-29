@@ -13945,4 +13945,85 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }
 }
 </style>
+<script>
+// === TGKA v1.79.20: CHẶN HIẾU KA & SEN KA XEM BẢNG TỶ LỆ CỔ ĐÔNG + BẮT BUỘC PIN ===
+(function protectShareholderEquityModal() {
+  var RESTRICTED_STAFF = ['hiếu ka', 'hieu ka', 'sen ka'];
+  var ALLOWED_SHAREHOLDERS = ['việt ka', 'viet ka', 'quyển ka', 'quyen ka'];
+
+  function getCurrentStaffNormalized() {
+    var raw = '';
+    try {
+      if (typeof currentUser !== 'undefined' && currentUser) {
+        raw = typeof currentUser === 'string' ? currentUser : (currentUser.name || currentUser.id || '');
+      }
+      if (!raw) raw = localStorage.getItem('tgka_current_user') || localStorage.getItem('tgka_locked_user') || '';
+    } catch (e) {}
+    if (!raw) {
+      var badge = document.querySelector('header .v175-profile-badge');
+      if (badge) raw = badge.textContent || '';
+    }
+    return String(raw).trim().toLowerCase();
+  }
+
+  function isRestrictedUser() {
+    var u = getCurrentStaffNormalized();
+    if (!u) return true; // Mặc định chặn nếu chưa xác định được tài khoản
+    if (RESTRICTED_STAFF.some(function(r) { return u.indexOf(r) !== -1; })) return true;
+    return !ALLOWED_SHAREHOLDERS.some(function(a) { return u.indexOf(a) !== -1; });
+  }
+
+  function hideShareholderModalIfOpen() {
+    var modals = document.querySelectorAll('.modal-sheet, [role="dialog"], .fixed');
+    for (var i = 0; i < modals.length; i++) {
+      var m = modals[i];
+      if (!m || m.offsetParent === null) continue;
+      var txt = (m.textContent || '').toLowerCase();
+      if (txt.indexOf('tỷ lệ cổ đông') !== -1 || txt.indexOf('cổ phần') !== -1) {
+        if (isRestrictedUser()) {
+          m.style.setProperty('display', 'none', 'important');
+          if (m.parentElement && m.parentElement !== document.body && m.parentElement.classList.contains('fixed')) {
+            m.parentElement.style.setProperty('display', 'none', 'important');
+          }
+        }
+      }
+    }
+  }
+
+  // Chặn sự kiện click vào vùng Logo / Tên công ty trên header đối với Hiếu KA & Sen KA
+  document.addEventListener('click', function(e) {
+    var header = document.querySelector('header');
+    if (!header || !header.contains(e.target)) return;
+
+    // Kiểm tra xem người dùng có bấm vào vùng Logo hoặc Tên công ty "TGKA Khởi An" không
+    var clickedText = (e.target.textContent || '').trim();
+    var isLogoOrTitle =
+      e.target.tagName === 'IMG' ||
+      e.target.closest('img') ||
+      clickedText.indexOf('TGKA Khởi An') !== -1 ||
+      clickedText.indexOf('Đã kết nối Sheets') !== -1;
+
+    if (!isLogoOrTitle) return;
+
+    if (isRestrictedUser()) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      return false;
+    }
+  }, true);
+
+  // Giám sát DOM: nếu vì bất kỳ lý do nào bảng Tỷ Lệ Cổ Đông bật lên khi đang ở tài khoản Hiếu KA / Sen KA thì ẩn ngay tức thì
+  var _obs20 = new MutationObserver(hideShareholderModalIfOpen);
+  if (document.body) {
+    _obs20.observe(document.body, { childList: true, subtree: true });
+    hideShareholderModalIfOpen();
+  } else {
+    document.addEventListener('DOMContentLoaded', function() {
+      _obs20.observe(document.body, { childList: true, subtree: true });
+      hideShareholderModalIfOpen();
+    });
+  }
+})();
+</script>
 </body>
