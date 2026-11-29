@@ -12986,4 +12986,138 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }, 100);
 })();
 </script>
+<script>
+// === TGKA CLEANUP v1.79.2: SINGLE HEADER SPEAKER + TRUE DUOTONE SVG ON ALL CARDS ===
+(function applySingleSpeakerAndDuotoneSvg() {
+  var SPEAKER_ON_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.3"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+  var SPEAKER_OFF_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.12"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+
+  function isAudioEnabled() {
+    try { return localStorage.getItem('tgka_sound_enabled') !== '0'; } catch (e) { return true; }
+  }
+
+  function enforceSingleSpeakerButton() {
+    // Xóa bỏ các nút loa trùng lặp cũ
+    var dupIds = ['v179-user-sound-btn', 'v179-header-speaker-btn', 'tgka-user-row-speaker'];
+    dupIds.forEach(function(id) {
+      var oldEl = document.getElementById(id);
+      if (oldEl) oldEl.remove();
+    });
+
+    var header = document.querySelector('header');
+    if (!header) return;
+    var badge = header.querySelector('.v175-profile-badge');
+    if (!badge || !badge.parentElement) return;
+    var row = badge.parentElement;
+
+    // Dọn sạch bất kỳ nút thừa nào kẹp giữa thẻ tài khoản và cụm tab Ngày/Tháng
+    Array.from(row.children).forEach(function(ch) {
+      if (ch !== badge && ch.id !== 'tgka-single-speaker-btn' && ch.tagName === 'BUTTON') {
+        ch.remove();
+      }
+    });
+
+    var btn = document.getElementById('tgka-single-speaker-btn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'tgka-single-speaker-btn';
+      btn.type = 'button';
+      btn.className = 'w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition shrink-0';
+      btn.style.cssText = 'display:inline-flex !important;align-items:center;justify-content:center;margin-left:6px;flex-shrink:0;';
+      btn.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var next = !isAudioEnabled();
+        try {
+          localStorage.setItem('tgka_sound_enabled', next ? '1' : '0');
+          if (typeof soundEnabled !== 'undefined') soundEnabled = next;
+        } catch (err) {}
+        paintSpeakerButton();
+        if (next) {
+          try {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) {
+              var ctx = window._tgkaSingleCtx || (window._tgkaSingleCtx = new AC());
+              if (ctx.state === 'suspended') ctx.resume();
+              var osc = ctx.createOscillator();
+              var g = ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(659.25, ctx.currentTime);
+              osc.frequency.setValueAtTime(987.77, ctx.currentTime + 0.08);
+              g.gain.setValueAtTime(0.11, ctx.currentTime);
+              g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.26);
+              osc.connect(g);
+              g.connect(ctx.destination);
+              osc.start();
+              osc.stop(ctx.currentTime + 0.28);
+            }
+          } catch (err) {}
+        }
+        if (typeof showToast === 'function') {
+          showToast(next ? 'Đã BẬT âm thanh thông báo' : 'Đã TẮT âm thanh thông báo');
+        }
+      };
+    }
+    btn.style.setProperty('display', 'inline-flex', 'important');
+    if (btn.previousElementSibling !== badge) {
+      row.insertBefore(btn, badge.nextSibling);
+    }
+    paintSpeakerButton();
+  }
+
+  function paintSpeakerButton() {
+    var btn = document.getElementById('tgka-single-speaker-btn');
+    if (!btn) return;
+    var on = isAudioEnabled();
+    var html = on ? SPEAKER_ON_SVG : SPEAKER_OFF_SVG;
+    if (btn.innerHTML !== html) btn.innerHTML = html;
+    btn.style.opacity = on ? '1' : '0.55';
+    btn.setAttribute('title', on ? 'Âm thanh: Đang BẬT (Bấm để tắt)' : 'Âm thanh: Đang TẮT (Bấm để bật)');
+  }
+
+  // Nâng cấp toàn bộ SVG nét đơn trên thẻ giao dịch & nút danh mục thành SVG nét mảnh 2 tông màu (Duotone)
+  function upgradeAllSvgsToDuotone() {
+    var svgs = document.querySelectorAll('#tx-list svg, main svg, header svg');
+    for (var i = 0; i < svgs.length; i++) {
+      var svg = svgs[i];
+      if (!svg || svg.getAttribute('data-duotone') === '1') continue;
+      svg.setAttribute('data-duotone', '1');
+      svg.setAttribute('stroke-width', '1.75');
+      var shapes = svg.querySelectorAll('rect, circle, polygon, path');
+      for (var j = 0; j < shapes.length; j++) {
+        var sh = shapes[j];
+        var f = sh.getAttribute('fill');
+        if (!f || f === 'none') {
+          sh.setAttribute('fill', 'currentColor');
+          sh.setAttribute('fill-opacity', '0.18');
+        }
+      }
+    }
+  }
+
+  function runCleanup() {
+    enforceSingleSpeakerButton();
+    upgradeAllSvgsToDuotone();
+  }
+
+  if (typeof window.renderDashboard === 'function' && !window._v1792Hooked) {
+    window._v1792Hooked = true;
+    var _orig = window.renderDashboard;
+    window.renderDashboard = function() {
+      var res = _orig.apply(this, arguments);
+      runCleanup();
+      return res;
+    };
+  }
+
+  var _obsClean = new MutationObserver(function() {
+    runCleanup();
+  });
+
+  setTimeout(function() {
+    runCleanup();
+    if (document.body) _obsClean.observe(document.body, { childList: true, subtree: true });
+  }, 90);
+})();
+</script>
 </body>
