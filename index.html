@@ -13091,4 +13091,66 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }, 80);
 })();
 </script>
+<script>
+// === TGKA v1.79.8: ONLY SHOW ACTIVE ("Đang thi công") PROJECTS IN "GHI NHẬT KÝ MỚI" ===
+(function filterActiveProjectsForSiteLog() {
+  function isProjectActiveForNewLog(p) {
+    if (!p || !p.code) return false;
+    var st = String(p.status || '').trim().toLowerCase();
+    // Giữ lại công trình có trạng thái Đang thi công (hoặc chưa đánh dấu Hoàn thành / Bàn giao / Quyết toán / Tạm dừng)
+    if (!st) return true;
+    if (
+      st.indexOf('hoàn thành') !== -1 ||
+      st.indexOf('bàn giao') !== -1 ||
+      st.indexOf('quyết toán') !== -1 ||
+      st.indexOf('kết thúc') !== -1 ||
+      st.indexOf('tạm dừng') !== -1 ||
+      st.indexOf('hủy') !== -1
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  function applyActiveProjectsToLogSelect() {
+    var logProj = document.getElementById('log-project');
+    if (!logProj || typeof projects === 'undefined' || !Array.isArray(projects)) return;
+
+    var activeList = projects.filter(isProjectActiveForNewLog);
+    if (!activeList.length) activeList = projects;
+
+    var expectedSignature = activeList.map(function(p) { return p.code; }).join('|');
+    if (logProj.getAttribute('data-active-sig') === expectedSignature) return;
+
+    var currentVal = logProj.value;
+    logProj.innerHTML = activeList.map(function(p) {
+      return '<option value="' + p.code + '">' + p.code + '</option>';
+    }).join('');
+    logProj.setAttribute('data-active-sig', expectedSignature);
+
+    if (currentVal && activeList.some(function(p) { return p.code === currentVal; })) {
+      logProj.value = currentVal;
+    }
+  }
+
+  if (typeof window.populateSelects === 'function' && !window._v1798PopHooked) {
+    window._v1798PopHooked = true;
+    var _origPop = window.populateSelects;
+    window.populateSelects = function() {
+      var res = _origPop.apply(this, arguments);
+      applyActiveProjectsToLogSelect();
+      return res;
+    };
+  }
+
+  var _obs8 = new MutationObserver(function() {
+    applyActiveProjectsToLogSelect();
+  });
+
+  setTimeout(function() {
+    applyActiveProjectsToLogSelect();
+    if (document.body) _obs8.observe(document.body, { childList: true, subtree: true });
+  }, 80);
+})();
+</script>
 </body>
