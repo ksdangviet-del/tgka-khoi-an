@@ -4891,7 +4891,7 @@ function openCashbookModal(tab = 'overview') {
         const tx = transactions.find(t => t.id === id);
         if (!tx) return;
         requestConfirmDelete(`Bạn có chắc chắn muốn xóa giao dịch "${tx.note || tx.category}" (${formatVND(tx.amount)}) không?`, () => {
-          transactions = transactions.filter(t => t.id !== id);
+          trackDeletedIdV178('transactions', id); transactions = transactions.filter(t => t.id !== id);
           saveAllLocal();
           renderDashboard();
           showToast('Đã xóa giao dịch');
@@ -6031,7 +6031,7 @@ function openCashbookModal(tab = 'overview') {
 
       function deleteCatalogProject(code) {
         requestConfirmDelete(`Bạn có chắc chắn muốn xóa công trình "${code}" khỏi danh mục không?`, () => {
-          projects = projects.filter(p => p.code !== code);
+          trackDeletedIdV178('projects', code); projects = projects.filter(p => p.code !== code);
           saveAllLocal();
           renderCatalogModal();
           renderDashboard();
@@ -6078,7 +6078,7 @@ function openCashbookModal(tab = 'overview') {
         const pt = partners.find(x => x.id === id);
         if (!pt) return;
         requestConfirmDelete(`Bạn có chắc chắn muốn xóa hợp đồng đối tác "${pt.name}" không?`, () => {
-          partners = partners.filter(x => x.id !== id);
+          trackDeletedIdV178('partners', id); partners = partners.filter(x => x.id !== id);
           saveAllLocal();
           renderCatalogModal();
           renderDashboard();
@@ -6132,7 +6132,7 @@ function openCashbookModal(tab = 'overview') {
         const w = workers.find(x => x.id === id);
         if (!w) return;
         requestConfirmDelete(`Bạn có chắc chắn muốn xóa thợ "${w.name}" khỏi danh sách không?`, () => {
-          workers = workers.filter(x => x.id !== id);
+          trackDeletedIdV178('workers', id); workers = workers.filter(x => x.id !== id);
           saveAllLocal();
           renderCatalogModal();
           showToast('Đã xóa thợ ' + w.name);
@@ -6663,36 +6663,94 @@ function openCashbookModal(tab = 'overview') {
         showToast('Đã lưu link Google Sheets /exec');
       }
 
+      function getDeletedIdsQueueV178() {
+        try {
+          const raw = localStorage.getItem('tgka_deleted_ids_v1');
+          const parsed = raw ? JSON.parse(raw) : {};
+          return {
+            transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+            projects: Array.isArray(parsed.projects) ? parsed.projects : [],
+            partners: Array.isArray(parsed.partners) ? parsed.partners : [],
+            workers: Array.isArray(parsed.workers) ? parsed.workers : [],
+            siteLogs: Array.isArray(parsed.siteLogs) ? parsed.siteLogs : []
+          };
+        } catch (e) {
+          return { transactions: [], projects: [], partners: [], workers: [], siteLogs: [] };
+        }
+      }
+
+      function trackDeletedIdV178(bucket, itemId) {
+        if (!bucket || !itemId) return;
+        const q = getDeletedIdsQueueV178();
+        const key = String(itemId).trim();
+        if (key && !q[bucket].includes(key)) {
+          q[bucket].push(key);
+          try { localStorage.setItem('tgka_deleted_ids_v1', JSON.stringify(q)); } catch (e) {}
+        }
+      }
+
+      function clearDeletedIdsQueueV178() {
+        try { localStorage.removeItem('tgka_deleted_ids_v1'); } catch (e) {}
+      }
+
       async function runManualDeltaSync() {
+        if (window._isPushingSheets) return;
         saveSyncUrl();
         if (!execUrl) {
-          showToast('Đang chạy chế độ cục bộ (chưa gắn link /exec)');
+          showToast('⚠️ Vui lòng dán link Google Apps Script /exec trước');
           return;
         }
+        window._isPushingSheets = true;
         const stEl = document.getElementById('sync-status-label');
-        if (stEl) stEl.textContent = 'Đang đẩy dữ liệu 5 trang tính lên Sheets...';
+        if (stEl) stEl.textContent = 'Đang đồng bộ & hợp nhất 5 trang tính...';
+
+        const yieldUi = () => new Promise(r => setTimeout(r, 20));
         try {
-          await fetch(execUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'syncAll5Sheets',
-              version: ACTIVE_VERSION,
-              transactions,
-              projects,
-              partners,
-              workers,
-              siteLogs
-            })
+          const deletedIds = getDeletedIdsQueueV178();
+          const payload = JSON.stringify({
+            action: 'syncAll5Sheets',
+            version: ACTIVE_VERSION,
+            transactions,
+            projects,
+            partners,
+            workers,
+            siteLogs,
+            deletedIds
           });
-          if (stEl) stEl.textContent = 'Đã đồng bộ 5 trang tính lên Sheets';
+
+          const res = await fetch(execUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: payload
+          });
+          await yieldUi();
+
+          const data = await res.json();
+          if (!data || !data.ok) {
+            throw new Error((data && data.error) || 'Google Sheets từ chối ghi dữ liệu');
+          }
+
+          clearDeletedIdsQueueV178();
+          if (Array.isArray(data.transactions)) transactions = data.transactions;
+          if (Array.isArray(data.projects)) projects = data.projects;
+          if (Array.isArray(data.partners)) partners = data.partners;
+          if (Array.isArray(data.workers)) workers = data.workers;
+          if (Array.isArray(data.siteLogs)) siteLogs = data.siteLogs;
+
+          _lastSortedTxSig = '';
+          ensureTransactionsNormalizedAndSorted(true);
+          saveAllLocal();
+          await yieldUi();
+
           renderDashboard();
+          if (stEl) stEl.textContent = `Đã đồng bộ hợp nhất: ${transactions.length} GD • ${projects.length} CT`;
           playSuccessChime();
-          showToast('Đã đẩy đầy đủ 5 trang tính lên Google Sheets');
-        } catch (e) {
-          if (stEl) stEl.textContent = 'Chế độ cục bộ';
-          showToast('Lỗi mạng, dữ liệu vẫn an toàn trên máy');
+          showToast(`Đã đồng bộ & hợp nhất an toàn (${transactions.length} GD, ${projects.length} CT)`);
+        } catch (err) {
+          if (stEl) stEl.textContent = 'Lỗi đồng bộ — dữ liệu vẫn lưu trên máy';
+          showToast('⚠️ Chưa đẩy được lên Sheets (kiểm tra mạng hoặc cập nhật Mã.gs Gói 2)');
+        } finally {
+          window._isPushingSheets = false;
         }
       }
 
