@@ -12877,4 +12877,133 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }, 100);
 })();
 </script>
+<script>
+// === TGKA FIX v1.79.5: RESTORE ORIGINAL EYE ICON + DUOTONE SVG ON TRANSACTION CARDS ===
+(function initEyeAndTxCardDuotoneFix() {
+  var EYE_OPEN_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_CLOSED_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+  var TX_DUOTONE = {
+    staff: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6" fill="currentColor" fill-opacity="0.22"/><path d="M4.5 20c0-3.7 3.3-6.3 7.5-6.3s7.5 2.6 7.5 6.3"/></svg>',
+    project: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V6l8-3v18H5z" fill="currentColor" fill-opacity="0.22"/><path d="M13 9l6 3v9h-6"/><path d="M3 21h18"/><path d="M8.5 9h1M8.5 13h1M8.5 17h1"/></svg>',
+    category: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="currentColor" fill-opacity="0.22"/><circle cx="7.2" cy="7.2" r="1.1"/></svg>',
+    group: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" fill-opacity="0.22"/></svg>',
+    date: '<svg class="inline-block align-[-2px] mr-1 shrink-0" width="11.5" height="11.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2.5" fill="currentColor" fill-opacity="0.2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'
+  };
+
+  // 1. Khôi phục icon Con Mắt cũ ở nút Ẩn/Hiện số tiền
+  function restoreOriginalEyeButtonIcon() {
+    var reportBtn = Array.from(document.querySelectorAll('button')).find(function(b) {
+      return (b.textContent || '').indexOf('Báo cáo tài chính') !== -1 && b.offsetParent !== null;
+    });
+    var eyeBtn = null;
+    if (reportBtn && reportBtn.parentElement) {
+      eyeBtn = Array.from(reportBtn.parentElement.querySelectorAll('button')).find(function(b) {
+        return b !== reportBtn && b.querySelector('svg');
+      });
+    }
+    if (!eyeBtn) {
+      eyeBtn = Array.from(document.querySelectorAll('button')).find(function(b) {
+        var oc = (b.getAttribute('onclick') || '').toLowerCase();
+        var ti = (b.getAttribute('title') || '').toLowerCase();
+        return oc.indexOf('privacy') !== -1 || oc.indexOf('hide') !== -1 || oc.indexOf('mask') !== -1 || ti.indexOf('ẩn/hiện') !== -1 || ti.indexOf('số tiền') !== -1;
+      });
+    }
+    if (!eyeBtn) return;
+
+    var isMasked = false;
+    var mainEl = document.querySelector('main');
+    if (mainEl && (mainEl.textContent || '').indexOf('***') !== -1) {
+      isMasked = true;
+    }
+    var targetSvg = isMasked ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+    if (eyeBtn.getAttribute('data-eye-state') !== (isMasked ? 'closed' : 'open')) {
+      eyeBtn.setAttribute('data-eye-state', isMasked ? 'closed' : 'open');
+      eyeBtn.innerHTML = targetSvg;
+    }
+  }
+
+  // 2. Thay thế toàn bộ icon trên các thẻ giao dịch (#tx-list) sang SVG nét mảnh 2 tông màu
+  function replaceLeadingIconInElement(el, svgHtml) {
+    if (!el || el.getAttribute('data-tx-duotone') === '1') return;
+    var oldSvg = el.querySelector('svg');
+    var holder = document.createElement('span');
+    holder.innerHTML = svgHtml;
+    var newSvg = holder.firstChild;
+    if (!newSvg) return;
+    if (oldSvg) {
+      oldSvg.replaceWith(newSvg);
+    } else {
+      el.insertBefore(newSvg, el.firstChild);
+    }
+    el.setAttribute('data-tx-duotone', '1');
+  }
+
+  function upgradeTransactionCardIcons() {
+    var txList = document.getElementById('tx-list');
+    if (!txList) return;
+
+    var items = txList.querySelectorAll('span, div');
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i];
+      if (!el || el.getAttribute('data-tx-duotone') === '1') continue;
+      if (el.querySelector('button')) continue;
+
+      var txt = (el.textContent || '').trim();
+      if (!txt || txt.length > 42) continue;
+
+      // Dòng ngày tháng (VD: 28/11/2026)
+      if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(txt)) {
+        replaceLeadingIconInElement(el, TX_DUOTONE.date);
+        continue;
+      }
+
+      // Nhãn nhân viên (VD: Hiếu KA, Việt KA, Sen KA, Quyển KA, Tuấn KA)
+      if (/^(Việt KA|Sen KA|Quyển KA|Hiếu KA|Tuấn KA)(\s*→.*)?$/.test(txt)) {
+        replaceLeadingIconInElement(el, TX_DUOTONE.staff);
+        continue;
+      }
+
+      // Nhãn mã công trình (VD: TG-A TY)
+      if (/^TG-[A-ZÀ-Ỹ0-9\s\-]+$/i.test(txt)) {
+        replaceLeadingIconInElement(el, TX_DUOTONE.project);
+        continue;
+      }
+
+      // Các thẻ chip phân loại (Chi phí công trình, Dụng cụ xây dựng, Vật liệu xây dựng...)
+      var hasOldIcon = !!el.querySelector('svg');
+      var cls = String(el.className || '');
+      if (hasOldIcon && (cls.indexOf('rounded') !== -1 || cls.indexOf('inline-flex') !== -1 || cls.indexOf('items-center') !== -1)) {
+        if (txt === 'THU' || txt === 'CHI' || txt === 'ỨNG QUỸ' || txt === 'Sửa' || txt === 'Xóa') continue;
+        var isGroupChip = cls.indexOf('purple') !== -1 || cls.indexOf('indigo') !== -1 || cls.indexOf('violet') !== -1;
+        replaceLeadingIconInElement(el, isGroupChip ? TX_DUOTONE.group : TX_DUOTONE.category);
+      }
+    }
+  }
+
+  function applyEyeAndTxCardFix() {
+    restoreOriginalEyeButtonIcon();
+    upgradeTransactionCardIcons();
+  }
+
+  if (typeof window.renderDashboard === 'function' && !window._v1795Hooked) {
+    window._v1795Hooked = true;
+    var _origRender = window.renderDashboard;
+    window.renderDashboard = function() {
+      var res = _origRender.apply(this, arguments);
+      applyEyeAndTxCardFix();
+      return res;
+    };
+  }
+
+  var _obs5 = new MutationObserver(function() {
+    applyEyeAndTxCardFix();
+  });
+
+  setTimeout(function() {
+    applyEyeAndTxCardFix();
+    if (document.body) _obs5.observe(document.body, { childList: true, subtree: true });
+  }, 80);
+})();
+</script>
 </body>
