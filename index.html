@@ -12385,4 +12385,423 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   setTimeout(fetchAvatarsFromServer, 1500);
 })();
 </script>
+<script>
+// === TGKA GOI 4 (v1.79): SITE LOG DELETE & A4 EXIT + WORKER TIER SORT + QUICK PARTNER + HEADER SOUND + DUOTONE SVG ===
+(function initTgkaPackage4Suite() {
+  if (typeof RAW_VERSION_SPECS !== 'undefined' && !RAW_VERSION_SPECS['v1.79']) {
+    RAW_VERSION_SPECS['v1.79'] = {
+      version: 'v1.79',
+      extends: 'v1.78',
+      date: '29/11/2026',
+      title: 'Gói 4: Chống Hồi Sinh Nhật Ký & Nút Thoát A4, Xếp Hạng Thợ Theo Lương, Thêm Nhanh Đối Tác, Loa Header & Icon SVG 2 Tông Màu',
+      summary: 'Ghi nhận ID xóa nhật ký chống hồi sinh; ẩn danh sách nhật ký phụ trùng lặp; thêm nút Thoát/In trên khung A4; xếp hạng Thợ chủ chốt / Thợ chính / Thợ phụ theo lương; thêm nhanh đối tác; đặt nút Loa cạnh tên tài khoản và đồng bộ icon SVG nét mảnh 2 tông màu.',
+      features: { v179Suite: true }
+    };
+    ACTIVE_VERSION = 'v1.79';
+    try {
+      localStorage.setItem('tgka_active_version', 'v1.79');
+      localStorage.setItem('tgka_latest_seen_ver', 'v1.79');
+    } catch (e) {}
+  }
+
+  // --- BỘ ICON SVG NÉT MẢNH 2 TÔNG MÀU ---
+  var SVG_ICONS = {
+    soundOn: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.22"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>',
+    soundOff: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.12"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>',
+    building: '<svg class="inline-block align-[-2px] mr-1" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2" fill="currentColor" fill-opacity="0.15"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/><path d="M10 21v-3h4v3"/></svg>',
+    tag: '<svg class="inline-block align-[-2px] mr-1" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill="currentColor" fill-opacity="0.15"/><circle cx="7" cy="7" r="1.2"/></svg>',
+    folder: '<svg class="inline-block align-[-2px] mr-1" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" fill-opacity="0.15"/></svg>',
+    calendar: '<svg class="inline-block align-[-2px] mr-1" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" fill="currentColor" fill-opacity="0.15"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    handshake: '<svg class="inline-block align-[-2px] mr-1" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" fill="currentColor" fill-opacity="0.15"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    sun: '<svg class="inline-block align-[-2px] mr-1" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" fill="currentColor" fill-opacity="0.22"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>',
+    sunset: '<svg class="inline-block align-[-2px] mr-1" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0" fill="currentColor" fill-opacity="0.22"/><line x1="12" y1="9" x2="12" y2="2"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/></svg>',
+    check: '<svg class="inline-block align-[-2px] mr-1" width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.16"/><path d="M9 12l2 2 4-4"/></svg>',
+    printer: '<svg class="inline-block align-[-2px] mr-1" width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" fill="currentColor" fill-opacity="0.15"/><rect x="6" y="14" width="12" height="8" fill="currentColor" fill-opacity="0.12"/></svg>'
+  };
+
+  // --- MỤC 4: KHÔI PHỤC ÂM THANH & ĐẶT NÚT LOA NGANG HÀNG NGAY SAU TÊN TÀI KHOẢN ---
+  function playUiTone(type) {
+    var enabled = true;
+    try { enabled = localStorage.getItem('tgka_sound_enabled') !== '0'; } catch (e) {}
+    if (!enabled) return;
+    try {
+      if (type === 'success' && typeof playSuccessChime === 'function') {
+        playSuccessChime();
+        return;
+      }
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!window._tgkaAudioCtx) window._tgkaAudioCtx = new AudioCtx();
+      var ctx = window._tgkaAudioCtx;
+      if (ctx.state === 'suspended') ctx.resume();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      var now = ctx.currentTime;
+      if (type === 'delete') {
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.14);
+      } else {
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.setValueAtTime(880, now + 0.08);
+      }
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    } catch (e) {}
+  }
+
+  function ensureSoundBtnNextToUserBadge() {
+    var badge = document.querySelector('.v175-profile-badge');
+    if (!badge || !badge.parentElement) return;
+    var row = badge.parentElement;
+
+    var btn = document.getElementById('v179-user-sound-btn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'v179-user-sound-btn';
+      btn.type = 'button';
+      btn.className = 'w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition shrink-0';
+      btn.onclick = function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var cur = true;
+        try { cur = localStorage.getItem('tgka_sound_enabled') !== '0'; } catch (err) {}
+        var next = !cur;
+        try {
+          localStorage.setItem('tgka_sound_enabled', next ? '1' : '0');
+          if (typeof soundEnabled !== 'undefined') soundEnabled = next;
+        } catch (err) {}
+        syncSoundBtnState();
+        if (next) playUiTone('success');
+        if (typeof showToast === 'function') {
+          showToast(next ? 'Đã BẬT âm thanh thông báo thao tác' : 'Đã TẮT âm thanh thông báo thao tác');
+        }
+      };
+      row.insertBefore(btn, badge.nextSibling);
+    } else if (btn.previousElementSibling !== badge) {
+      row.insertBefore(btn, badge.nextSibling);
+    }
+    syncSoundBtnState();
+  }
+
+  function syncSoundBtnState() {
+    var btn = document.getElementById('v179-user-sound-btn');
+    if (!btn) return;
+    var enabled = true;
+    try { enabled = localStorage.getItem('tgka_sound_enabled') !== '0'; } catch (e) {}
+    var targetHtml = enabled ? SVG_ICONS.soundOn : SVG_ICONS.soundOff;
+    if (btn.innerHTML !== targetHtml) btn.innerHTML = targetHtml;
+    btn.style.opacity = enabled ? '1' : '0.6';
+    btn.setAttribute('title', enabled ? 'Âm thanh: Đang BẬT (Bấm để tắt)' : 'Âm thanh: Đang TẮT (Bấm để bật)');
+  }
+
+  // Bọc các hàm Thêm / Sửa / Xóa giao dịch và Nhật ký để phát âm thanh & ghi nhận ID xóa
+  function hookCrudAudioAndLogDelete() {
+    if (!window._v179CrudHooked) {
+      window._v179CrudHooked = true;
+      ['saveManualTransaction', 'submitManualTransaction', 'saveEditedTransaction'].forEach(function(fnName) {
+        if (typeof window[fnName] === 'function') {
+          var orig = window[fnName];
+          window[fnName] = function() {
+            var res = orig.apply(this, arguments);
+            playUiTone('success');
+            return res;
+          };
+        }
+      });
+      if (typeof window.deleteTransaction === 'function') {
+        var origDelTx = window.deleteTransaction;
+        window.deleteTransaction = function(id) {
+          var before = typeof transactions !== 'undefined' ? transactions.length : 0;
+          var res = origDelTx.apply(this, arguments);
+          var after = typeof transactions !== 'undefined' ? transactions.length : 0;
+          if (after < before) playUiTone('delete');
+          return res;
+        };
+      }
+      if (typeof window.saveSiteLog === 'function') {
+        var origSaveLog = window.saveSiteLog;
+        window.saveSiteLog = function() {
+          var res = origSaveLog.apply(this, arguments);
+          playUiTone('success');
+          return res;
+        };
+      }
+      if (typeof window.deleteSiteLog === 'function') {
+        var origDelLog = window.deleteSiteLog;
+        window.deleteSiteLog = function(id) {
+          if (id && typeof trackDeletedIdV178 === 'function') {
+            trackDeletedIdV178('siteLogs', id);
+          }
+          var before = typeof siteLogs !== 'undefined' ? siteLogs.length : 0;
+          var res = origDelLog.apply(this, arguments);
+          var after = typeof siteLogs !== 'undefined' ? siteLogs.length : 0;
+          if (after < before) {
+            playUiTone('delete');
+            // Đẩy ngay lệnh xóa nhật ký lên Google Sheets để không bao giờ hồi sinh
+            var url = '';
+            try { url = (typeof execUrl !== 'undefined' && execUrl) ? execUrl : (localStorage.getItem('tgka_exec_url_v1') || ''); } catch (e) {}
+            if (url && typeof siteLogs !== 'undefined') {
+              var q = typeof getDeletedIdsQueueV178 === 'function' ? getDeletedIdsQueueV178() : { siteLogs: [String(id)] };
+              fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ siteLogs: siteLogs, deletedIds: { siteLogs: q.siteLogs } })
+              }).then(function(r) { return r.json(); }).then(function(d) {
+                if (d && d.ok && Array.isArray(d.siteLogs)) {
+                  siteLogs = d.siteLogs;
+                  try {
+                    var rawQ = JSON.parse(localStorage.getItem('tgka_deleted_ids_v1') || '{}');
+                    rawQ.siteLogs = [];
+                    localStorage.setItem('tgka_deleted_ids_v1', JSON.stringify(rawQ));
+                  } catch (e) {}
+                  if (typeof saveAllLocal === 'function') saveAllLocal();
+                }
+              }).catch(function() {});
+            }
+          }
+          return res;
+        };
+      }
+    }
+  }
+
+  // --- MỤC 1: ẨN DANH SÁCH NHẬT KÝ PHỤ TRÙNG LẶP & THÊM NÚT THOÁT KHI IN/PDF A4 ---
+  function enhanceSiteLogAndA4Preview() {
+    // Ẩn các thẻ nhật ký phụ không có nút Sửa/Xóa ở nửa dưới hộp thoại Sổ Nhật Ký
+    var logModalTitle = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).find(function(el) {
+      return el.children.length === 0 && el.textContent && el.textContent.indexOf('Nhật Ký Công Trình & Chấm Công') !== -1 && el.offsetParent !== null;
+    });
+    if (logModalTitle) {
+      var modal = logModalTitle.closest('.modal-sheet') || logModalTitle.parentElement;
+      while (modal && modal.parentElement && modal.parentElement !== document.body && modal.clientHeight < 250) {
+        modal = modal.parentElement;
+      }
+      if (modal) {
+        Array.from(modal.querySelectorAll('div')).forEach(function(box) {
+          if (box.parentElement && box.children.length >= 2 && box.children.length <= 4) {
+            var txt = box.textContent || '';
+            var hasSession = txt.indexOf('Ca Sáng') !== -1 || txt.indexOf('Ca Chiều') !== -1;
+            var hasActionBtn = box.querySelector('button');
+            var hasDate = /\d{2}\/\d{2}\/\d{4}/.test(txt);
+            if (hasSession && hasDate && !hasActionBtn && box.className && box.className.indexOf('rounded') !== -1) {
+              box.style.display = 'none';
+            }
+          }
+        });
+      }
+    }
+
+    // Thêm thanh công cụ có nút Thoát / Quay lại cho giao diện xem trước In / PDF A4 & Xuất Ảnh A4
+    var printOverlays = Array.from(document.querySelectorAll('div.fixed, [id*="print"], [id*="preview"], [class*="preview"]')).filter(function(el) {
+      if (!el || el.offsetParent === null) return false;
+      var st = window.getComputedStyle(el);
+      if (st.position !== 'fixed') return false;
+      var txt = el.textContent || '';
+      return (txt.indexOf('BẢNG TỔNG HỢP NHẬT KÝ') !== -1 || txt.indexOf('PHIẾU NHẬT KÝ CÔNG TRÌNH') !== -1 || txt.indexOf('BÁO CÁO TÀI CHÍNH') !== -1) &&
+             !el.classList.contains('modal-sheet');
+    });
+
+    printOverlays.forEach(function(ov) {
+      if (ov.querySelector('.v179-a4-exit-bar')) return;
+      var bar = document.createElement('div');
+      bar.className = 'v179-a4-exit-bar print:hidden';
+      bar.style.cssText = 'position:sticky;top:0;left:0;right:0;z-index:99999;background:#0F172A;color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,0.25);';
+      bar.innerHTML =
+        '<div style="font-size:12.5px;font-weight:700;">Xem trước trang in / PDF A4</div>' +
+        '<div style="display:flex;align-items:center;gap:8px;">' +
+          '<button type="button" class="v179-a4-print-btn" style="padding:6px 12px;border-radius:999px;background:#EA580C;color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer;">' + SVG_ICONS.printer + 'In / Lưu PDF</button>' +
+          '<button type="button" class="v179-a4-close-btn" style="padding:6px 14px;border-radius:999px;background:#334155;color:#fff;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,0.2);cursor:pointer;">✕ Thoát</button>' +
+        '</div>';
+      bar.querySelector('.v179-a4-print-btn').onclick = function() { window.print(); };
+      bar.querySelector('.v179-a4-close-btn').onclick = function() {
+        var existingClose = Array.from(ov.querySelectorAll('button')).find(function(b) {
+          var t = (b.textContent || '').trim();
+          return b !== bar.querySelector('.v179-a4-close-btn') && (t === 'Đóng' || t === 'Thoát' || t === 'Quay lại' || t === '✕' || t === '×');
+        });
+        if (existingClose) existingClose.click();
+        else ov.remove();
+      };
+      ov.insertBefore(bar, ov.firstChild);
+    });
+  }
+
+  // --- MỤC 2: PHÂN LOẠI & SẮP XẾP THỢ NUÔI ĂN THEO MỨC LƯƠNG CÔNG ---
+  function classifyAndSortWorkersByWage() {
+    if (typeof workers === 'undefined' || !Array.isArray(workers) || !workers.length) return false;
+    var changed = false;
+    var tierOrder = { 'Thợ chủ chốt': 1, 'Thợ chính': 2, 'Thợ phụ': 3 };
+
+    workers.forEach(function(w) {
+      if (!w) return;
+      var wage = Number(w.dailyRate) || Number(w.baseRate2025) || 0;
+      var targetRole = 'Thợ phụ';
+      if (wage >= 480000) targetRole = 'Thợ chủ chốt';
+      else if (wage >= 400000) targetRole = 'Thợ chính';
+
+      if (w.role !== targetRole) {
+        w.role = targetRole;
+        changed = true;
+      }
+    });
+
+    var beforeOrder = workers.map(function(w) { return w.id; }).join(',');
+    workers.sort(function(a, b) {
+      var ta = tierOrder[a.role] || 9;
+      var tb = tierOrder[b.role] || 9;
+      if (ta !== tb) return ta - tb;
+      var wa = Number(a.dailyRate) || Number(a.baseRate2025) || 0;
+      var wb = Number(b.dailyRate) || Number(b.baseRate2025) || 0;
+      if (wb !== wa) return wb - wa;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+    });
+    var afterOrder = workers.map(function(w) { return w.id; }).join(',');
+    if (beforeOrder !== afterOrder) changed = true;
+
+    if (changed && typeof saveAllLocal === 'function') {
+      saveAllLocal();
+    }
+    return changed;
+  }
+
+  // --- MỤC 3: CẢI TIẾN THÊM MỚI ĐỐI TÁC (MỞ RỘNG Ô CÔNG TRÌNH & THÊM NHANH TRONG PHIẾU CHI) ---
+  function enhancePartnerCreationUi() {
+    // 1. Mở rộng ô chọn công trình trong tab Đối Tác để không bị cắt chữ
+    var ptProjSel = document.getElementById('partner-project-input') || Array.from(document.querySelectorAll('select')).find(function(s) {
+      return s.innerHTML && s.innerHTML.indexOf('HĐ chung / Chưa gắn') !== -1;
+    });
+    if (ptProjSel) {
+      ptProjSel.style.minWidth = '0';
+      ptProjSel.style.textOverflow = 'ellipsis';
+      var firstOpt = ptProjSel.options && ptProjSel.options[0];
+      if (firstOpt && firstOpt.textContent.indexOf('HĐ chung') !== -1) {
+        firstOpt.textContent = '-- HĐ chung / Chưa gắn CT --';
+      }
+    }
+
+    // 2. Bổ sung nút "+ Thêm nhanh đối tác" ngay cạnh ô chọn Đối tác trong form Tạo giao dịch
+    var mPart = document.getElementById('manual-partner');
+    if (mPart && mPart.parentElement && !document.getElementById('v179-quick-add-partner-btn')) {
+      var wrap = mPart.parentElement;
+      var label = wrap.querySelector('label');
+      var quickBtn = document.createElement('button');
+      quickBtn.id = 'v179-quick-add-partner-btn';
+      quickBtn.type = 'button';
+      quickBtn.className = 'text-[10.5px] font-bold text-[#EA580C] hover:underline ml-1.5';
+      quickBtn.textContent = '+ Thêm đối tác mới';
+      quickBtn.onclick = function(e) {
+        e.preventDefault();
+        var rawName = window.prompt('Nhập tên Đối tác / Nhà cung cấp mới (VD: VLKA, SẮT THÉP HÙNG...):');
+        if (!rawName || !rawName.trim()) return;
+        var cleanName = rawName.trim().toUpperCase();
+        var curProj = (document.getElementById('manual-project') || {}).value || '';
+        var curCat = (document.getElementById('manual-category') || {}).value || 'Vật liệu xây dựng';
+
+        if (typeof partners !== 'undefined' && Array.isArray(partners)) {
+          var exists = partners.find(function(p) {
+            return String(p.name || '').trim().toUpperCase() === cleanName && String(p.project || '').trim() === curProj;
+          });
+          if (!exists) {
+            partners.unshift({
+              id: 'pt_' + Date.now(),
+              name: cleanName,
+              project: curProj,
+              category: curCat,
+              baseContract: 0,
+              openingPaidPartner: 0,
+              note: 'Thêm nhanh từ phiếu giao dịch'
+            });
+            if (typeof saveAllLocal === 'function') saveAllLocal();
+            if (typeof populateSelects === 'function') populateSelects();
+          }
+        }
+        if (typeof populateSelects === 'function') populateSelects();
+        mPart.value = cleanName;
+        playUiTone('success');
+        if (typeof showToast === 'function') showToast('Đã thêm đối tác: ' + cleanName);
+      };
+      if (label) {
+        label.style.display = 'flex';
+        label.style.alignItems = 'center';
+        label.style.justifyContent = 'space-between';
+        label.appendChild(quickBtn);
+      } else {
+        wrap.insertBefore(quickBtn, mPart);
+      }
+    }
+  }
+
+  // --- MỤC 5: THAY THẾ EMOJI NHIỀU MÀU BẰNG ICON SVG NÉT MẢNH 2 TÔNG MÀU ---
+  var EMOJI_REPLACEMENTS = [
+    ['🏢', SVG_ICONS.building],
+    ['🏗️', SVG_ICONS.building],
+    ['🏷️', SVG_ICONS.tag],
+    ['📂', SVG_ICONS.folder],
+    ['📁', SVG_ICONS.folder],
+    ['📅', SVG_ICONS.calendar],
+    ['📆', SVG_ICONS.calendar],
+    ['🤝', SVG_ICONS.handshake],
+    ['☀️', SVG_ICONS.sun],
+    ['🌅', SVG_ICONS.sunset],
+    ['✅', SVG_ICONS.check],
+    ['✓ ', SVG_ICONS.check]
+  ];
+
+  function replaceEmojisWithDuotoneSvg(root) {
+    var host = root || document.body;
+    if (!host) return;
+    var badges = host.querySelectorAll('#tx-list span, #tx-list div, header span, header button, .modal-sheet span, .modal-sheet button');
+    for (var i = 0; i < badges.length; i++) {
+      var el = badges[i];
+      if (!el || el.children.length > 0) continue;
+      var txt = el.textContent || '';
+      if (!txt) continue;
+      for (var j = 0; j < EMOJI_REPLACEMENTS.length; j++) {
+        var pair = EMOJI_REPLACEMENTS[j];
+        if (txt.indexOf(pair[0]) !== -1) {
+          el.innerHTML = txt.split(pair[0]).join(pair[1]);
+          break;
+        }
+      }
+    }
+  }
+
+  // Điều phối chạy đồng bộ & bọc renderDashboard
+  function applyAllV179Enhancements() {
+    ensureSoundBtnNextToUserBadge();
+    hookCrudAudioAndLogDelete();
+    classifyAndSortWorkersByWage();
+    enhancePartnerCreationUi();
+    enhanceSiteLogAndA4Preview();
+    replaceEmojisWithDuotoneSvg(document.body);
+  }
+
+  if (typeof window.renderDashboard === 'function' && !window._v179RenderHooked) {
+    window._v179RenderHooked = true;
+    var _origRenderDash = window.renderDashboard;
+    window.renderDashboard = function() {
+      classifyAndSortWorkersByWage();
+      var res = _origRenderDash.apply(this, arguments);
+      applyAllV179Enhancements();
+      return res;
+    };
+  }
+
+  var _v179Obs = new MutationObserver(function() {
+    ensureSoundBtnNextToUserBadge();
+    enhancePartnerCreationUi();
+    enhanceSiteLogAndA4Preview();
+    replaceEmojisWithDuotoneSvg(document.body);
+  });
+
+  setTimeout(function() {
+    applyAllV179Enhancements();
+    if (document.body) _v179Obs.observe(document.body, { childList: true, subtree: true });
+  }, 150);
+})();
+</script>
 </body>
