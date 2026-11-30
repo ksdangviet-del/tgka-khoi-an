@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v2.0 Stage 1)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v2.0 Stage 2)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
@@ -29,11 +29,11 @@
       margin: 0 auto;
       min-height: 100dvh;
       background: #F8FAFC;
-      padding-bottom: calc(96px + var(--safe-bottom));
+      padding-bottom: calc(98px + var(--safe-bottom));
       position: relative;
     }
     @media (min-width: 768px) {
-      .app-shell { max-width: 860px; box-shadow: 0 0 40px rgba(15,23,42,0.06); }
+      .app-shell { max-width: 920px; box-shadow: 0 0 40px rgba(15,23,42,0.06); }
     }
     header.tgka-header {
       background: linear-gradient(135deg, #EA580C 0%, #C2410C 100%);
@@ -45,11 +45,10 @@
       z-index: 40;
       box-shadow: 0 6px 20px rgba(234, 88, 12, 0.22);
     }
-    /* Bottom Sheet chuẩn 100% cho iPhone: sát đáy, mép trên đồng đều, không khoảng trắng thừa */
     .tgka-modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(15, 23, 42, 0.58);
       backdrop-filter: blur(2px);
       z-index: 80;
       display: none;
@@ -57,6 +56,8 @@
       justify-content: center;
     }
     .tgka-modal-overlay.open { display: flex; }
+
+    /* Bottom Sheet cho 3 form nhập liệu (Thu Chi, Nhật Ký, Danh Mục) */
     .tgka-bottom-sheet {
       width: 100vw;
       max-width: 100vw;
@@ -69,6 +70,26 @@
       box-shadow: 0 -10px 30px rgba(0,0,0,0.18);
       animation: slideUp 0.2s ease-out;
     }
+
+    /* Report Sheet: Mép trên nằm gọn ngay dưới camera/tai thỏ iPhone, full ngang 100%, sát đáy */
+    .tgka-report-sheet {
+      position: fixed;
+      top: calc(10px + max(env(safe-area-inset-top, 48px), 48px));
+      bottom: 0;
+      left: 0;
+      right: 0;
+      width: 100vw;
+      max-width: 100vw;
+      height: calc(100dvh - 10px - max(env(safe-area-inset-top, 48px), 48px));
+      background: #F8FAFC;
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.22);
+      animation: slideUp 0.2s ease-out;
+    }
+
     @media (min-width: 640px) {
       .tgka-modal-overlay { align-items: center; padding: 16px; }
       .tgka-bottom-sheet {
@@ -78,15 +99,27 @@
         max-height: 88dvh;
         border-radius: 22px;
       }
+      .tgka-report-sheet {
+        position: relative;
+        top: auto;
+        bottom: auto;
+        left: auto;
+        right: auto;
+        width: 94vw;
+        max-width: 920px;
+        height: 88dvh;
+        border-radius: 22px;
+      }
     }
+
     .tgka-sheet-body {
       flex: 1 1 auto;
       overflow-y: auto;
-      padding: 14px 14px calc(20px + var(--safe-bottom)) 14px;
+      padding: 14px 14px calc(22px + var(--safe-bottom)) 14px;
       -webkit-overflow-scrolling: touch;
     }
     @keyframes slideUp {
-      from { transform: translateY(24px); opacity: 0.7; }
+      from { transform: translateY(22px); opacity: 0.75; }
       to { transform: translateY(0); opacity: 1; }
     }
     .floating-dock {
@@ -95,7 +128,7 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 50;
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(12px);
       border: 1px solid #E2E8F0;
       padding: 8px 18px;
@@ -105,11 +138,18 @@
       gap: 20px;
       box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
     }
+    @media print {
+      body * { visibility: hidden; }
+      #modal-report, #modal-report * { visibility: visible; }
+      #modal-report { position: static; background: #fff; }
+      .tgka-report-sheet { position: static; width: 100%; max-width: 100%; height: auto; box-shadow: none; }
+      .no-print { display: none !important; }
+    }
   </style>
 </head>
 <body>
 <div class="app-shell">
-  <!-- HEADER TĨNH (KHÔNG NHÁY KHI F5) -->
+  <!-- HEADER TĨNH CỐ ĐỊNH -->
   <header class="tgka-header">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -135,10 +175,9 @@
       </div>
     </div>
 
-    <!-- HÀNG TÀI KHOẢN + NÚT LOA TĨNH + BỘ LỌC THỜI GIAN -->
     <div class="flex items-center justify-between gap-2 mt-3">
       <div class="flex items-center gap-1.5 min-w-0">
-        <button type="button" onclick="openStaffSwitchModal()" class="flex items-center gap-2 bg-white/15 hover:bg-white/25 border border-white/25 rounded-full pl-1.5 pr-3 py-1 text-left min-w-0">
+        <button type="button" onclick="openSettingsModal()" class="flex items-center gap-2 bg-white/15 hover:bg-white/25 border border-white/25 rounded-full pl-1.5 pr-3 py-1 text-left min-w-0">
           <span id="header-avatar" class="w-6 h-6 rounded-full bg-white text-orange-600 font-extrabold text-[11px] flex items-center justify-center shrink-0">VK</span>
           <div class="min-w-0">
             <div id="header-user-name" class="text-[12px] font-bold leading-none truncate">Việt KA</div>
@@ -146,14 +185,12 @@
           </div>
         </button>
 
-        <!-- NÚT LOA TĨNH CỐ ĐỊNH -->
         <button id="static-speaker-btn" type="button" onclick="toggleAudioSound()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center shrink-0" title="Bật/Tắt âm thanh">
           <svg id="speaker-svg-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.25"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           <svg id="speaker-svg-off" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
         </button>
       </div>
 
-      <!-- BỘ LỌC KỲ THỜI GIAN -->
       <div class="flex items-center bg-black/20 rounded-full p-0.5 text-[11px] font-semibold shrink-0">
         <button type="button" data-period="day" onclick="setPeriodFilter('day')" class="period-btn px-2.5 py-1 rounded-full text-orange-100">Ngày</button>
         <button type="button" data-period="month" onclick="setPeriodFilter('month')" class="period-btn px-2.5 py-1 rounded-full bg-white text-orange-600 font-bold">Tháng</button>
@@ -165,12 +202,14 @@
 
   <!-- NỘI DUNG CHÍNH -->
   <main class="p-3.5 space-y-3.5">
-    <!-- THẺ TỔNG QUAN TÀI CHÍNH -->
+    <!-- THẺ TỔNG QUAN TÀI CHÍNH & 6 NÚT BÁO CÁO -->
     <section class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
       <div class="flex items-center justify-between">
         <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tổng Doanh Thu Hợp Đồng</span>
-        <div class="flex items-center gap-2">
-          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-600 border border-orange-200">Giai đoạn 2: Báo cáo</span>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="openReport('finance')" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-orange-50 hover:bg-orange-100 text-orange-600 border border-orange-200">
+            Báo cáo tài chính ›
+          </button>
           <button type="button" onclick="toggleHideAmounts()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 text-xs" title="Ẩn/Hiện số tiền">
             👁
           </button>
@@ -188,21 +227,41 @@
           <div id="kpi-total-expense" class="text-[15px] font-extrabold text-rose-600 mt-0.5">0 ₫</div>
         </div>
       </div>
+
+      <!-- 4 NÚT BÁO CÁO CHUYÊN MỤC -->
+      <div class="grid grid-cols-4 gap-1.5 mt-3 pt-3 border-t border-slate-100">
+        <button type="button" onclick="openReport('projects')" class="py-2 px-1 rounded-xl bg-amber-50/80 hover:bg-amber-100 border border-amber-200/80 text-amber-900 font-bold text-[11px] flex flex-col items-center gap-0.5">
+          <span>🏗</span><span>Công trình</span>
+        </button>
+        <button type="button" onclick="openReport('partners')" class="py-2 px-1 rounded-xl bg-amber-50/80 hover:bg-amber-100 border border-amber-200/80 text-amber-900 font-bold text-[11px] flex flex-col items-center gap-0.5">
+          <span>🤝</span><span>Đối tác</span>
+        </button>
+        <button type="button" onclick="openReport('payroll')" class="py-2 px-1 rounded-xl bg-amber-50/80 hover:bg-amber-100 border border-amber-200/80 text-amber-900 font-bold text-[11px] flex flex-col items-center gap-0.5">
+          <span>👷</span><span>Lương thợ</span>
+        </button>
+        <button type="button" onclick="openReport('cashfund')" class="py-2 px-1 rounded-xl bg-amber-50/80 hover:bg-amber-100 border border-amber-200/80 text-amber-900 font-bold text-[11px] flex flex-col items-center gap-0.5">
+          <span>💰</span><span>Sổ quỹ</span>
+        </button>
+      </div>
     </section>
 
     <!-- DANH SÁCH LỊCH SỬ GIAO DỊCH -->
     <section class="space-y-2.5">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <h2 class="font-extrabold text-[15px] text-slate-800">Lịch sử giao dịch</h2>
           <span id="tx-count-badge" class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[11px] font-bold">0</span>
         </div>
-        <button type="button" onclick="pushAllToSheets()" class="text-[11px] font-bold text-orange-600 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-2.5 py-1 rounded-full">
-          ↑ Đẩy lên Sheets
-        </button>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="openReport('txhistory')" class="text-[11px] font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-full">
+            📊 Báo cáo LSGD
+          </button>
+          <button type="button" onclick="pushAllToSheets()" class="text-[11px] font-bold text-orange-600 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-2.5 py-1 rounded-full">
+            ↑ Đẩy Sheets
+          </button>
+        </div>
       </div>
 
-      <!-- BỘ LỌC NHANH -->
       <div class="grid grid-cols-3 gap-2">
         <select id="filter-tx-type" onchange="renderTransactions()" class="bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-[12px] font-medium">
           <option value="ALL">Tất cả loại</option>
@@ -242,6 +301,31 @@
   </nav>
 </div>
 
+<!-- MODAL BÁO CÁO TỔNG HỢP (6 BÁO CÁO) -->
+<div id="modal-report" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-report')">
+  <div class="tgka-report-sheet">
+    <div class="bg-orange-600 text-white px-4 py-3 flex items-center justify-between shrink-0">
+      <h3 id="report-modal-title" class="font-extrabold text-[15px] truncate">Báo Cáo</h3>
+      <button type="button" onclick="closeModal('modal-report')" class="no-print w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold shrink-0">✕</button>
+    </div>
+
+    <!-- THANH CÔNG CỤ XUẤT EXCEL / IN PDF A4 -->
+    <div class="no-print bg-white border-b border-slate-200 px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="exportCurrentReportExcel()" class="px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-bold text-[11px]">
+          📗 Xuất Excel
+        </button>
+        <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px]">
+          🖨 In / Xuất PDF A4
+        </button>
+      </div>
+      <span id="report-subtitle-badge" class="text-[11px] font-semibold text-slate-500">TGKA Khởi An</span>
+    </div>
+
+    <div id="report-modal-body" class="tgka-sheet-body space-y-3"></div>
+  </div>
+</div>
+
 <!-- MODAL 1: THU CHI & ỨNG QUỸ NỘI BỘ -->
 <div id="modal-tx" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-tx')">
   <div class="tgka-bottom-sheet">
@@ -251,7 +335,6 @@
     </div>
     <form id="tx-form" onsubmit="saveTransaction(event)" class="tgka-sheet-body space-y-3">
       <input type="hidden" id="tx-edit-id" value="" />
-
       <div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
         <span class="text-[12px] font-semibold text-amber-900">Ghi hộ nhân viên khác:</span>
         <select id="tx-staff-select" class="bg-white border border-amber-300 rounded-lg px-2 py-1 text-[12px] font-bold text-slate-800">
@@ -261,7 +344,6 @@
           <option value="Hiếu KA">Hiếu KA</option>
         </select>
       </div>
-
       <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Loại giao dịch</label>
@@ -276,7 +358,6 @@
           <input id="tx-date" type="date" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-[13px] font-semibold" />
         </div>
       </div>
-
       <div id="tx-recipient-wrap" class="hidden">
         <label class="block text-[11px] font-bold text-slate-600 mb-1">Người nhận ứng / chuyển quỹ</label>
         <select id="tx-recipient" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-[13px] font-bold">
@@ -286,12 +367,10 @@
           <option value="Việt KA">Việt KA</option>
         </select>
       </div>
-
       <div>
         <label class="block text-[11px] font-bold text-slate-600 mb-1">Số tiền (VNĐ)</label>
         <input id="tx-amount" type="number" inputmode="numeric" min="0" required placeholder="0" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-[16px] font-extrabold text-orange-600" />
       </div>
-
       <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Công trình</label>
@@ -306,7 +385,6 @@
           </select>
         </div>
       </div>
-
       <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Hạng mục</label>
@@ -329,12 +407,10 @@
           </select>
         </div>
       </div>
-
       <div>
         <label class="block text-[11px] font-bold text-slate-600 mb-1">Nội dung chi tiết giao dịch</label>
         <input id="tx-note" type="text" required placeholder="Ví dụ: Thanh toán sắt thép VLKA đợt 2..." class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-[13px]" />
       </div>
-
       <button type="submit" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[15px] shadow-md">
         Lưu Giao Dịch
       </button>
@@ -354,7 +430,6 @@
         <button type="button" id="tab-log-new" onclick="switchLogTab('new')" class="py-2 rounded-full bg-orange-600 text-white font-bold text-[12px]">Ghi Nhật Ký Mới</button>
         <button type="button" id="tab-log-list" onclick="switchLogTab('list')" class="py-2 rounded-full bg-slate-100 text-slate-700 font-bold text-[12px]">Sổ Nhật Ký & Tổng Hợp</button>
       </div>
-
       <form id="sitelog-form" onsubmit="saveSiteLog(event)" class="space-y-3">
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -370,23 +445,20 @@
             <input id="log-date" type="date" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-[13px] font-semibold" />
           </div>
         </div>
-
         <div class="grid grid-cols-2 gap-2.5">
           <label class="flex items-center gap-2 border-2 border-orange-500 bg-orange-50/60 rounded-xl p-2.5 cursor-pointer">
-            <input id="log-shift-morning" type="checkbox" checked class="w-4 h-4 accent-orange-600" />
+            <input id="log-shift-morning" type="checkbox" checked onchange="updateWorkerCount()" class="w-4 h-4 accent-orange-600" />
             <span class="font-bold text-[13px] text-orange-700">Ca Sáng (0.5c)</span>
           </label>
           <label class="flex items-center gap-2 border border-slate-300 rounded-xl p-2.5 cursor-pointer">
-            <input id="log-shift-afternoon" type="checkbox" class="w-4 h-4 accent-orange-600" />
+            <input id="log-shift-afternoon" type="checkbox" onchange="updateWorkerCount()" class="w-4 h-4 accent-orange-600" />
             <span class="font-bold text-[13px] text-slate-700">Ca Chiều (0.5c)</span>
           </label>
         </div>
-
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Nội dung công việc thực hiện</label>
           <textarea id="log-work" rows="2" required placeholder="Ví dụ: Trát ngoài mặt tiền, xây tường ngăn tầng 2..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-[13px]"></textarea>
         </div>
-
         <div class="border border-slate-200 rounded-2xl p-3 bg-slate-50/60">
           <div class="flex items-center justify-between mb-2">
             <span class="font-bold text-[12px] text-slate-800">Chấm công đội thợ</span>
@@ -394,12 +466,10 @@
           </div>
           <div id="log-workers-grid" class="flex flex-wrap gap-1.5"></div>
         </div>
-
         <button type="submit" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[15px] shadow-md">
           Lưu Nhật Ký & Chấm Công
         </button>
       </form>
-
       <div id="sitelog-history-box" class="hidden space-y-2.5"></div>
     </div>
   </div>
@@ -418,8 +488,6 @@
         <button type="button" id="cat-tab-partner" onclick="switchCatalogTab('partner')" class="py-2 rounded-full bg-slate-100 text-slate-700 font-bold text-[12px]">Đối Tác</button>
         <button type="button" id="cat-tab-worker" onclick="switchCatalogTab('worker')" class="py-2 rounded-full bg-slate-100 text-slate-700 font-bold text-[12px]">Thợ Nuôi Ăn</button>
       </div>
-
-      <!-- TAB CÔNG TRÌNH -->
       <div id="cat-panel-project" class="space-y-3">
         <form onsubmit="saveProjectItem(event)" class="border border-slate-200 rounded-2xl p-3 space-y-2.5 bg-white">
           <div class="text-[11px] font-extrabold text-orange-600 uppercase">+ Thêm / Sửa Công Trình</div>
@@ -442,6 +510,10 @@
               <option value="Hoàn thành">Hoàn thành / Nghiệm thu</option>
             </select>
           </div>
+          <div class="grid grid-cols-2 gap-2 items-center">
+            <label class="text-[11px] font-bold text-slate-600">Ngày bàn giao (nếu đã NT):</label>
+            <input id="cat-proj-handover" type="date" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-[12px]" />
+          </div>
           <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-[11px] text-amber-900">
             Mã tự động: <strong id="cat-proj-code-preview" class="text-orange-600">TG-MOI</strong>
           </div>
@@ -449,8 +521,6 @@
         </form>
         <div id="cat-project-list" class="space-y-2"></div>
       </div>
-
-      <!-- TAB ĐỐI TÁC -->
       <div id="cat-panel-partner" class="hidden space-y-3">
         <form onsubmit="savePartnerItem(event)" class="border border-slate-200 rounded-2xl p-3 space-y-2.5">
           <div class="grid grid-cols-2 gap-2">
@@ -462,8 +532,6 @@
         </form>
         <div id="cat-partner-list" class="space-y-2"></div>
       </div>
-
-      <!-- TAB THỢ NUÔI ĂN -->
       <div id="cat-panel-worker" class="hidden space-y-3">
         <form onsubmit="saveWorkerItem(event)" class="border border-slate-200 rounded-2xl p-3 space-y-2.5">
           <div class="grid grid-cols-2 gap-2">
@@ -502,7 +570,7 @@
 <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] bg-slate-900/95 text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-xl hidden"></div>
 
 <script>
-// === TGKA KHỞI AN v2.0 (STAGE 1: CLEAN UNIFIED CORE) ===
+// === TGKA KHỞI AN v2.0 (STAGE 2: UNIFIED CORE + 6 FULL REPORTS + EXPORT) ===
 const STAFF_PROFILES = [
   { id: 'Việt KA', role: 'Giám đốc / Admin', code: 'VK' },
   { id: 'Sen KA', role: 'Kế toán', code: 'SK' },
@@ -518,11 +586,16 @@ let state = {
   hideAmounts: localStorage.getItem('tgka_hide_amounts') === '1',
   period: 'month',
   projPrefix: 'TG-',
+  activeReport: '',
+  projReportTab: 'all',
+  projReportYear: 'ALL',
+  projReportSearch: '',
   transactions: JSON.parse(localStorage.getItem('tgka_tx_v2') || '[]'),
   projects: JSON.parse(localStorage.getItem('tgka_proj_v2') || '[]'),
   partners: JSON.parse(localStorage.getItem('tgka_part_v2') || '[]'),
   workers: JSON.parse(localStorage.getItem('tgka_work_v2') || '[]'),
-  siteLogs: JSON.parse(localStorage.getItem('tgka_logs_v2') || '[]')
+  siteLogs: JSON.parse(localStorage.getItem('tgka_logs_v2') || '[]'),
+  quyenDaysMap: JSON.parse(localStorage.getItem('tgka_quyen_days_v2') || '{}')
 };
 
 function saveLocalState() {
@@ -531,6 +604,7 @@ function saveLocalState() {
   localStorage.setItem('tgka_part_v2', JSON.stringify(state.partners));
   localStorage.setItem('tgka_work_v2', JSON.stringify(state.workers));
   localStorage.setItem('tgka_logs_v2', JSON.stringify(state.siteLogs));
+  localStorage.setItem('tgka_quyen_days_v2', JSON.stringify(state.quyenDaysMap));
 }
 
 function showToast(msg) {
@@ -543,6 +617,10 @@ function showToast(msg) {
 
 function formatVND(num) {
   if (state.hideAmounts) return '*** *** ₫';
+  return (Number(num) || 0).toLocaleString('vi-VN') + ' ₫';
+}
+
+function fmtExact(num) {
   return (Number(num) || 0).toLocaleString('vi-VN') + ' ₫';
 }
 
@@ -606,7 +684,7 @@ function renderHeaderUser() {
 function openModal(id) { document.getElementById(id).classList.add('open'); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 
-// === ĐỒNG BỘ 2 CHIỀU VỚI MÃ.GS HIỆN TẠI ===
+// === ĐỒNG BỘ 2 CHIỀU VỚI MÃ.GS ===
 async function syncFromSheets() {
   if (!state.gasUrl) {
     openSettingsModal();
@@ -625,6 +703,9 @@ async function syncFromSheets() {
       if (Array.isArray(data.siteLogs)) state.siteLogs = data.siteLogs;
       saveLocalState();
       renderDashboard();
+      if (state.activeReport && document.getElementById('modal-report').classList.contains('open')) {
+        renderActiveReport();
+      }
       document.getElementById('sync-text').textContent = 'Đã kết nối Sheets';
       playChime();
       showToast('Đã tải dữ liệu mới nhất từ Google Sheets');
@@ -636,10 +717,7 @@ async function syncFromSheets() {
 }
 
 async function pushAllToSheets() {
-  if (!state.gasUrl) {
-    openSettingsModal();
-    return;
-  }
+  if (!state.gasUrl) { openSettingsModal(); return; }
   showToast('Đang đẩy dữ liệu lên Google Sheets...');
   try {
     await fetch(state.gasUrl, {
@@ -662,6 +740,15 @@ async function pushAllToSheets() {
 }
 
 // === DASHBOARD & LỊCH SỬ GIAO DỊCH ===
+function filterByPeriod(dateStr) {
+  const now = new Date();
+  const todayStr = now.toISOString().slice(0, 10);
+  if (state.period === 'day') return String(dateStr || '').startsWith(todayStr);
+  if (state.period === 'month') return String(dateStr || '').startsWith(todayStr.slice(0, 7));
+  if (state.period === 'year') return String(dateStr || '').startsWith(todayStr.slice(0, 4));
+  return true;
+}
+
 function renderDashboard() {
   renderHeaderUser();
   renderSpeakerState();
@@ -673,8 +760,9 @@ function renderDashboard() {
   projFilter.value = curProjVal || 'ALL';
 
   const totalContract = state.projects.reduce((s, p) => s + (Number(p.value) || 0), 0);
-  const totalInc = state.transactions.filter(t => t.type === 'Thu').reduce((s, t) => s + (Number(t.amount) || 0), 0);
-  const totalExp = state.transactions.filter(t => t.type === 'Chi').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const periodTxs = state.transactions.filter(t => filterByPeriod(t.date));
+  const totalInc = periodTxs.filter(t => t.type === 'Thu').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const totalExp = periodTxs.filter(t => t.type === 'Chi').reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
   document.getElementById('kpi-total-contract').textContent = formatVND(totalContract);
   document.getElementById('kpi-total-income').textContent = formatVND(totalInc);
@@ -688,15 +776,9 @@ function renderTransactions() {
   const fStaff = document.getElementById('filter-tx-staff').value;
   const fProj = document.getElementById('filter-tx-project').value;
   const q = document.getElementById('filter-tx-search').value.trim().toLowerCase();
-  const now = new Date();
-  const todayStr = now.toISOString().slice(0, 10);
-  const monthStr = todayStr.slice(0, 7);
-  const yearStr = todayStr.slice(0, 4);
 
   const list = state.transactions.filter(t => {
-    if (state.period === 'day' && !String(t.date || '').startsWith(todayStr)) return false;
-    if (state.period === 'month' && !String(t.date || '').startsWith(monthStr)) return false;
-    if (state.period === 'year' && !String(t.date || '').startsWith(yearStr)) return false;
+    if (!filterByPeriod(t.date)) return false;
     if (fType !== 'ALL' && t.type !== fType) return false;
     if (fStaff !== 'ALL' && t.staff !== fStaff) return false;
     if (fProj !== 'ALL' && t.project !== fProj) return false;
@@ -744,6 +826,377 @@ function renderTransactions() {
       </div>
     `;
   }).join('');
+}
+
+// === HỆ THỐNG 6 BÁO CÁO CHUYÊN SÂU ===
+function openReport(type) {
+  state.activeReport = type;
+  const titles = {
+    projects: 'Danh Sách Công Trình & Công Nợ',
+    partners: 'Báo Cáo Công Nợ Đối Tác',
+    payroll: 'Bảng Lương Đội Thợ & Đối Chiếu',
+    cashfund: 'Sổ Quỹ & Tồn Quỹ Nhân Sự',
+    txhistory: 'Báo Cáo Lịch Sử Giao Dịch',
+    finance: 'Báo Cáo Tài Chính Tổng Hợp'
+  };
+  document.getElementById('report-modal-title').textContent = titles[type] || 'Báo Cáo';
+  renderActiveReport();
+  openModal('modal-report');
+}
+
+function getProjectMetrics(p) {
+  const val = Number(p.value) || 0;
+  const prev = Number(p.prevPaid) || 0;
+  const paidInApp = state.transactions
+    .filter(t => t.type === 'Thu' && t.project === p.code)
+    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const expenseInApp = state.transactions
+    .filter(t => t.type === 'Chi' && t.project === p.code)
+    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const totalCollected = prev + paidInApp;
+  const debt = Math.max(0, val - totalCollected);
+  const st = String(p.status || '').toLowerCase();
+  const isPostAcceptance = st.includes('hoàn thành') || st.includes('nghiệm thu') || st.includes('quyết toán') || st.includes('bảo hành') || Boolean(p.handoverDate);
+  return { val, prev, paidInApp, totalCollected, expenseInApp, debt, isPostAcceptance };
+}
+
+function warrantyBadge(handoverDate, years, label) {
+  if (!handoverDate) return `<div class="rounded-lg bg-slate-100 p-2 text-[10px] text-slate-500"><strong>${label} (${years}n)</strong><br/>Chưa bàn giao</div>`;
+  const hd = new Date(handoverDate);
+  const exp = new Date(hd);
+  exp.setFullYear(exp.getFullYear() + years);
+  const diffYears = ((exp - new Date()) / (1000 * 60 * 60 * 24 * 365.25));
+  if (diffYears <= 0) {
+    return `<div class="rounded-lg bg-slate-100 p-2 text-[10px] text-slate-500"><strong>${label} (${years} năm)</strong><br/>Hết hạn BH</div>`;
+  }
+  return `<div class="rounded-lg bg-emerald-50 border border-emerald-200 p-2 text-[10px] text-emerald-800"><strong>${label} (${years} năm)</strong><br/>Còn ${Math.ceil(diffYears)} năm</div>`;
+}
+
+function renderActiveReport() {
+  const body = document.getElementById('report-modal-body');
+  const type = state.activeReport;
+
+  // 1. BÁO CÁO CÔNG TRÌNH & CÔNG NỢ (TÁCH NỢ ĐANG THI CÔNG VS NỢ NGHIỆM THU & BH)
+  if (type === 'projects') {
+    const years = Array.from(new Set(state.projects.map(p => String(p.year || '2026')))).sort((a, b) => b.localeCompare(a));
+    const enriched = state.projects.map(p => ({ p, m: getProjectMetrics(p) }));
+
+    const filtered = enriched.filter(({ p, m }) => {
+      if (state.projReportYear !== 'ALL' && String(p.year) !== state.projReportYear) return false;
+      if (state.projReportTab === 'active' && m.isPostAcceptance) return false;
+      if (state.projReportTab === 'debt' && m.debt <= 0) return false;
+      if (state.projReportTab === 'warranty' && !m.isPostAcceptance) return false;
+      if (state.projReportSearch) {
+        const q = state.projReportSearch.toLowerCase();
+        if (!`${p.code} ${p.customer} ${p.address}`.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+
+    const sumContract = filtered.reduce((s, x) => s + x.m.val, 0);
+    const sumCollected = filtered.reduce((s, x) => s + x.m.totalCollected, 0);
+    const sumDebtActive = filtered.filter(x => !x.m.isPostAcceptance).reduce((s, x) => s + x.m.debt, 0);
+    const sumDebtWarranty = filtered.filter(x => x.m.isPostAcceptance).reduce((s, x) => s + x.m.debt, 0);
+
+    body.innerHTML = `
+      <div class="grid grid-cols-3 gap-2 bg-white p-2.5 rounded-2xl border border-slate-200">
+        <div>
+          <div class="text-[10px] text-slate-500 font-semibold">Tổng Giá Trị HĐ</div>
+          <div class="font-extrabold text-[12px] text-slate-900 mt-0.5">${fmtExact(sumContract)}</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-500 font-semibold">Tổng Thu KH</div>
+          <div class="font-extrabold text-[12px] text-emerald-600 mt-0.5">${fmtExact(sumCollected)}</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-500 font-semibold">Còn Phải Thu</div>
+          <div class="font-extrabold text-[12px] text-orange-600 mt-0.5">${fmtExact(sumDebtActive + sumDebtWarranty)}</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px]">
+        <div class="bg-white rounded-lg p-2 border border-orange-100">
+          <div class="text-slate-500 font-medium">Nợ đang thi công</div>
+          <div class="text-orange-600 font-extrabold text-[13px] mt-0.5">${fmtExact(sumDebtActive)}</div>
+        </div>
+        <div class="bg-white rounded-lg p-2 border border-amber-200">
+          <div class="text-amber-800 font-medium">Nợ nghiệm thu &amp; BH</div>
+          <div class="text-amber-700 font-extrabold text-[13px] mt-0.5">${fmtExact(sumDebtWarranty)}</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5">
+        ${[
+          { id: 'all', label: 'Tất cả' },
+          { id: 'active', label: 'Đang thi công' },
+          { id: 'debt', label: 'Còn công nợ' },
+          { id: 'warranty', label: 'Đang bảo hành' }
+        ].map(tb => `
+          <button type="button" onclick="state.projReportTab='${tb.id}';renderActiveReport()" class="px-3 py-1.5 rounded-full text-[11px] font-bold ${state.projReportTab === tb.id ? 'bg-orange-600 text-white' : 'bg-white border border-slate-200 text-slate-700'}">${tb.label}</button>
+        `).join('')}
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <select onchange="state.projReportYear=this.value;renderActiveReport()" class="bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-[12px] font-bold">
+          <option value="ALL" ${state.projReportYear === 'ALL' ? 'selected' : ''}>Tất cả năm (${state.projects.length})</option>
+          ${years.map(y => `<option value="${y}" ${state.projReportYear === y ? 'selected' : ''}>Năm ${y}</option>`).join('')}
+        </select>
+        <input type="text" value="${state.projReportSearch}" oninput="state.projReportSearch=this.value;renderActiveReport()" placeholder="🔍 Tìm mã CT / chủ nhà..." class="bg-white border border-slate-200 rounded-xl px-2.5 py-2 text-[12px]" />
+      </div>
+
+      <div class="space-y-2.5">
+        ${filtered.length ? filtered.map(({ p, m }) => `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2">
+            <div>
+              <div class="font-extrabold text-[14px] text-slate-900">${p.customer} <span class="text-slate-400 font-semibold text-[12px]">• Năm ${p.year || ''}</span></div>
+              <div class="text-[12px] font-bold text-orange-600 mt-0.5">Mã KH: ${p.code} <span class="text-slate-500 font-normal">(${p.address || ''})</span></div>
+              <div class="flex flex-wrap gap-1.5 mt-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${m.isPostAcceptance ? 'bg-orange-600 text-white' : 'bg-blue-600 text-white'}">${m.isPostAcceptance ? 'Nghiệm thu / Chốt HĐ' : 'Đang thi công'}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">${p.status || 'Đang thi công'}</span>
+              </div>
+            </div>
+            <div class="space-y-1 text-[12px] pt-1 border-t border-slate-100">
+              <div class="flex justify-between"><span class="text-slate-500">Giá trị hợp đồng:</span><strong class="text-slate-900">${fmtExact(m.val)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Tổng thu (Khách hàng):</span><strong class="text-emerald-600">${fmtExact(m.totalCollected)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Tổng chi (Công trình):</span><strong class="text-rose-600">${fmtExact(m.expenseInApp)}</strong></div>
+              <div class="flex justify-between">
+                <span class="${m.isPostAcceptance && m.debt > 0 ? 'text-amber-800 font-bold' : 'text-slate-500'}">${m.isPostAcceptance && m.debt > 0 ? 'Công nợ sau nghiệm thu / BH:' : 'Công nợ còn phải thu:'}</span>
+                <strong class="text-orange-600">${fmtExact(m.debt)}</strong>
+              </div>
+            </div>
+            <div class="pt-1.5 border-t border-slate-100">
+              <div class="text-[11px] font-bold text-slate-700 mb-1.5">Bảo hành tự động ${p.handoverDate ? '(Bàn giao: ' + p.handoverDate + ')' : ''}</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                ${warrantyBadge(p.handoverDate, 30, 'Kết cấu')}
+                ${warrantyBadge(p.handoverDate, 5, 'Thấm dột / Nứt')}
+                ${warrantyBadge(p.handoverDate, 5, 'Sơn hoàn thiện')}
+                ${warrantyBadge(p.handoverDate, 2, 'Hệ thống điện')}
+              </div>
+            </div>
+          </div>
+        `).join('') : '<div class="text-center text-[13px] text-slate-400 py-8">Không có công trình phù hợp bộ lọc</div>'}
+      </div>
+    `;
+    return;
+  }
+
+  // 2. BÁO CÁO CÔNG NỢ ĐỐI TÁC
+  if (type === 'partners') {
+    const rows = state.partners.map(pt => {
+      const paid = state.transactions
+        .filter(t => t.type === 'Chi' && t.partner === pt.name)
+        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const val = Number(pt.contractValue) || 0;
+      const debt = Math.max(0, val - paid);
+      return { pt, val, paid, debt };
+    });
+    const totVal = rows.reduce((s, r) => s + r.val, 0);
+    const totPaid = rows.reduce((s, r) => s + r.paid, 0);
+    const totDebt = rows.reduce((s, r) => s + r.debt, 0);
+
+    body.innerHTML = `
+      <div class="grid grid-cols-3 gap-2 bg-white p-3 rounded-2xl border border-slate-200">
+        <div><div class="text-[10px] text-slate-500">Tổng HĐ Đối Tác</div><div class="font-extrabold text-[13px]">${fmtExact(totVal)}</div></div>
+        <div><div class="text-[10px] text-slate-500">Đã Thanh Toán</div><div class="font-extrabold text-[13px] text-emerald-600">${fmtExact(totPaid)}</div></div>
+        <div><div class="text-[10px] text-slate-500">Công Nợ ĐT</div><div class="font-extrabold text-[13px] text-orange-600">${fmtExact(totDebt)}</div></div>
+      </div>
+      <div class="space-y-2.5">
+        ${rows.length ? rows.map(r => `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-1.5">
+            <div class="flex justify-between items-start">
+              <div>
+                <div class="font-extrabold text-[14px] text-slate-900">${r.pt.name}</div>
+                <div class="text-[11px] text-slate-500">Hạng mục: ${r.pt.category || 'Chung'}</div>
+              </div>
+              <span class="text-[12px] font-extrabold text-rose-600">Đã chi: ${fmtExact(r.paid)}</span>
+            </div>
+            <div class="text-[12px] space-y-1 pt-1 border-t border-slate-100">
+              <div class="flex justify-between"><span class="text-slate-500">Giá trị HĐ:</span><strong>${fmtExact(r.val)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Đã thanh toán:</span><strong class="text-emerald-600">${fmtExact(r.paid)}</strong></div>
+              <div class="flex justify-between"><span class="text-slate-500">Công nợ đối tác:</span><strong class="text-orange-600">${fmtExact(r.debt)}</strong></div>
+            </div>
+          </div>
+        `).join('') : '<div class="text-center text-[13px] text-slate-400 py-8">Chưa có danh sách đối tác</div>'}
+      </div>
+    `;
+    return;
+  }
+
+  // 3. BẢNG LƯƠNG ĐỘI THỢ & ĐỐI CHIẾU SỔ TAY ANH QUYỂN
+  if (type === 'payroll') {
+    const workerDays = {};
+    state.siteLogs.forEach(l => {
+      if (!filterByPeriod(l.date)) return;
+      (l.morningWorkers || []).forEach(w => { workerDays[w] = (workerDays[w] || 0) + 0.5; });
+      (l.afternoonWorkers || []).forEach(w => { workerDays[w] = (workerDays[w] || 0) + 0.5; });
+    });
+
+    const rows = state.workers.map(w => {
+      const days = workerDays[w.name] || 0;
+      const rate = Number(w.dailyRate) || 0;
+      const gross = days * rate;
+      const adv = state.transactions
+        .filter(t => t.type === 'Chi' && filterByPeriod(t.date) && (t.note || '').toLowerCase().includes(w.name.toLowerCase()))
+        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const qDays = state.quyenDaysMap[w.name] !== undefined ? state.quyenDaysMap[w.name] : '';
+      return { w, days, rate, gross, adv, net: gross - adv, qDays };
+    });
+
+    const totalPayroll = rows.reduce((s, r) => s + r.net, 0);
+
+    body.innerHTML = `
+      <div class="bg-white rounded-2xl p-3 border border-slate-200 flex justify-between items-center">
+        <div>
+          <div class="text-[11px] font-bold text-slate-500">Tổng Lương Thực Lĩnh (Theo kỳ lọc)</div>
+          <div class="text-lg font-extrabold text-orange-600">${fmtExact(totalPayroll)}</div>
+        </div>
+        <span class="text-[11px] bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full font-bold">${rows.length} nhân sự</span>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+        <table class="w-full text-left border-collapse text-[12px]">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <th class="p-2.5 font-extrabold">Họ tên thợ</th>
+              <th class="p-2.5 font-extrabold text-right">Đơn giá</th>
+              <th class="p-2.5 font-extrabold text-center">Công App</th>
+              <th class="p-2.5 font-extrabold text-center">Sổ Anh Quyển</th>
+              <th class="p-2.5 font-extrabold text-right">Đã ứng</th>
+              <th class="p-2.5 font-extrabold text-right">Thực lĩnh</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr class="border-b border-slate-100">
+                <td class="p-2.5 font-bold text-slate-900">${r.w.name}</td>
+                <td class="p-2.5 text-right">${(r.rate).toLocaleString('vi-VN')}</td>
+                <td class="p-2.5 text-center font-extrabold text-orange-600">${r.days}</td>
+                <td class="p-2.5 text-center">
+                  <input type="number" step="0.5" value="${r.qDays}" onchange="state.quyenDaysMap['${r.w.name}']=this.value;saveLocalState();" placeholder="-" class="w-14 text-center border border-slate-300 rounded-lg py-1 text-[11px] font-bold" />
+                </td>
+                <td class="p-2.5 text-right text-rose-600">${(r.adv).toLocaleString('vi-VN')}</td>
+                <td class="p-2.5 text-right font-extrabold text-emerald-700">${(r.net).toLocaleString('vi-VN')} ₫</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    return;
+  }
+
+  // 4. SỔ QUỸ & TỒN QUỸ NHÂN SỰ
+  if (type === 'cashfund') {
+    const balances = STAFF_PROFILES.slice(0, 4).map(st => {
+      const inc = state.transactions.filter(t => t.type === 'Thu' && t.staff === st.id).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const exp = state.transactions.filter(t => t.type === 'Chi' && t.staff === st.id).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const advIn = state.transactions.filter(t => t.type === 'Ứng' && t.recipient === st.id).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const advOut = state.transactions.filter(t => t.type === 'Ứng' && t.staff === st.id).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      return { st, inc, exp, advIn, advOut, bal: inc - exp + advIn - advOut };
+    });
+
+    body.innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        ${balances.map(b => `
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <div>
+                <div class="font-extrabold text-[14px] text-slate-900">${b.st.id}</div>
+                <div class="text-[10px] text-slate-500">${b.st.role}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] text-slate-500">Quỹ thực cầm</div>
+                <div class="font-extrabold text-[15px] ${b.bal >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtExact(b.bal)}</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-1 text-[11px] pt-2 border-t border-slate-100 text-slate-600">
+              <div>Thu trực tiếp: <strong class="text-emerald-600">+${(b.inc).toLocaleString('vi-VN')}</strong></div>
+              <div>Chi trực tiếp: <strong class="text-rose-600">-${(b.exp).toLocaleString('vi-VN')}</strong></div>
+              <div>Nhận ứng quỹ: <strong class="text-blue-600">+${(b.advIn).toLocaleString('vi-VN')}</strong></div>
+              <div>Chuyển ứng đi: <strong class="text-amber-700">-${(b.advOut).toLocaleString('vi-VN')}</strong></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    return;
+  }
+
+  // 5. BÁO CÁO LỊCH SỬ GIAO DỊCH
+  if (type === 'txhistory') {
+    const list = state.transactions.filter(t => filterByPeriod(t.date));
+    const inc = list.filter(t => t.type === 'Thu').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const exp = list.filter(t => t.type === 'Chi').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    body.innerHTML = `
+      <div class="grid grid-cols-3 gap-2 bg-white p-3 rounded-2xl border border-slate-200">
+        <div><div class="text-[10px] text-slate-500">Tổng Thu (+)</div><div class="font-extrabold text-[13px] text-emerald-600">${fmtExact(inc)}</div></div>
+        <div><div class="text-[10px] text-slate-500">Tổng Chi (-)</div><div class="font-extrabold text-[13px] text-rose-600">${fmtExact(exp)}</div></div>
+        <div><div class="text-[10px] text-slate-500">Chênh lệch</div><div class="font-extrabold text-[13px] text-slate-900">${fmtExact(inc - exp)}</div></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+        <table class="w-full text-left border-collapse text-[12px]">
+          <thead>
+            <tr class="bg-slate-100 border-b border-slate-200">
+              <th class="p-2.5">Ngày</th>
+              <th class="p-2.5">Nhân viên</th>
+              <th class="p-2.5">Công trình</th>
+              <th class="p-2.5">Nội dung</th>
+              <th class="p-2.5 text-right">Số tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list.map(t => `
+              <tr class="border-b border-slate-100">
+                <td class="p-2.5 whitespace-nowrap">${t.date || ''}</td>
+                <td class="p-2.5 font-semibold">${t.staff}</td>
+                <td class="p-2.5 font-bold text-orange-600">${t.project || '-'}</td>
+                <td class="p-2.5">${t.note || ''}</td>
+                <td class="p-2.5 text-right font-extrabold ${t.type === 'Thu' ? 'text-emerald-600' : 'text-rose-600'}">${t.type === 'Thu' ? '+' : '-'}${(Number(t.amount)||0).toLocaleString('vi-VN')}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    return;
+  }
+
+  // 6. BÁO CÁO TÀI CHÍNH TỔNG HỢP
+  if (type === 'finance') {
+    const totContract = state.projects.reduce((s, p) => s + (Number(p.value) || 0), 0);
+    const totInc = state.transactions.filter(t => t.type === 'Thu').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const totExpProj = state.transactions.filter(t => t.type === 'Chi' && t.project).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const totExpInternal = state.transactions.filter(t => t.type === 'Chi' && !t.project).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const profit = totInc - totExpProj - totExpInternal;
+
+    body.innerHTML = `
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 space-y-2.5 text-[13px]">
+        <div class="font-extrabold text-[15px] text-slate-900 border-b pb-2">Tổng Hợp Hiệu Quả Tài Chính Toàn Công Ty</div>
+        <div class="flex justify-between py-1"><span class="text-slate-600">1. Tổng giá trị hợp đồng ký kết:</span><strong>${fmtExact(totContract)}</strong></div>
+        <div class="flex justify-between py-1"><span class="text-slate-600">2. Tổng thực thu từ khách hàng:</span><strong class="text-emerald-600">${fmtExact(totInc)}</strong></div>
+        <div class="flex justify-between py-1"><span class="text-slate-600">3. Tổng chi trực tiếp công trình:</span><strong class="text-rose-600">-${fmtExact(totExpProj)}</strong></div>
+        <div class="flex justify-between py-1"><span class="text-slate-600">4. Tổng chi phí quản lý / nội bộ:</span><strong class="text-rose-600">-${fmtExact(totExpInternal)}</strong></div>
+        <div class="flex justify-between py-2.5 border-t border-slate-200 text-[15px]">
+          <span class="font-extrabold text-slate-900">5. Chênh lệch Thu − Chi ròng:</span>
+          <strong class="${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtExact(profit)}</strong>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// === XUẤT EXCEL CHUẨN TIẾNG VIỆT (UTF-8 BOM) ===
+function exportCurrentReportExcel() {
+  const bodyHtml = document.getElementById('report-modal-body').innerHTML;
+  const title = document.getElementById('report-modal-title').textContent;
+  const doc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><h2>${title}</h2>${bodyHtml}</body></html>`;
+  const blob = new Blob(['\ufeff', doc], { type: 'application/vnd.ms-excel;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `TGKA_${state.activeReport || 'BaoCao'}_${new Date().toISOString().slice(0,10)}.xls`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Đã xuất tệp Excel thành công');
 }
 
 // === THU CHI & ỨNG QUỸ ===
@@ -826,7 +1279,7 @@ function deleteTransaction(id) {
   showToast('Đã xóa giao dịch');
 }
 
-// === NHẬT KÝ CÔNG TRÌNH & CHẤM CÔNG (CHỈ HIỆN CÔNG TRÌNH ĐANG THI CÔNG) ===
+// === NHẬT KÝ CÔNG TRÌNH & CHẤM CÔNG ===
 function populateLogProjects() {
   const showCompleted = document.getElementById('log-show-completed').checked;
   const filtered = state.projects.filter(p => {
@@ -884,7 +1337,7 @@ function switchLogTab(tab) {
               <span class="text-slate-500">${l.date} • ${l.staff}</span>
             </div>
             <div class="text-[13px] font-semibold text-slate-800">${l.morningWork || l.afternoonWork || ''}</div>
-            <div class="text-[11px] text-slate-600">👷 Thợ: ${[...(l.morningWorkers || []), ...(l.afternoonWorkers || [])].join(', ')}</div>
+            <div class="text-[11px] text-slate-600">👷 Thợ: ${Array.from(new Set([...(l.morningWorkers || []), ...(l.afternoonWorkers || [])])).join(', ')}</div>
           </div>
         `).join('')
       : '<div class="text-center text-[12px] text-slate-400 py-6">Chưa có nhật ký thi công nào</div>';
@@ -988,7 +1441,8 @@ function saveProjectItem(e) {
     year: Number(document.getElementById('cat-proj-year').value) || 2026,
     value: Number(document.getElementById('cat-proj-value').value) || 0,
     prevPaid: Number(document.getElementById('cat-proj-prev-paid').value) || 0,
-    status: document.getElementById('cat-proj-status').value
+    status: document.getElementById('cat-proj-status').value,
+    handoverDate: document.getElementById('cat-proj-handover').value || ''
   });
   saveLocalState();
   renderCatalogLists();
@@ -1035,10 +1489,6 @@ function openSettingsModal() {
   openModal('modal-settings');
 }
 
-function openStaffSwitchModal() {
-  openSettingsModal();
-}
-
 function renderStaffGrid() {
   document.getElementById('staff-switch-grid').innerHTML = STAFF_PROFILES.map(s => `
     <button type="button" onclick="selectUser('${s.id}')" class="p-2.5 rounded-xl border text-left ${state.currentUser === s.id ? 'border-orange-600 bg-orange-50' : 'border-slate-200 bg-white'}">
@@ -1064,7 +1514,6 @@ function saveGasUrl() {
   syncFromSheets();
 }
 
-// KHỞI TẠO NGAY LẬP TỨC
 renderDashboard();
 if (state.gasUrl) syncFromSheets();
 </script>
