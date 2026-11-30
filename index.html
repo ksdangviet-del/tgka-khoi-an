@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v2.0)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v2.1)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -49,7 +49,6 @@
       font-weight: 700;
       margin-left: 2px;
     }
-    /* KHÓA CỨNG KHUNG CHÍNH 100DVH: PHÍA TRÊN TỪ MÉP TÌM KIẾM ĐỨNG YÊN, DANH SÁCH BÊN DƯỚI CUỘN ĐỘC LẬP */
     .app-shell {
       max-width: 520px;
       margin: 0 auto;
@@ -120,7 +119,7 @@
     .tgka-bottom-sheet {
       width: 100vw;
       max-width: 100vw;
-      height: 84dvh;
+      height: 85dvh;
       background: #fff;
       border-radius: 22px 22px 0 0;
       display: flex;
@@ -240,26 +239,20 @@
 </head>
 <body>
 <div class="app-shell">
-  <!-- HEADER THƯƠNG HIỆU TGKA KHỞI AN (LOGO KIẾN TRÚC K-A HOME TỪ MẪU LOGOKA2.PNG) -->
+  <!-- HEADER THƯƠNG HIỆU TGKA KHỞI AN -->
   <header class="tgka-header">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0 select-none">
-        <!-- LOGO CHÍNH THỨC TGKA KHỞI AN -->
         <div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shadow shrink-0 p-1">
           <svg viewBox="0 0 120 110" class="w-full h-full">
-            <!-- Mái nhà chữ A bo tròn -->
             <path d="M10 48 L60 14 L110 48" fill="none" stroke="#EA580C" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-            <!-- Cột trụ trái chữ K -->
             <rect x="18" y="22" width="12" height="74" rx="6" fill="#EA580C"/>
-            <!-- Nét chéo chữ K + Mảng xám kiến trúc -->
             <polygon points="32,46 50,35 50,74 32,74" fill="#64748B" opacity="0.85"/>
             <polygon points="32,50 42,44 50,74 38,74" fill="#EA580C"/>
-            <!-- Cửa sổ 4 ô vuông -->
             <rect x="55" y="34" width="8" height="8" rx="1.5" fill="#64748B"/>
             <rect x="66" y="34" width="8" height="8" rx="1.5" fill="#64748B"/>
             <rect x="55" y="45" width="8" height="8" rx="1.5" fill="#64748B"/>
             <rect x="66" y="45" width="8" height="8" rx="1.5" fill="#64748B"/>
-            <!-- Chữ HOME -->
             <text x="71" y="74" text-anchor="middle" font-family="'Be Vietnam Pro',sans-serif" font-weight="900" font-size="16.5" letter-spacing="2.2" fill="#EA580C">HOME</text>
             <line x1="18" y1="84" x2="104" y2="84" stroke="#334155" stroke-width="2.2" stroke-linecap="round"/>
             <text x="61" y="95" text-anchor="middle" font-family="'Be Vietnam Pro',sans-serif" font-weight="700" font-size="6.8" letter-spacing="1.4" fill="#475569">TGKA KHỞI AN</text>
@@ -324,7 +317,6 @@
 
   <!-- KHỐI CỐ ĐỊNH PHÍA TRÊN (KHÓA CỨNG TỪ MÉP THANH TÌM KIẾM TRỞ LÊN) -->
   <div class="top-fixed-zone space-y-2.5">
-    <!-- THẺ TỔNG QUAN TÀI CHÍNH -->
     <section class="tgka-card p-3">
       <div class="flex items-center justify-between gap-2">
         <span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 truncate">Tổng Doanh Thu Hợp Đồng</span>
@@ -361,7 +353,6 @@
         </div>
       </div>
 
-      <!-- 4 NÚT DANH MỤC DUOTONE SVG -->
       <div class="grid grid-cols-4 gap-1.5 mt-2.5 pt-2.5 border-t border-slate-100">
         <button type="button" onclick="openReport('projects')" class="py-1.5 px-1 rounded-xl bg-amber-50/70 hover:bg-amber-100/80 border border-amber-200/80 text-amber-950 font-bold text-[10.5px] flex flex-col items-center gap-0.5 transition whitespace-nowrap">
           <svg class="text-orange-600" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -399,7 +390,6 @@
       </div>
     </section>
 
-    <!-- THANH TIÊU ĐỀ + BỘ LỌC + TÌM KIẾM (KHÓA CỨNG KHÔNG TRÔI KHI CUỘN) -->
     <div class="space-y-2">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 min-w-0">
@@ -446,7 +436,7 @@
     </div>
   </div>
 
-  <!-- VÙNG CUỘN ĐỘC LẬP DANH SÁCH GIAO DỊCH BÊN DƯỚI THANH TÌM KIẾM -->
+  <!-- VÙNG CUỘN ĐỘC LẬP DANH SÁCH GIAO DỊCH -->
   <main class="tx-scroll-zone">
     <div id="tx-list-container" class="space-y-2.5"></div>
   </main>
@@ -621,7 +611,7 @@
   </div>
 </div>
 
-<!-- MODAL NHẬT KÝ CÔNG TRÌNH -->
+<!-- MODAL NHẬT KÝ CÔNG TRÌNH & CHẤM CÔNG (CHỈ CHỌN TỪNG CA + KHÓA CÔNG TRÌNH ĐÃ CHẤM CA + CHỈ HIỆN CT ĐANG THI CÔNG) -->
 <div id="modal-sitelog" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-sitelog')">
   <div id="sitelog-sheet-box" class="tgka-bottom-sheet">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -635,32 +625,34 @@
       </div>
 
       <form id="sitelog-form" onsubmit="saveSiteLog(event)" class="space-y-3">
+        <!-- CHỌN ĐƠN TỪNG CA LÀM VIỆC -->
         <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 mb-1">Công trình</label>
-            <select id="log-project" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-[13px] font-bold"></select>
-            <label class="inline-flex items-center gap-1.5 mt-1.5 text-[11px] text-slate-600 cursor-pointer">
-              <input id="log-show-completed" type="checkbox" onchange="populateLogProjects()" class="rounded text-orange-600" />
-              <span>Hiện cả công trình đã hoàn thành</span>
-            </label>
-          </div>
+          <label class="flex items-center gap-2 border-2 border-orange-500 bg-orange-50/70 rounded-xl p-2.5 cursor-pointer has-[:checked]:border-orange-600 has-[:checked]:bg-orange-50">
+            <input type="radio" name="log-shift-radio" id="log-shift-morning" value="morning" checked onchange="refreshSiteLogShiftLock()" class="w-4 h-4 accent-orange-600" />
+            <span class="font-extrabold text-[13px] text-orange-700">Ca Sáng (0.5c)</span>
+          </label>
+          <label class="flex items-center gap-2 border-2 border-slate-200 rounded-xl p-2.5 cursor-pointer has-[:checked]:border-orange-600 has-[:checked]:bg-orange-50">
+            <input type="radio" name="log-shift-radio" id="log-shift-afternoon" value="afternoon" onchange="refreshSiteLogShiftLock()" class="w-4 h-4 accent-orange-600" />
+            <span class="font-extrabold text-[13px] text-slate-800">Ca Chiều (0.5c)</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] font-bold text-slate-600 mb-1">Ngày thi công</label>
-            <input id="log-date" type="date" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-[13px] font-semibold" />
+            <input id="log-date" type="date" required onchange="refreshSiteLogShiftLock()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-[13px] font-semibold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Công trình đang thi công</label>
+            <select id="log-project" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-[12.5px] font-bold"></select>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2.5">
-          <label class="flex items-center gap-2 border-2 border-orange-500 bg-orange-50/60 rounded-xl p-2.5 cursor-pointer">
-            <input id="log-shift-morning" type="checkbox" checked onchange="updateWorkerCount()" class="w-4 h-4 accent-orange-600" />
-            <span class="font-bold text-[13px] text-orange-700">Ca Sáng (0.5c)</span>
-          </label>
-          <label class="flex items-center gap-2 border border-slate-300 rounded-xl p-2.5 cursor-pointer">
-            <input id="log-shift-afternoon" type="checkbox" onchange="updateWorkerCount()" class="w-4 h-4 accent-orange-600" />
-            <span class="font-bold text-[13px] text-slate-700">Ca Chiều (0.5c)</span>
-          </label>
+        <div id="log-shift-lock-hint" class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+          Chỉ hiển thị công trình đang thi công. Công trình đã ghi ca này trong ngày sẽ tự động khóa.
         </div>
+
         <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Nội dung công việc thực hiện</label>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Nội dung công việc thực hiện trong ca</label>
           <textarea id="log-work" rows="2" required placeholder="Ví dụ: Trát ngoài mặt tiền, xây tường ngăn tầng 2..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-[13px]"></textarea>
         </div>
 
@@ -677,13 +669,13 @@
 
         <div class="border border-slate-200 rounded-2xl p-3 bg-slate-50/60">
           <div class="flex items-center justify-between mb-2">
-            <span class="font-bold text-[12px] text-slate-800">Chấm công đội thợ</span>
-            <span id="log-worker-summary" class="num-tab text-[11px] font-bold text-orange-600">Đã chọn: 0 thợ</span>
+            <span class="font-bold text-[12px] text-slate-800">Chấm công đội thợ (0.5 công / ca)</span>
+            <span id="log-worker-summary" class="num-tab text-[11px] font-bold text-orange-600">Đã chọn: 0 thợ (0 công)</span>
           </div>
           <div id="log-workers-grid" class="flex flex-wrap gap-1.5"></div>
         </div>
         <button type="submit" id="btn-save-sitelog" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[15px] shadow-md">
-          Lưu Nhật Ký, Ảnh Drive & Chấm Công
+          Lưu Nhật Ký Ca, Ảnh Drive & Chấm Công
         </button>
       </form>
 
@@ -880,10 +872,9 @@
 <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[140] bg-slate-900/95 text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-xl hidden"></div>
 
 <script>
-// === TGKA KHỞI AN v2.0 FINAL ===
+// === TGKA KHỞI AN v2.1 MASTER ===
 const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố Hà An 3, Phường Hà An, tỉnh Quảng Ninh.';
 
-// Tự động tạo Apple Touch Icon PNG 180x180 chuẩn iOS từ Logo TGKA Khởi An
 (function generateAppleTouchIcon() {
   try {
     const c = document.createElement('canvas');
@@ -895,7 +886,6 @@ const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố H
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 180, 180);
 
-    // Mái nhà chữ A
     ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = 14;
     ctx.lineCap = 'round';
@@ -906,13 +896,11 @@ const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố H
     ctx.lineTo(158, 82);
     ctx.stroke();
 
-    // Cột K trái
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.roundRect(34, 42, 16, 102, 8);
     ctx.fill();
 
-    // Nét chéo K
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.beginPath();
     ctx.moveTo(52, 76); ctx.lineTo(78, 60); ctx.lineTo(78, 114); ctx.lineTo(52, 114);
@@ -925,17 +913,14 @@ const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố H
     ctx.closePath();
     ctx.fill();
 
-    // Cửa sổ 4 ô
     [[84, 60], [100, 60], [84, 76], [100, 76]].forEach(([x, y]) => {
       ctx.fillRect(x, y, 12, 12);
     });
 
-    // Chữ HOME
     ctx.font = '900 22px Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('HOME', 108, 114);
 
-    // Gạch chân & TGKA
     ctx.fillRect(34, 126, 114, 3);
     ctx.font = '700 11px Arial, sans-serif';
     ctx.fillText('TGKA KHỞI AN', 91, 144);
@@ -1003,6 +988,7 @@ let state = {
   lsgdReportStaff: 'ALL',
   lsgdReportProj: 'ALL',
   lsgdReportSearch: '',
+  payrollMonth: new Date().toISOString().slice(0, 7),
   pendingLogPhotosBase64: [],
   rbacEditUser: 'Hiếu KA',
   transactions: JSON.parse(localStorage.getItem('tgka_tx_v2') || '[]'),
@@ -1296,8 +1282,8 @@ async function pushAllToSheets(silentToast) {
 
 async function importLegacySheets() {
   if (!state.gasUrl) { openSyncModal(); return; }
-  if (!confirm('Nạp & đối soát dữ liệu từ 5 sheet gốc 2026 (File gốc được giữ nguyên an toàn 100%)?')) return;
-  showToast('Đang đọc & đối soát 5 sheet gốc...');
+  if (!confirm('Nạp & đối soát toàn diện dữ liệu từ 5 sheet gốc 2026 (File gốc được giữ nguyên an toàn 100%)?')) return;
+  showToast('Đang đối soát hàng cột & ngày tháng từ 5 sheet gốc...');
   try {
     const sep = state.gasUrl.includes('?') ? '&' : '?';
     const res = await fetch(state.gasUrl + sep + 'action=importLegacy&t=' + Date.now());
@@ -1311,7 +1297,7 @@ async function importLegacySheets() {
       renderDashboard();
       closeModal('modal-sync');
       playVietinBankChime();
-      showToast(`Đã nạp ${data.importedTx} giao dịch, ${data.projectsCount} công trình từ sổ gốc`);
+      showToast(`Đã đối soát & nạp chuẩn ${data.importedTx} giao dịch, ${data.projectsCount} công trình`);
     }
   } catch (e) {
     showToast('Lỗi khi nạp dữ liệu từ sổ gốc');
@@ -1500,7 +1486,140 @@ function warrantyBadge(handoverDate, years, label) {
   return `<div class="rounded-lg bg-emerald-50 border border-emerald-200 p-2 text-[10px] text-emerald-800"><strong>${label} (${years} năm)</strong><br/>Còn ${Math.ceil(diffYears)} năm</div>`;
 }
 
-// === HỆ THỐNG 6 BÁO CÁO (CHỐNG NHẢY DÒNG & TRÀN NGANG TRÊN IPHONE) ===
+// Tính toán dữ liệu Bảng lương & BHXH theo tháng
+function computeMonthlyPayrollData(ym) {
+  const [yrStr, moStr] = String(ym || '2026-11').split('-');
+  const yr = Number(yrStr) || 2026;
+  const mo = Number(moStr) || 11;
+  const diffMonths = (yr - 2026) * 12 + (mo - 11);
+  const stepAdd = diffMonths * 100000;
+
+  const vpStaff = [
+    { name: 'Việt KA', role: 'Giám đốc', sal: 10500000 + stepAdd, hasBhxh: true },
+    { name: 'Quyển KA', role: 'Chỉ huy trưởng', sal: 10500000 + stepAdd, hasBhxh: true },
+    { name: 'Hiếu KA', role: 'Kỹ thuật / Nhật ký', sal: 10500000 + stepAdd, hasBhxh: true },
+    { name: 'Sen KA', role: 'Kế toán', sal: 6000000, hasBhxh: false }
+  ];
+
+  const workerDays = {};
+  state.siteLogs.forEach(l => {
+    if (!String(l.date || '').startsWith(ym)) return;
+    (l.morningWorkers || []).forEach(w => { workerDays[w] = (workerDays[w] || 0) + 0.5; });
+    (l.afternoonWorkers || []).forEach(w => { workerDays[w] = (workerDays[w] || 0) + 0.5; });
+  });
+
+  const wRows = state.workers.map(w => {
+    const days = workerDays[w.name] || 0;
+    const rate = Number(w.dailyRate) || 0;
+    const role = autoClassifyWorkerRole(w.name, rate);
+    const gross = days * rate;
+    const adv = Number(w.advance) || 0;
+    const isDuan = stripAccent(w.name) === 'DUAN';
+    const bhxh = isDuan ? (Number(w.bhxh) || 0) : 0;
+    return { w, role, days, rate, gross, adv, bhxh, isDuan, net: Math.max(0, gross - adv) };
+  });
+
+  const vpSalaryTotal = vpStaff.reduce((s, v) => s + v.sal, 0);
+  const workerNetTotal = wRows.reduce((s, r) => s + r.net, 0);
+  const vpBhxhTotal = vpStaff.reduce((s, v) => s + (v.hasBhxh ? (Number(state.vpBhxhMap[v.name]) || 0) : 0), 0);
+  const workerBhxhTotal = wRows.reduce((s, r) => s + r.bhxh, 0);
+  const totalBhxhAll = vpBhxhTotal + workerBhxhTotal;
+
+  const salMarkerId = `tx_payroll_${ym.replace('-', '')}`;
+  const bhxhMarkerId = `tx_bhxh_${ym.replace('-', '')}`;
+  const isSalaryPaid = state.transactions.some(t => t.id === salMarkerId || t.id === salMarkerId + '_vp');
+  const isBhxhPaid = state.transactions.some(t => t.id === bhxhMarkerId);
+
+  return { vpStaff, wRows, vpSalaryTotal, workerNetTotal, vpBhxhTotal, workerBhxhTotal, totalBhxhAll, salMarkerId, bhxhMarkerId, isSalaryPaid, isBhxhPaid };
+}
+
+function saveMonthlySalaryTransaction() {
+  const ym = state.payrollMonth;
+  const info = computeMonthlyPayrollData(ym);
+  if (info.isSalaryPaid) {
+    showToast(`Tháng ${ym} đã chốt & lưu giao dịch trả lương rồi!`);
+    return;
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  if (!confirm(`Xác nhận lưu giao dịch TRẢ LƯƠNG tháng ${ym}:\n• Lương Văn phòng (4 người): ${fmtExact(info.vpSalaryTotal)}\n• Thực lĩnh Đội thợ: ${fmtExact(info.workerNetTotal)}\n(Mỗi tháng chỉ thực hiện 1 lần)`)) return;
+
+  state.transactions.unshift({
+    id: info.salMarkerId + '_vp',
+    date: today,
+    type: 'Chi',
+    staff: state.currentUser,
+    recipient: '',
+    amount: info.vpSalaryTotal,
+    project: '',
+    partner: '',
+    category: 'Văn phòng',
+    internalGroup: 'Văn phòng',
+    note: `Trả lương khối Văn phòng tháng ${ym}`
+  });
+
+  if (info.workerNetTotal > 0) {
+    state.transactions.unshift({
+      id: info.salMarkerId + '_wk',
+      date: today,
+      type: 'Chi',
+      staff: state.currentUser,
+      recipient: '',
+      amount: info.workerNetTotal,
+      project: '',
+      partner: '',
+      category: 'Nhà thợ',
+      internalGroup: 'Nhà thợ',
+      note: `Trả lương thực lĩnh Đội thợ tháng ${ym}`
+    });
+  }
+
+  pushActivityNotif(`Chốt trả lương tháng ${ym}: VP ${fmtExact(info.vpSalaryTotal)}, Thợ ${fmtExact(info.workerNetTotal)}`);
+  saveLocalState();
+  renderActiveReport();
+  renderDashboard();
+  pushAllToSheets(true);
+  playVietinBankChime();
+  showToast(`Đã lưu giao dịch trả lương tháng ${ym} & đồng bộ Sheets`);
+}
+
+function saveMonthlyBhxhTransaction() {
+  const ym = state.payrollMonth;
+  const info = computeMonthlyPayrollData(ym);
+  if (info.isBhxhPaid) {
+    showToast(`Tháng ${ym} đã lưu giao dịch đóng BHXH rồi!`);
+    return;
+  }
+  if (info.totalBhxhAll <= 0) {
+    showToast('Vui lòng nhập số tiền đóng BHXH (Việt KA, Quyển KA, Hiếu KA, Duẩn) lớn hơn 0');
+    return;
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  if (!confirm(`Xác nhận lưu giao dịch ĐÓNG 100% BHXH tháng ${ym} với tổng số tiền ${fmtExact(info.totalBhxhAll)}?`)) return;
+
+  state.transactions.unshift({
+    id: info.bhxhMarkerId,
+    date: today,
+    type: 'Chi',
+    staff: state.currentUser,
+    recipient: '',
+    amount: info.totalBhxhAll,
+    project: '',
+    partner: '',
+    category: 'Văn phòng',
+    internalGroup: 'Văn phòng',
+    note: `Đóng 100% BHXH tháng ${ym} (Việt KA, Quyển KA, Hiếu KA, Duẩn)`
+  });
+
+  pushActivityNotif(`Chốt đóng BHXH tháng ${ym}: ${fmtExact(info.totalBhxhAll)}`);
+  saveLocalState();
+  renderActiveReport();
+  renderDashboard();
+  pushAllToSheets(true);
+  playVietinBankChime();
+  showToast(`Đã lưu giao dịch đóng BHXH tháng ${ym} & đồng bộ Sheets`);
+}
+
+// === HỆ THỐNG 6 BÁO CÁO ===
 function openReport(type) {
   const permMap = {
     projects: 'view_projects', partners: 'view_partners', payroll: 'view_payroll',
@@ -1714,46 +1833,39 @@ function renderActiveReport() {
     return;
   }
 
-  // 3. BẢNG LƯƠNG ĐỘI THỢ, VĂN PHÒNG & BHXH
+  // 3. BẢNG LƯƠNG ĐỘI THỢ, VĂN PHÒNG & BHXH (CHỐT 1 LẦN/THÁNG + LƯU GIAO DỊCH + DUẨN ĐÓNG BHXH)
   if (type === 'payroll') {
-    const now = new Date();
-    const diffMonths = (now.getFullYear() - 2026) * 12 + ((now.getMonth() + 1) - 11);
-    const stepAdd = diffMonths * 100000;
-    const vpStaff = [
-      { name: 'Việt KA', role: 'Giám đốc', sal: 10500000 + stepAdd, hasBhxh: true },
-      { name: 'Quyển KA', role: 'Chỉ huy trưởng', sal: 10500000 + stepAdd, hasBhxh: true },
-      { name: 'Hiếu KA', role: 'Kỹ thuật / Nhật ký', sal: 10500000 + stepAdd, hasBhxh: true },
-      { name: 'Sen KA', role: 'Kế toán', sal: 6000000, hasBhxh: false }
-    ];
-
-    const workerDays = {};
-    state.siteLogs.forEach(l => {
-      if (!filterByPeriod(l.date)) return;
-      (l.morningWorkers || []).forEach(w => { workerDays[w] = (workerDays[w] || 0) + 0.5; });
-      (l.afternoonWorkers || []).forEach(w => { workerDays[w] = (workerDays[w] || 0) + 0.5; });
-    });
-
-    const wRows = state.workers.map(w => {
-      const days = workerDays[w.name] || 0;
-      const rate = Number(w.dailyRate) || 0;
-      const role = autoClassifyWorkerRole(w.name, rate);
-      const gross = days * rate;
-      const adv = Number(w.advance) || 0;
-      return { w, role, days, rate, gross, adv, net: gross - adv };
-    });
+    const info = computeMonthlyPayrollData(state.payrollMonth);
 
     body.innerHTML = `
+      <div class="tgka-card p-3 space-y-2.5 bg-amber-50/50 border-amber-200">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[12px] font-extrabold text-slate-800">Kỳ chốt lương & BHXH:</span>
+          <input type="month" value="${state.payrollMonth}" onchange="state.payrollMonth=this.value;renderActiveReport()" class="num-tab bg-white border border-orange-300 rounded-xl px-2.5 py-1 text-[12.5px] font-extrabold text-orange-600" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          ${info.isSalaryPaid
+            ? `<div class="py-2 px-3 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 font-extrabold text-[11.5px] text-center">✓ Đã lưu giao dịch trả lương tháng ${state.payrollMonth}</div>`
+            : `<button type="button" onclick="saveMonthlySalaryTransaction()" class="py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[11.5px] shadow-xs">💾 Lưu Giao Dịch Trả Lương (${fmtExact(info.vpSalaryTotal + info.workerNetTotal)})</button>`
+          }
+          ${info.isBhxhPaid
+            ? `<div class="py-2 px-3 rounded-xl bg-blue-100 border border-blue-300 text-blue-800 font-extrabold text-[11.5px] text-center">✓ Đã lưu giao dịch đóng BHXH tháng ${state.payrollMonth}</div>`
+            : `<button type="button" onclick="saveMonthlyBhxhTransaction()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-[11.5px] shadow-xs">🛡 Lưu Giao Dịch Đóng BHXH (${fmtExact(info.totalBhxhAll)})</button>`
+          }
+        </div>
+      </div>
+
       <div class="tgka-card p-3 space-y-2">
         <div class="font-extrabold text-[13px] text-orange-600">1. Bảng Lương Khối Văn Phòng & BHXH (Mốc T11/2026)</div>
         <div class="space-y-1.5">
-          ${vpStaff.map(v => `
+          ${info.vpStaff.map(v => `
             <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 text-[12px]">
               <div class="min-w-0">
                 <div class="font-bold text-slate-900 whitespace-nowrap">${v.name} <span class="text-[10px] font-normal text-slate-500">(${v.role})</span></div>
                 <div class="num-tab font-extrabold text-emerald-600">${fmtExact(v.sal)}</div>
               </div>
               <div class="text-right shrink-0">
-                ${v.hasBhxh ? `<div class="text-[9.5px] text-slate-500 mb-0.5">BHXH CT đóng</div><input type="number" value="${state.vpBhxhMap[v.name] || 0}" onchange="state.vpBhxhMap['${v.name}']=Number(this.value)||0;saveLocalState();" class="num-tab w-24 text-right border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold" />` : '<span class="text-slate-400 text-[11px]">Không đóng BH</span>'}
+                ${v.hasBhxh ? `<div class="text-[9.5px] text-slate-500 mb-0.5">BHXH CT đóng</div><input type="number" value="${state.vpBhxhMap[v.name] || 0}" onchange="state.vpBhxhMap['${v.name}']=Number(this.value)||0;saveLocalState();renderActiveReport();" class="num-tab w-24 text-right border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold" />` : '<span class="text-slate-400 text-[11px]">Không đóng BH</span>'}
               </div>
             </div>
           `).join('')}
@@ -1761,18 +1873,24 @@ function renderActiveReport() {
       </div>
 
       <div class="tgka-card p-3 space-y-2">
-        <div class="font-extrabold text-[13px] text-orange-600">2. Bảng Lương Đội Thợ (${wRows.length} người — Phân vai tự động)</div>
+        <div class="font-extrabold text-[13px] text-orange-600">2. Bảng Lương Đội Thợ (${info.wRows.length} người — Duẩn đóng BHXH)</div>
         <div class="space-y-2">
-          ${wRows.map(r => `
+          ${info.wRows.map((r, idx) => `
             <div class="border border-slate-100 rounded-xl p-2.5 bg-slate-50/50 text-[12px] space-y-1">
               <div class="flex justify-between items-center gap-2">
                 <span class="font-extrabold text-slate-900 whitespace-nowrap">${r.w.name} <span class="text-[10.5px] font-bold text-orange-600">• ${r.role}</span></span>
                 <span class="num-tab font-extrabold text-emerald-700 whitespace-nowrap">Lĩnh: ${r.net.toLocaleString('vi-VN')} ₫</span>
               </div>
-              <div class="flex justify-between text-[11px] text-slate-600">
+              <div class="flex justify-between items-center gap-2 text-[11px] text-slate-600">
                 <span class="num-tab whitespace-nowrap">Giá: ${r.rate.toLocaleString('vi-VN')} đ × ${r.days}c</span>
-                <span class="num-tab whitespace-nowrap">Ứng: ${r.adv.toLocaleString('vi-VN')} đ ${stripAccent(r.w.name) === 'DUAN' ? `• BHXH: ${(Number(r.w.bhxh)||0).toLocaleString('vi-VN')} đ` : ''}</span>
+                <span class="num-tab whitespace-nowrap">Ứng: ${r.adv.toLocaleString('vi-VN')} đ</span>
               </div>
+              ${r.isDuan ? `
+                <div class="flex items-center justify-between pt-1 border-t border-slate-200/70 text-[11px]">
+                  <span class="font-bold text-blue-700">BHXH công ty đóng 100% (Duẩn):</span>
+                  <input type="number" value="${r.bhxh}" onchange="state.workers[${idx}].bhxh=Number(this.value)||0;saveLocalState();renderActiveReport();" class="num-tab w-24 text-right border border-blue-300 bg-white rounded-lg px-2 py-0.5 font-extrabold text-blue-700" />
+                </div>
+              ` : ''}
             </div>
           `).join('')}
         </div>
@@ -1814,7 +1932,7 @@ function renderActiveReport() {
     return;
   }
 
-  // 5. BÁO CÁO LỊCH SỬ GIAO DỊCH (BỐ CỤC THẺ SỔ CÁI GỌN 2 HÀNG — KHÔNG BỊ CẮT SỐ & KHÔNG NHẢY DÒNG TRÊN IPHONE)
+  // 5. BÁO CÁO LỊCH SỬ GIAO DỊCH
   if (type === 'txhistory') {
     const q = stripAccent(state.lsgdReportSearch);
     const list = state.transactions.filter(t => {
@@ -1853,7 +1971,6 @@ function renderActiveReport() {
       </div>
       <input type="text" value="${state.lsgdReportSearch}" oninput="state.lsgdReportSearch=this.value;renderActiveReport()" placeholder="🔍 Tìm thông minh: nội dung, đối tác, số tiền, ngày..." class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-[12px]" />
 
-      <!-- DANH SÁCH THẺ SỔ CÁI 2 HÀNG: KHÔNG BỊ CẮT CHỮ SỐ TIỀN & KHÔNG NHẢY DÒNG -->
       <div class="tgka-card divide-y divide-slate-100 overflow-hidden">
         ${list.slice(0, 300).map(t => {
           const isInc = t.type === 'Thu';
@@ -1944,10 +2061,10 @@ function renderActiveReport() {
   }
 }
 
-// === HỆ THỐNG XUẤT FILE A4 ĐỒNG NHẤT (PDF + TỪNG TRANG ẢNH A4 .JPG + EXCEL) ===
+// === HỆ THỐNG XUẤT FILE A4 ĐỒNG NHẤT (KÈM ẢNH HIỆN TRƯỜNG TRONG SỔ NHẬT KÝ CÔNG TRÌNH) ===
 function getStructuredReportData(reportType) {
   const fmt = (n) => (Number(n) || 0).toLocaleString('vi-VN') + ' ₫';
-  let code = 'BC-A4', title = 'BÁO CÁO TỔNG HỢP', kpis = [], headers = [], rows = [], extraFooterNote = '';
+  let code = 'BC-A4', title = 'BÁO CÁO TỔNG HỢP', kpis = [], headers = [], rows = [], excelRows = [], extraFooterNote = '';
 
   if (reportType === 'finance') {
     code = 'BCTC-A4';
@@ -2054,27 +2171,23 @@ function getStructuredReportData(reportType) {
     ]);
   } else if (reportType === 'payroll') {
     code = 'LT-A4';
-    title = 'BẢNG TỔNG HỢP TIỀN LƯƠNG ĐỘI THỢ & BHXH';
-    const workerDays = {};
-    state.siteLogs.forEach(l => {
-      if (!filterByPeriod(l.date)) return;
-      (l.morningWorkers || []).forEach(w => { workerDays[w] = (workerDays[w] || 0) + 0.5; });
-      (l.afternoonWorkers || []).forEach(w => { workerDays[w] = (workerDays[w] || 0) + 0.5; });
-    });
-    const wRows = state.workers.map(w => {
-      const days = workerDays[w.name] || 0;
-      const rate = Number(w.dailyRate) || 0;
-      const gross = days * rate;
-      const adv = Number(w.advance) || 0;
-      return { w, role: autoClassifyWorkerRole(w.name, rate), days, rate, gross, adv, net: gross - adv };
-    });
+    title = `BẢNG TỔNG HỢP TIỀN LƯƠNG & BHXH (THÁNG ${state.payrollMonth})`;
+    const info = computeMonthlyPayrollData(state.payrollMonth);
     kpis = [
-      { label: 'TỔNG LƯƠNG CÔNG THỢ', value: fmt(wRows.reduce((s, r) => s + r.gross, 0)), color: '#0F172A' },
-      { label: 'ĐÃ TẠM ỨNG', value: fmt(wRows.reduce((s, r) => s + r.adv, 0)), color: '#DC2626' },
-      { label: 'CÒN LẠI THỰC LĨNH', value: fmt(wRows.reduce((s, r) => s + r.net, 0)), color: '#059669' }
+      { label: 'LƯƠNG KHỐI VĂN PHÒNG', value: fmt(info.vpSalaryTotal), color: '#0F172A' },
+      { label: 'THỰC LĨNH ĐỘI THỢ', value: fmt(info.workerNetTotal), color: '#059669' },
+      { label: 'BHXH CÔNG TY ĐÓNG 100%', value: fmt(info.totalBhxhAll), color: '#2563EB' }
     ];
-    headers = ['STT', 'Họ và tên', 'Vai trò', 'Đơn giá/công', 'Ngày công', 'Thành tiền', 'Đã ứng', 'Thực lĩnh'];
-    rows = wRows.map((r, i) => [i + 1, r.w.name, r.role, fmt(r.rate), r.days, fmt(r.gross), fmt(r.adv), fmt(r.net)]);
+    headers = ['STT', 'Họ và tên', 'Vai trò', 'Đơn giá/Lương', 'Công', 'Đã ứng', 'BHXH CT đóng', 'Thực lĩnh'];
+    const vpExport = info.vpStaff.map((v, i) => [
+      i + 1, v.name, v.role, fmt(v.sal), 'Tháng', '0 ₫',
+      v.hasBhxh ? fmt(state.vpBhxhMap[v.name] || 0) : '0 ₫', fmt(v.sal)
+    ]);
+    const wkExport = info.wRows.map((r, idx) => [
+      vpExport.length + idx + 1, r.w.name, r.role, fmt(r.rate), r.days, fmt(r.adv),
+      r.isDuan ? fmt(r.bhxh) : '0 ₫', fmt(r.net)
+    ]);
+    rows = vpExport.concat(wkExport);
   } else if (reportType === 'cashfund') {
     code = 'SQ-A4';
     title = 'BÁO CÁO SỔ QUỸ & TỒN QUỸ THỰC CẦM NHÂN SỰ';
@@ -2097,19 +2210,40 @@ function getStructuredReportData(reportType) {
       { label: 'TỔNG NGÀY CÔNG CHẤM', value: `${totalMandays} công`, color: '#EA580C' },
       { label: 'PHẠM VI KỲ LỌC', value: getPeriodText(), color: '#059669' }
     ];
-    headers = ['STT', 'Ngày', 'Công trình', 'Người ghi', 'Nội dung công việc', 'Danh sách thợ chấm công', 'Tổng công'];
+    headers = ['STT', 'Ngày & Ca', 'Công trình', 'Nội dung công việc & Thợ chấm công', 'Ảnh hiện trường', 'Công'];
     rows = logs.map((l, i) => {
-      const mW = l.morningWorkers || [];
-      const aW = l.afternoonWorkers || [];
+      const isM = (l.morningWorkers && l.morningWorkers.length) || l.morningWork;
+      const caLabel = isM ? 'Ca Sáng' : 'Ca Chiều';
+      const wList = Array.from(new Set([...(l.morningWorkers || []), ...(l.afternoonWorkers || [])]));
+      const photos = Array.isArray(l.photoUrls) ? l.photoUrls : [];
+      const photoHtml = photos.length
+        ? `<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;">${photos.slice(0, 4).map(u => `<img src="${u}" crossorigin="anonymous" style="width:62px;height:46px;object-fit:cover;border-radius:4px;border:1px solid #CBD5E1;" />`).join('')}</div>`
+        : '<span style="color:#94A3B8;font-size:10px;">Không ảnh</span>';
       return [
-        i + 1, l.date || '', l.project || '', l.staff || '',
-        l.morningWork || l.afternoonWork || '',
-        Array.from(new Set([...mW, ...aW])).join(', '),
-        `${mW.length * 0.5 + aW.length * 0.5}c`
+        i + 1,
+        `${l.date || ''}<br/><strong>${caLabel}</strong>`,
+        `<strong>${l.project || ''}</strong><br/><span style="font-size:9.5px;color:#64748B;">${l.staff || ''}</span>`,
+        `<div>${l.morningWork || l.afternoonWork || ''}</div><div style="font-size:9.5px;color:#475569;margin-top:2px;">Thợ (${wList.length}): ${wList.join(', ')}</div>`,
+        photoHtml,
+        `${wList.length * 0.5}c`
+      ];
+    });
+    excelRows = logs.map((l, i) => {
+      const isM = (l.morningWorkers && l.morningWorkers.length) || l.morningWork;
+      const wList = Array.from(new Set([...(l.morningWorkers || []), ...(l.afternoonWorkers || [])]));
+      const photos = Array.isArray(l.photoUrls) ? l.photoUrls : [];
+      return [
+        i + 1,
+        `${l.date || ''} (${isM ? 'Ca Sáng' : 'Ca Chiều'})`,
+        l.project || '',
+        `${l.morningWork || l.afternoonWork || ''} | Thợ: ${wList.join(', ')}`,
+        photos.length ? photos.map((u, idx) => `<a href="${u}">Ảnh ${idx + 1}</a>`).join(' ; ') : 'Không ảnh',
+        `${wList.length * 0.5}c`
       ];
     });
   }
-  return { code, title, kpis, headers, rows, extraFooterNote };
+
+  return { code, title, kpis, headers, rows, excelRows: excelRows.length ? excelRows : rows, extraFooterNote };
 }
 
 function openExportPreview(reportType, mode) {
@@ -2117,7 +2251,7 @@ function openExportPreview(reportType, mode) {
   const data = getStructuredReportData(reportType);
   const periodLabel = getPeriodText();
   const todayVN = new Date().toLocaleDateString('vi-VN');
-  const ROWS_PER_PAGE = 26;
+  const ROWS_PER_PAGE = reportType === 'sitelog' ? 12 : 26;
   const chunks = [];
   for (let i = 0; i < data.rows.length; i += ROWS_PER_PAGE) {
     chunks.push(data.rows.slice(i, i + ROWS_PER_PAGE));
@@ -2242,7 +2376,7 @@ async function executeExportPdf() {
     const pdf = new jsPDF('p', 'mm', 'a4');
     for (let i = 0; i < pages.length; i++) {
       if (i > 0) pdf.addPage();
-      const canvas = await html2canvas(pages[i], { scale: 2, backgroundColor: '#FFFFFF', useCORS: true });
+      const canvas = await html2canvas(pages[i], { scale: 2, backgroundColor: '#FFFFFF', useCORS: true, allowTaint: true });
       const imgData = canvas.toDataURL('image/jpeg', 0.92);
       const pdfW = 210;
       const pdfH = (canvas.height * pdfW) / canvas.width;
@@ -2275,7 +2409,7 @@ async function executeExportPagedJpg() {
     const files = [];
     const dateTag = new Date().toISOString().slice(0, 10);
     for (let i = 0; i < pages.length; i++) {
-      const canvas = await html2canvas(pages[i], { scale: 2, backgroundColor: '#FFFFFF', useCORS: true });
+      const canvas = await html2canvas(pages[i], { scale: 2, backgroundColor: '#FFFFFF', useCORS: true, allowTaint: true });
       const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.94));
       const fName = `TGKA_${state.exportTargetType || 'BaoCao'}_Trang_${i + 1}_tren_${pages.length}_${dateTag}.jpg`;
       files.push(new File([blob], fName, { type: 'image/jpeg' }));
@@ -2322,7 +2456,7 @@ function executeExportExcel() {
         <tr style="background:#FFF7ED;font-weight:bold;text-align:center;">
           ${data.headers.map(h => `<th>${h}</th>`).join('')}
         </tr>
-        ${data.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}
+        ${data.excelRows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}
         <tr><td colspan="${colSpan}"></td></tr>
         <tr style="font-weight:bold;text-align:center;">
           <td colspan="2">Người lập biểu (${state.currentUser})</td>
@@ -2449,7 +2583,7 @@ function deleteTransaction(id) {
   showToast('Đã xóa giao dịch');
 }
 
-// === NHẬT KÝ CÔNG TRÌNH & ẢNH DRIVE ===
+// === NHẬT KÝ CÔNG TRÌNH (CHỈ CHỌN TỪNG CA + KHÓA CÔNG TRÌNH ĐÃ CHẤM CA + CHỈ CT ĐANG THI CÔNG) ===
 function compressImageFile(file) {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -2493,20 +2627,62 @@ function renderPendingLogPhotos() {
   `).join('');
 }
 
-function populateLogProjects() {
-  const showCompleted = document.getElementById('log-show-completed').checked;
-  const filtered = state.projects.filter(p => showCompleted ? true : String(p.status || '').trim() !== 'Hoàn thành');
-  document.getElementById('log-project').innerHTML = filtered.length
-    ? filtered.map(p => `<option value="${p.code}">${p.code} (${p.customer})</option>`).join('')
-    : '<option value="">-- Không có công trình đang thi công --</option>';
+function refreshSiteLogShiftLock() {
+  const dateVal = document.getElementById('log-date').value || new Date().toISOString().slice(0, 10);
+  const shiftRadio = document.querySelector('input[name="log-shift-radio"]:checked');
+  const shiftVal = shiftRadio ? shiftRadio.value : 'morning';
+  const shiftLabel = shiftVal === 'morning' ? 'Ca Sáng' : 'Ca Chiều';
+
+  // Chỉ lấy các công trình Đang thi công
+  const activeProjs = state.projects.filter(p => {
+    const stUp = stripAccent(p.status);
+    return !stUp.includes('HOAN THANH') && !stUp.includes('NGHIEM THU') && !stUp.includes('BAO HANH');
+  });
+
+  // Tìm các công trình đã có bản ghi ca này trong ngày
+  const lockedKeys = new Set();
+  state.siteLogs.forEach(l => {
+    if (l.date !== dateVal) return;
+    if (shiftVal === 'morning' && ((l.morningWorkers && l.morningWorkers.length) || l.morningWork)) {
+      lockedKeys.add(normProjKey(l.project));
+    }
+    if (shiftVal === 'afternoon' && ((l.afternoonWorkers && l.afternoonWorkers.length) || l.afternoonWork)) {
+      lockedKeys.add(normProjKey(l.project));
+    }
+  });
+
+  const sel = document.getElementById('log-project');
+  if (!activeProjs.length) {
+    sel.innerHTML = '<option value="">-- Không có công trình đang thi công --</option>';
+    return;
+  }
+
+  let firstUnlockedVal = '';
+  sel.innerHTML = activeProjs.map(p => {
+    const isLocked = lockedKeys.has(normProjKey(p.code));
+    if (!isLocked && !firstUnlockedVal) firstUnlockedVal = p.code;
+    return `<option value="${p.code}" ${isLocked ? 'disabled' : ''}>${p.code} (${p.customer})${isLocked ? ' — Đã ghi ' + shiftLabel : ''}</option>`;
+  }).join('');
+
+  if (firstUnlockedVal) {
+    sel.value = firstUnlockedVal;
+    document.getElementById('btn-save-sitelog').disabled = false;
+    document.getElementById('btn-save-sitelog').style.opacity = '1';
+    document.getElementById('log-shift-lock-hint').textContent = `Đang chọn ${shiftLabel} ngày ${dateVal}. Công trình đã nhập ${shiftLabel} đã được khóa tự động.`;
+  } else {
+    sel.value = '';
+    document.getElementById('btn-save-sitelog').disabled = true;
+    document.getElementById('btn-save-sitelog').style.opacity = '0.5';
+    document.getElementById('log-shift-lock-hint').textContent = `Tất cả công trình đang thi công đã được ghi đầy đủ ${shiftLabel} ngày ${dateVal}.`;
+  }
+  updateWorkerCount();
 }
 
 function openSiteLogModal() {
   state.pendingLogPhotosBase64 = [];
   renderPendingLogPhotos();
-  document.getElementById('log-show-completed').checked = false;
-  populateLogProjects();
   document.getElementById('log-date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('log-shift-morning').checked = true;
   document.getElementById('log-work').value = '';
   document.getElementById('log-workers-grid').innerHTML = state.workers.map(w => `
     <label class="px-3 py-1.5 rounded-full border border-slate-300 bg-white text-[12px] font-semibold cursor-pointer select-none has-[:checked]:bg-orange-600 has-[:checked]:text-white has-[:checked]:border-orange-600">
@@ -2514,16 +2690,14 @@ function openSiteLogModal() {
       <span>${w.name}</span>
     </label>
   `).join('');
-  updateWorkerCount();
+  refreshSiteLogShiftLock();
   switchLogTab('new');
   openModal('modal-sitelog');
 }
 
 function updateWorkerCount() {
   const cbs = Array.from(document.querySelectorAll('.log-wk-cb:checked'));
-  const m = document.getElementById('log-shift-morning').checked ? 0.5 : 0;
-  const a = document.getElementById('log-shift-afternoon').checked ? 0.5 : 0;
-  const totalDays = (cbs.length * (m + a)).toFixed(1).replace('.0', '');
+  const totalDays = (cbs.length * 0.5).toFixed(1).replace('.0', '');
   document.getElementById('log-worker-summary').textContent = `Đã chọn: ${cbs.length} thợ (${totalDays} công)`;
 }
 
@@ -2563,11 +2737,16 @@ function renderSiteLogHistory() {
     <div class="font-extrabold text-[12.5px] text-orange-600 px-1">Sổ Nhật Ký Công Trình (${getPeriodText()} • ${list.length} bản ghi)</div>
     ${list.length ? list.map(l => {
       const photos = Array.isArray(l.photoUrls) ? l.photoUrls : [];
+      const isM = (l.morningWorkers && l.morningWorkers.length) || l.morningWork;
+      const caTag = isM ? 'Ca Sáng (0.5c)' : 'Ca Chiều (0.5c)';
       const allW = Array.from(new Set([...(l.morningWorkers || []), ...(l.afternoonWorkers || [])]));
       return `
         <div class="tgka-card p-3 space-y-2">
           <div class="flex justify-between text-[11px] font-bold gap-2">
-            <span class="tgka-pill-badge px-2 py-0.5 truncate">${l.project}</span>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="tgka-pill-badge px-2 py-0.5 truncate">${l.project}</span>
+              <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-extrabold whitespace-nowrap shrink-0">${caTag}</span>
+            </div>
             <span class="num-tab text-slate-500 whitespace-nowrap shrink-0">${l.date} • ${l.staff}</span>
           </div>
           <div class="text-[13px] font-semibold text-slate-800">${l.morningWork || l.afternoonWork || ''}</div>
@@ -2605,10 +2784,10 @@ function deleteSiteLog(id) {
 async function saveSiteLog(e) {
   e.preventDefault();
   const proj = document.getElementById('log-project').value;
-  if (!proj) { showToast('Vui lòng chọn công trình'); return; }
+  if (!proj) { showToast('Không có công trình hợp lệ hoặc ca này đã được ghi đủ'); return; }
   const workers = Array.from(document.querySelectorAll('.log-wk-cb:checked')).map(c => c.value);
-  const isM = document.getElementById('log-shift-morning').checked;
-  const isA = document.getElementById('log-shift-afternoon').checked;
+  const shiftRadio = document.querySelector('input[name="log-shift-radio"]:checked');
+  const isM = !shiftRadio || shiftRadio.value === 'morning';
   const work = document.getElementById('log-work').value.trim();
   const dateVal = document.getElementById('log-date').value;
 
@@ -2619,18 +2798,18 @@ async function saveSiteLog(e) {
     staff: state.currentUser,
     morningWork: isM ? work : '',
     morningWorkers: isM ? workers : [],
-    afternoonWork: isA ? work : '',
-    afternoonWorkers: isA ? workers : [],
+    afternoonWork: !isM ? work : '',
+    afternoonWorkers: !isM ? workers : [],
     photoUrls: state.pendingLogPhotosBase64.slice(),
     newPhotosBase64: state.pendingLogPhotosBase64.slice()
   };
 
   state.siteLogs.unshift(newLog);
-  pushActivityNotif(`Ghi nhật ký & chấm công ${proj} (${workers.length} thợ, ${newLog.photoUrls.length} ảnh)`);
+  pushActivityNotif(`Ghi nhật ký ${isM ? 'Ca Sáng' : 'Ca Chiều'} ${proj} (${workers.length} thợ, ${newLog.photoUrls.length} ảnh)`);
   saveLocalState();
   closeModal('modal-sitelog');
   playVietinBankChime();
-  showToast('Đang lưu nhật ký & đẩy ảnh lên Google Drive...');
+  showToast('Đã lưu nhật ký ca & đẩy ảnh lên Google Drive');
 
   if (state.gasUrl) {
     try {
