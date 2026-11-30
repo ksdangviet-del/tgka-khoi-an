@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v2.1)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v2.3)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -239,7 +239,6 @@
 </head>
 <body>
 <div class="app-shell">
-  <!-- HEADER THƯƠNG HIỆU TGKA KHỞI AN -->
   <header class="tgka-header">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0 select-none">
@@ -315,7 +314,6 @@
     </div>
   </header>
 
-  <!-- KHỐI CỐ ĐỊNH PHÍA TRÊN (KHÓA CỨNG TỪ MÉP THANH TÌM KIẾM TRỞ LÊN) -->
   <div class="top-fixed-zone space-y-2.5">
     <section class="tgka-card p-3">
       <div class="flex items-center justify-between gap-2">
@@ -436,7 +434,6 @@
     </div>
   </div>
 
-  <!-- VÙNG CUỘN ĐỘC LẬP DANH SÁCH GIAO DỊCH -->
   <main class="tx-scroll-zone">
     <div id="tx-list-container" class="space-y-2.5"></div>
   </main>
@@ -483,7 +480,30 @@
   </div>
 </div>
 
-<!-- MODAL XEM TRƯỚC BẢN XUẤT CHUẨN A4 (CÓ NÚT THOÁT) -->
+<!-- MODAL QUYẾT TOÁN / TÁCH KHOẢN CHI CHUNG ĐỐI TÁC SANG TỪNG CÔNG TRÌNH -->
+<div id="modal-partner-settle" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-partner-settle')">
+  <div class="tgka-bottom-sheet">
+    <div class="bg-slate-800 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+      <h3 class="font-extrabold text-[15px]">Quyết Toán & Tách Chi Chung Đối Tác</h3>
+      <button type="button" onclick="closeModal('modal-partner-settle')" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
+    </div>
+    <div class="tgka-sheet-body space-y-3">
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-1 text-[12px]">
+        <div>Đối tác quyết toán: <strong id="settle-partner-name" class="text-orange-600 text-[14px]"></strong></div>
+        <div class="flex justify-between"><span>Tổng chi chung chưa gắn CT:</span><strong id="settle-total-unassigned" class="num-tab text-slate-900">0 ₫</strong></div>
+        <div class="flex justify-between"><span>Đã phân bổ vào các CT:</span><strong id="settle-allocated-sum" class="num-tab text-emerald-600">0 ₫</strong></div>
+        <div class="flex justify-between border-t border-amber-200 pt-1"><span>Còn lại chưa tách (giữ chi chung):</span><strong id="settle-remaining-sum" class="num-tab text-amber-800">0 ₫</strong></div>
+      </div>
+      <div class="text-[11px] text-slate-600">Nhập số tiền quyết toán phân bổ cho từng công trình (tổng chi của Việt KA & Sổ quỹ giữ nguyên không đổi):</div>
+      <div id="settle-projects-inputs" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      <button type="button" onclick="confirmPartnerSettlement()" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[14px] shadow-md">
+        Xác Nhận Tách Vào Công Trình & Đồng Bộ Sheets
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL XEM TRƯỚC BẢN XUẤT CHUẨN A4 -->
 <div id="modal-export-preview" class="fixed inset-0 z-[110] bg-slate-900/92 backdrop-blur-sm hidden flex-col">
   <div class="bg-slate-900 text-white px-3 py-2.5 flex items-center justify-between gap-2 border-b border-slate-700 shrink-0" style="padding-top: calc(10px + var(--safe-top));">
     <div class="grid grid-cols-3 gap-1.5 flex-1 max-w-md">
@@ -533,7 +553,7 @@
       <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Loại giao dịch</label>
-          <select id="tx-type" onchange="toggleRecipientRow()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-[13px] font-bold">
+          <select id="tx-type" onchange="handleTxTypeChange()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-[13px] font-bold">
             <option value="Chi">Khoản Chi (-)</option>
             <option value="Thu">Khoản Thu (+)</option>
             <option value="Ứng">Ứng / Chuyển quỹ nội bộ</option>
@@ -559,28 +579,18 @@
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Công trình</label>
-          <select id="tx-project" class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-[12px] font-semibold">
-            <option value="">-- Chi chung / Chưa gắn --</option>
-          </select>
+          <label id="tx-project-label" class="block text-[11px] font-bold text-slate-600 mb-1">Công trình</label>
+          <select id="tx-project" class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-[12px] font-semibold"></select>
         </div>
         <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Đối tác / Thầu phụ</label>
-          <select id="tx-partner" class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-[12px] font-semibold">
-            <option value="">-- Không chọn --</option>
-          </select>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Đối tác / Thầu phụ (Cột C)</label>
+          <select id="tx-partner" class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-[12px] font-semibold"></select>
         </div>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
         <div>
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">Hạng mục</label>
-          <select id="tx-category" class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-[12px] font-semibold">
-            <option value="Chi phí công trình">Chi phí công trình</option>
-            <option value="Thanh toán hợp đồng">Thanh toán hợp đồng</option>
-            <option value="Vật liệu xây dựng">Vật liệu xây dựng</option>
-            <option value="Nhân công / Ứng thợ">Nhân công / Ứng thợ</option>
-            <option value="Chi phí nội bộ">Chi phí nội bộ</option>
-          </select>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Hạng mục (Cột B)</label>
+          <select id="tx-category" class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-[12px] font-semibold"></select>
         </div>
         <div>
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Nhóm chi nội bộ (Tự gợi ý)</label>
@@ -611,7 +621,7 @@
   </div>
 </div>
 
-<!-- MODAL NHẬT KÝ CÔNG TRÌNH & CHẤM CÔNG (CHỈ CHỌN TỪNG CA + KHÓA CÔNG TRÌNH ĐÃ CHẤM CA + CHỈ HIỆN CT ĐANG THI CÔNG) -->
+<!-- MODAL NHẬT KÝ CÔNG TRÌNH & CHẤM CÔNG -->
 <div id="modal-sitelog" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-sitelog')">
   <div id="sitelog-sheet-box" class="tgka-bottom-sheet">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -625,7 +635,6 @@
       </div>
 
       <form id="sitelog-form" onsubmit="saveSiteLog(event)" class="space-y-3">
-        <!-- CHỌN ĐƠN TỪNG CA LÀM VIỆC -->
         <div class="grid grid-cols-2 gap-2.5">
           <label class="flex items-center gap-2 border-2 border-orange-500 bg-orange-50/70 rounded-xl p-2.5 cursor-pointer has-[:checked]:border-orange-600 has-[:checked]:bg-orange-50">
             <input type="radio" name="log-shift-radio" id="log-shift-morning" value="morning" checked onchange="refreshSiteLogShiftLock()" class="w-4 h-4 accent-orange-600" />
@@ -832,7 +841,7 @@
   </div>
 </div>
 
-<!-- MODAL CÀI ĐẶT, CHUYỂN TÀI KHOẢN (CÓ PIN) & BẢNG PHÂN QUYỀN -->
+<!-- MODAL CÀI ĐẶT, CHUYỂN TÀI KHOẢN & PHÂN QUYỀN -->
 <div id="modal-settings" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-settings')">
   <div class="tgka-bottom-sheet">
     <div class="bg-slate-800 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -872,7 +881,7 @@
 <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[140] bg-slate-900/95 text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-xl hidden"></div>
 
 <script>
-// === TGKA KHỞI AN v2.1 MASTER ===
+// === TGKA KHỞI AN v2.3 MASTER ===
 const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố Hà An 3, Phường Hà An, tỉnh Quảng Ninh.';
 
 (function generateAppleTouchIcon() {
@@ -968,6 +977,14 @@ const FALLBACK_INTERNAL_SUGGESTIONS = {
   'Nhà thợ': ['Tiền ăn đội thợ', 'Ứng lương thợ', 'Đổi bình gas sinh hoạt', 'Tiền điện nước lán trại', 'Mua gạo & thực phẩm']
 };
 
+const FALLBACK_PROJECT_CATEGORIES = [
+  'Chi phí công trình', 'Thanh toán hợp đồng', 'Thiết kế', 'Cấp phép', 'Thuế xây dựng',
+  'Cắm mốc toạ độ', 'Khoan nhồi', 'Bê tông', 'Vật liệu xây dựng', 'Điện nước - Gạch ốp lát',
+  'Đá Granite', 'Công thợ điện nước', 'Công thợ xây', 'Thuê côpha sắt', 'Trần thạch cao',
+  'Sơn', 'Cơ khí', 'Nội thất', 'Chống thấm', 'Bồi dưỡng thợ', 'Nước + đá',
+  'Đầm nền', 'Thuê be sắt móng', 'Tấm cót ép', 'Cán đầu cọc BT', 'Mua bạt', 'Luật Đường', 'Cắt cọc', 'Chi phí khác', 'Camera'
+];
+
 let state = {
   gasUrl: localStorage.getItem('tgka_gas_url') || '',
   currentUser: localStorage.getItem('tgka_current_user') || 'Việt KA',
@@ -984,6 +1001,9 @@ let state = {
   finReportTab: 'summary',
   partnerReportTab: 'all',
   partnerReportSearch: '',
+  settlePartnerName: '',
+  settleUnassignedTxs: [],
+  settleTotalUnassigned: 0,
   lsgdReportType: 'ALL',
   lsgdReportStaff: 'ALL',
   lsgdReportProj: 'ALL',
@@ -998,6 +1018,7 @@ let state = {
   siteLogs: JSON.parse(localStorage.getItem('tgka_logs_v2') || '[]'),
   permissions: JSON.parse(localStorage.getItem('tgka_perms_v2') || JSON.stringify(DEFAULT_PERMS)),
   avatarsMap: JSON.parse(localStorage.getItem('tgka_avatars_v2') || '{}'),
+  projectCategories: JSON.parse(localStorage.getItem('tgka_proj_cats_v2') || JSON.stringify(FALLBACK_PROJECT_CATEGORIES)),
   expenseSuggestions: JSON.parse(localStorage.getItem('tgka_exp_sug_v2') || JSON.stringify(FALLBACK_INTERNAL_SUGGESTIONS)),
   vpBhxhMap: JSON.parse(localStorage.getItem('tgka_vp_bhxh_v2') || '{"Việt KA":0,"Quyển KA":0,"Hiếu KA":0}'),
   activityLog: JSON.parse(localStorage.getItem('tgka_notifs_v2') || '[]')
@@ -1064,6 +1085,7 @@ function saveLocalState() {
   localStorage.setItem('tgka_logs_v2', JSON.stringify(state.siteLogs));
   localStorage.setItem('tgka_perms_v2', JSON.stringify(state.permissions));
   localStorage.setItem('tgka_avatars_v2', JSON.stringify(state.avatarsMap));
+  localStorage.setItem('tgka_proj_cats_v2', JSON.stringify(state.projectCategories));
   localStorage.setItem('tgka_exp_sug_v2', JSON.stringify(state.expenseSuggestions));
   localStorage.setItem('tgka_vp_bhxh_v2', JSON.stringify(state.vpBhxhMap));
   localStorage.setItem('tgka_notifs_v2', JSON.stringify(state.activityLog.slice(0, 50)));
@@ -1213,7 +1235,6 @@ function openNotificationsModal() {
   openModal('modal-notifications');
 }
 
-// === ĐỒNG BỘ GOOGLE SHEETS ===
 function openSyncModal() {
   document.getElementById('sync-gas-url').value = state.gasUrl;
   openModal('modal-sync');
@@ -1239,6 +1260,7 @@ async function syncFromSheets() {
       if (Array.isArray(data.partners)) state.partners = data.partners;
       if (Array.isArray(data.workers)) state.workers = data.workers;
       if (Array.isArray(data.siteLogs)) state.siteLogs = data.siteLogs;
+      if (Array.isArray(data.projectCategories) && data.projectCategories.length) state.projectCategories = data.projectCategories;
       if (data.expenseSuggestions) state.expenseSuggestions = Object.assign({}, FALLBACK_INTERNAL_SUGGESTIONS, data.expenseSuggestions);
       if (data.avatars) state.avatarsMap = Object.assign({}, state.avatarsMap, data.avatars);
       if (data.permissions) state.permissions = Object.assign({}, DEFAULT_PERMS, data.permissions);
@@ -1283,7 +1305,7 @@ async function pushAllToSheets(silentToast) {
 async function importLegacySheets() {
   if (!state.gasUrl) { openSyncModal(); return; }
   if (!confirm('Nạp & đối soát toàn diện dữ liệu từ 5 sheet gốc 2026 (File gốc được giữ nguyên an toàn 100%)?')) return;
-  showToast('Đang đối soát hàng cột & ngày tháng từ 5 sheet gốc...');
+  showToast('Đang đối soát Cột C Đối tác, Cột N HĐ ĐT & 5 sheet gốc...');
   try {
     const sep = state.gasUrl.includes('?') ? '&' : '?';
     const res = await fetch(state.gasUrl + sep + 'action=importLegacy&t=' + Date.now());
@@ -1292,6 +1314,7 @@ async function importLegacySheets() {
       state.transactions = (data.transactions || []).map(normalizeTxRecord);
       state.projects = data.projects || [];
       state.partners = data.partners || [];
+      if (Array.isArray(data.projectCategories) && data.projectCategories.length) state.projectCategories = data.projectCategories;
       if (data.expenseSuggestions) state.expenseSuggestions = Object.assign({}, FALLBACK_INTERNAL_SUGGESTIONS, data.expenseSuggestions);
       saveLocalState();
       renderDashboard();
@@ -1304,7 +1327,6 @@ async function importLegacySheets() {
   }
 }
 
-// === DASHBOARD & LỊCH SỬ GIAO DỊCH ===
 function filterByPeriod(dateStr) {
   const now = new Date();
   const todayStr = now.toISOString().slice(0, 10);
@@ -1371,9 +1393,10 @@ function renderTransactions() {
     const isAdv = t.type === 'Ứng';
     const amtColor = isInc ? 'text-emerald-600' : (isAdv ? 'text-blue-600' : 'text-rose-600');
     const sign = isInc ? '+' : (isAdv ? '⇄ ' : '-');
+    const isUnassignedPartnerChi = (t.type === 'Chi' && t.partner && !t.project);
     const badgeText = [
       `${t.staff}${isAdv && t.recipient ? ' → ' + t.recipient : ''}`,
-      t.project || t.internalGroup || t.category || ''
+      t.project || (isUnassignedPartnerChi ? '⏳ Chi chung ĐT (Chờ QT)' : (t.internalGroup || t.category || ''))
     ].filter(Boolean).join(' • ');
 
     return `
@@ -1400,7 +1423,6 @@ function renderTransactions() {
   }).join('');
 }
 
-// === CÁC HÀM TÍNH TOÁN NGHIỆP VỤ CHUẨN ===
 function getProjectMetrics(p) {
   const val = Number(p.finalContractValue) || Number(p.contractValue) || Number(p.value) || 0;
   const prev = Number(p.openingPaid) || Number(p.prevPaid) || 0;
@@ -1422,7 +1444,7 @@ function getConsolidatedPartners() {
   const map = {};
   state.partners.forEach(pt => {
     const nameKey = stripAccent(pt.name);
-    if (!nameKey) return;
+    if (!nameKey || !isNaN(Number(nameKey))) return;
     if (!map[nameKey]) {
       map[nameKey] = { name: pt.name.trim(), categories: new Set(), projects: new Set(), baseContract: 0, openingPaidPartner: 0 };
     }
@@ -1432,11 +1454,21 @@ function getConsolidatedPartners() {
     map[nameKey].openingPaidPartner += (Number(pt.openingPaidPartner) || 0);
   });
 
+  state.transactions.forEach(t => {
+    if (t.type !== 'Chi' || !t.partner) return;
+    const nameKey = stripAccent(t.partner);
+    if (!nameKey || !isNaN(Number(nameKey))) return;
+    if (!map[nameKey]) {
+      map[nameKey] = { name: t.partner.trim(), categories: new Set([t.category || 'Đối tác / NCC']), projects: new Set(), baseContract: 0, openingPaidPartner: 0 };
+    }
+    if (t.project) map[nameKey].projects.add(t.project.trim());
+  });
+
   return Object.keys(map).map(k => {
     const item = map[k];
-    const paidApp = state.transactions
-      .filter(t => t.type === 'Chi' && stripAccent(t.partner) === k)
-      .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const partnerTxs = state.transactions.filter(t => t.type === 'Chi' && stripAccent(t.partner) === k);
+    const paidApp = partnerTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const unassignedPaid = partnerTxs.filter(t => !t.project).reduce((s, t) => s + (Number(t.amount) || 0), 0);
     const totalPaid = item.openingPaidPartner + paidApp;
     const hasFixedContract = item.baseContract > 0;
     const debt = hasFixedContract ? Math.max(0, item.baseContract - totalPaid) : 0;
@@ -1446,10 +1478,114 @@ function getConsolidatedPartners() {
       projects: Array.from(item.projects).join(', '),
       baseContract: item.baseContract,
       totalPaid,
+      unassignedPaid,
       debt,
       hasFixedContract
     };
   }).sort((a, b) => b.totalPaid - a.totalPaid);
+}
+
+function openPartnerSettleModal(partnerName) {
+  const key = stripAccent(partnerName);
+  const unassignedTxs = state.transactions.filter(t => t.type === 'Chi' && stripAccent(t.partner) === key && !t.project);
+  const totalUnassigned = unassignedTxs.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  if (totalUnassigned <= 0) {
+    showToast('Đối tác này không có khoản chi chung nào cần phân bổ');
+    return;
+  }
+
+  state.settlePartnerName = partnerName;
+  state.settleUnassignedTxs = unassignedTxs;
+  state.settleTotalUnassigned = totalUnassigned;
+
+  document.getElementById('settle-partner-name').textContent = partnerName;
+  document.getElementById('settle-total-unassigned').textContent = fmtExact(totalUnassigned);
+
+  document.getElementById('settle-projects-inputs').innerHTML = state.projects.map(p => `
+    <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 text-[12px]">
+      <div class="min-w-0">
+        <div class="font-extrabold text-orange-600 truncate">${p.code}</div>
+        <div class="text-[10.5px] text-slate-600 truncate">${p.customer}</div>
+      </div>
+      <input type="number" min="0" step="1000" data-settle-proj="${p.code}" oninput="recalcPartnerSettle()" placeholder="0" class="settle-proj-input num-tab w-32 text-right bg-white border border-slate-300 rounded-lg px-2 py-1 font-extrabold text-slate-900 shrink-0" />
+    </div>
+  `).join('');
+
+  recalcPartnerSettle();
+  openModal('modal-partner-settle');
+}
+
+function recalcPartnerSettle() {
+  let sum = 0;
+  document.querySelectorAll('.settle-proj-input').forEach(inp => { sum += (Number(inp.value) || 0); });
+  const rem = state.settleTotalUnassigned - sum;
+  document.getElementById('settle-allocated-sum').textContent = fmtExact(sum);
+  const remEl = document.getElementById('settle-remaining-sum');
+  remEl.textContent = fmtExact(rem);
+  remEl.className = rem < 0 ? 'num-tab text-rose-600 font-extrabold' : 'num-tab text-amber-800 font-extrabold';
+}
+
+function confirmPartnerSettlement() {
+  const allocations = [];
+  let sum = 0;
+  document.querySelectorAll('.settle-proj-input').forEach(inp => {
+    const amt = Number(inp.value) || 0;
+    if (amt > 0) {
+      allocations.push({ project: inp.dataset.settleProj, amount: amt });
+      sum += amt;
+    }
+  });
+  if (sum <= 0) { showToast('Vui lòng nhập số tiền phân bổ cho ít nhất 1 công trình'); return; }
+  if (sum > state.settleTotalUnassigned) { showToast('Tổng tiền phân bổ không được vượt quá tổng chi chung hiện có!'); return; }
+
+  const rem = state.settleTotalUnassigned - sum;
+  const pName = state.settlePartnerName;
+  const sampleTx = state.settleUnassignedTxs[0] || {};
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const oldIds = new Set(state.settleUnassignedTxs.map(t => t.id));
+
+  state.transactions = state.transactions.filter(t => !oldIds.has(t.id));
+
+  allocations.forEach((al, idx) => {
+    state.transactions.unshift({
+      id: `tx_qt_${Date.now()}_${idx + 1}`,
+      date: todayStr,
+      type: 'Chi',
+      staff: sampleTx.staff || 'Việt KA',
+      recipient: '',
+      amount: al.amount,
+      project: al.project,
+      partner: pName,
+      category: sampleTx.category || 'Chi phí công trình',
+      internalGroup: '',
+      note: `Quyết toán ${pName} → ${al.project}`
+    });
+  });
+
+  if (rem > 0) {
+    state.transactions.unshift({
+      id: `tx_qt_rem_${Date.now()}`,
+      date: todayStr,
+      type: 'Chi',
+      staff: sampleTx.staff || 'Việt KA',
+      recipient: '',
+      amount: rem,
+      project: '',
+      partner: pName,
+      category: sampleTx.category || 'Chi phí công trình',
+      internalGroup: '',
+      note: `Chi chung ${pName} (Còn lại chưa quyết toán CT)`
+    });
+  }
+
+  pushActivityNotif(`Quyết toán chi chung ĐT ${pName}: tách ${fmtExact(sum)} vào ${allocations.length} công trình`);
+  saveLocalState();
+  closeModal('modal-partner-settle');
+  renderActiveReport();
+  renderDashboard();
+  pushAllToSheets(true);
+  playVietinBankChime();
+  showToast(`Đã quyết toán & tách ${fmtExact(sum)} cho đối tác ${pName}`);
 }
 
 function getStaffCashBalances() {
@@ -1486,7 +1622,6 @@ function warrantyBadge(handoverDate, years, label) {
   return `<div class="rounded-lg bg-emerald-50 border border-emerald-200 p-2 text-[10px] text-emerald-800"><strong>${label} (${years} năm)</strong><br/>Còn ${Math.ceil(diffYears)} năm</div>`;
 }
 
-// Tính toán dữ liệu Bảng lương & BHXH theo tháng
 function computeMonthlyPayrollData(ym) {
   const [yrStr, moStr] = String(ym || '2026-11').split('-');
   const yr = Number(yrStr) || 2026;
@@ -1536,10 +1671,7 @@ function computeMonthlyPayrollData(ym) {
 function saveMonthlySalaryTransaction() {
   const ym = state.payrollMonth;
   const info = computeMonthlyPayrollData(ym);
-  if (info.isSalaryPaid) {
-    showToast(`Tháng ${ym} đã chốt & lưu giao dịch trả lương rồi!`);
-    return;
-  }
+  if (info.isSalaryPaid) { showToast(`Tháng ${ym} đã chốt & lưu giao dịch trả lương rồi!`); return; }
   const today = new Date().toISOString().slice(0, 10);
   if (!confirm(`Xác nhận lưu giao dịch TRẢ LƯƠNG tháng ${ym}:\n• Lương Văn phòng (4 người): ${fmtExact(info.vpSalaryTotal)}\n• Thực lĩnh Đội thợ: ${fmtExact(info.workerNetTotal)}\n(Mỗi tháng chỉ thực hiện 1 lần)`)) return;
 
@@ -1585,14 +1717,8 @@ function saveMonthlySalaryTransaction() {
 function saveMonthlyBhxhTransaction() {
   const ym = state.payrollMonth;
   const info = computeMonthlyPayrollData(ym);
-  if (info.isBhxhPaid) {
-    showToast(`Tháng ${ym} đã lưu giao dịch đóng BHXH rồi!`);
-    return;
-  }
-  if (info.totalBhxhAll <= 0) {
-    showToast('Vui lòng nhập số tiền đóng BHXH (Việt KA, Quyển KA, Hiếu KA, Duẩn) lớn hơn 0');
-    return;
-  }
+  if (info.isBhxhPaid) { showToast(`Tháng ${ym} đã lưu giao dịch đóng BHXH rồi!`); return; }
+  if (info.totalBhxhAll <= 0) { showToast('Vui lòng nhập số tiền đóng BHXH (Việt KA, Quyển KA, Hiếu KA, Duẩn) lớn hơn 0'); return; }
   const today = new Date().toISOString().slice(0, 10);
   if (!confirm(`Xác nhận lưu giao dịch ĐÓNG 100% BHXH tháng ${ym} với tổng số tiền ${fmtExact(info.totalBhxhAll)}?`)) return;
 
@@ -1619,7 +1745,6 @@ function saveMonthlyBhxhTransaction() {
   showToast(`Đã lưu giao dịch đóng BHXH tháng ${ym} & đồng bộ Sheets`);
 }
 
-// === HỆ THỐNG 6 BÁO CÁO ===
 function openReport(type) {
   const permMap = {
     projects: 'view_projects', partners: 'view_partners', payroll: 'view_payroll',
@@ -1648,7 +1773,6 @@ function renderActiveReport() {
   const body = document.getElementById('report-modal-body');
   const type = state.activeReport;
 
-  // 1. DANH SÁCH CÔNG TRÌNH & CÔNG NỢ
   if (type === 'projects') {
     const years = Array.from(new Set(state.projects.map(p => String(p.year || '2026')))).sort((a, b) => b.localeCompare(a));
     const enriched = state.projects.map(p => ({ p, m: getProjectMetrics(p) }));
@@ -1790,12 +1914,12 @@ function renderActiveReport() {
     return;
   }
 
-  // 2. BÁO CÁO CÔNG NỢ ĐỐI TÁC
   if (type === 'partners') {
     const allRows = getConsolidatedPartners();
     const q = stripAccent(state.partnerReportSearch);
     const rows = allRows.filter(r => {
       if (state.partnerReportTab === 'contract' && !r.hasFixedContract) return false;
+      if (state.partnerReportTab === 'unassigned' && r.unassignedPaid <= 0) return false;
       if (q && !stripAccent(`${r.name} ${r.category} ${r.projects}`).includes(q)) return false;
       return true;
     });
@@ -1810,6 +1934,7 @@ function renderActiveReport() {
       <div class="flex flex-wrap gap-1.5">
         <button type="button" onclick="state.partnerReportTab='all';renderActiveReport()" class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap ${state.partnerReportTab === 'all' ? 'bg-orange-600 text-white' : 'bg-white border border-slate-200 text-slate-700'}">Tất cả đối tác (${allRows.length})</button>
         <button type="button" onclick="state.partnerReportTab='contract';renderActiveReport()" class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap ${state.partnerReportTab === 'contract' ? 'bg-orange-600 text-white' : 'bg-white border border-slate-200 text-slate-700'}">Có hợp đồng khoán</button>
+        <button type="button" onclick="state.partnerReportTab='unassigned';renderActiveReport()" class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap ${state.partnerReportTab === 'unassigned' ? 'bg-amber-600 text-white' : 'bg-amber-50 border border-amber-200 text-amber-900'}">⏳ Chi chung chờ quyết toán CT</button>
       </div>
 
       <input type="text" value="${state.partnerReportSearch}" oninput="state.partnerReportSearch=this.value;renderActiveReport()" placeholder="🔍 Tìm tên đối tác, vật tư, mã công trình..." class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-[12px]" />
@@ -1826,6 +1951,14 @@ function renderActiveReport() {
               <span class="whitespace-nowrap">HĐ: <strong class="num-tab">${r.hasFixedContract ? fmtExact(r.baseContract) : 'Chưa chốt'}</strong></span>
               <span class="whitespace-nowrap">Đã trả: <strong class="num-tab text-emerald-600">${fmtExact(r.totalPaid)}</strong></span>
             </div>
+            ${r.unassignedPaid > 0 ? `
+              <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-amber-100 bg-amber-50/70 px-2.5 py-1.5 rounded-xl">
+                <span class="text-[11px] font-bold text-amber-900 truncate">⏳ Chi chung chưa gắn CT: <strong class="num-tab">${fmtExact(r.unassignedPaid)}</strong></span>
+                <button type="button" onclick="openPartnerSettleModal('${r.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[10.5px] shrink-0 whitespace-nowrap">
+                  ⚖️ Quyết toán / Tách CT
+                </button>
+              </div>
+            ` : ''}
           </div>
         `).join('')}
       </div>
@@ -1833,7 +1966,6 @@ function renderActiveReport() {
     return;
   }
 
-  // 3. BẢNG LƯƠNG ĐỘI THỢ, VĂN PHÒNG & BHXH (CHỐT 1 LẦN/THÁNG + LƯU GIAO DỊCH + DUẨN ĐÓNG BHXH)
   if (type === 'payroll') {
     const info = computeMonthlyPayrollData(state.payrollMonth);
 
@@ -1899,7 +2031,6 @@ function renderActiveReport() {
     return;
   }
 
-  // 4. SỔ QUỸ & TỒN QUỸ NHÂN SỰ
   if (type === 'cashfund') {
     const balances = getStaffCashBalances();
     const totalCash = balances.reduce((s, b) => s + b.bal, 0);
@@ -1909,7 +2040,7 @@ function renderActiveReport() {
           <div class="text-[10.5px] font-bold text-slate-500 uppercase">Tổng Quỹ Tiền Mặt Toàn Công Ty</div>
           <div class="num-tab text-[18px] font-extrabold text-emerald-600 whitespace-nowrap">${fmtExact(totalCash)}</div>
         </div>
-        <span class="tgka-pill-badge text-[10px] px-2.5 py-1 shrink-0 whitespace-nowrap">Chuẩn hóa ChuyenQuy</span>
+        <span class="tgka-pill-badge text-[10px] px-2.5 py-1 shrink-0 whitespace-nowrap">Khớp BCTC-A4</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         ${balances.map(b => `
@@ -1932,7 +2063,6 @@ function renderActiveReport() {
     return;
   }
 
-  // 5. BÁO CÁO LỊCH SỬ GIAO DỊCH
   if (type === 'txhistory') {
     const q = stripAccent(state.lsgdReportSearch);
     const list = state.transactions.filter(t => {
@@ -1996,7 +2126,6 @@ function renderActiveReport() {
     return;
   }
 
-  // 6. BÁO CÁO TÀI CHÍNH TỔNG HỢP
   if (type === 'finance') {
     const periodTxs = state.transactions.filter(t => filterByPeriod(t.date));
     const totContract = state.projects.reduce((s, p) => s + (Number(p.finalContractValue) || Number(p.contractValue) || Number(p.value) || 0), 0);
@@ -2061,7 +2190,6 @@ function renderActiveReport() {
   }
 }
 
-// === HỆ THỐNG XUẤT FILE A4 ĐỒNG NHẤT (KÈM ẢNH HIỆN TRƯỜNG TRONG SỔ NHẬT KÝ CÔNG TRÌNH) ===
 function getStructuredReportData(reportType) {
   const fmt = (n) => (Number(n) || 0).toLocaleString('vi-VN') + ' ₫';
   let code = 'BC-A4', title = 'BÁO CÁO TỔNG HỢP', kpis = [], headers = [], rows = [], excelRows = [], extraFooterNote = '';
@@ -2475,7 +2603,6 @@ function executeExportExcel() {
   showToast('Đã xuất tệp Excel (.xls) theo chuẩn biểu mẫu A4');
 }
 
-// === GỢI Ý THÔNG MINH CHI NỘI BỘ ===
 function renderInternalSuggestions() {
   const grp = document.getElementById('tx-internal-group').value;
   const box = document.getElementById('internal-suggest-box');
@@ -2496,23 +2623,45 @@ function renderInternalSuggestions() {
   box.classList.remove('hidden');
 }
 
-// === THU CHI ===
-function toggleRecipientRow() {
-  document.getElementById('tx-recipient-wrap').classList.toggle('hidden', document.getElementById('tx-type').value !== 'Ứng');
+function handleTxTypeChange() {
+  const tVal = document.getElementById('tx-type').value;
+  document.getElementById('tx-recipient-wrap').classList.toggle('hidden', tVal !== 'Ứng');
+
+  const projSel = document.getElementById('tx-project');
+  const projLabel = document.getElementById('tx-project-label');
+  const curProj = projSel.value;
+
+  if (tVal === 'Thu') {
+    projLabel.innerHTML = 'Công trình <span class="text-rose-600 font-extrabold">* (Bắt buộc)</span>';
+    projSel.required = true;
+    projSel.innerHTML = '<option value="">-- Chọn mã công trình thu tiền --</option>' +
+      state.projects.map(p => `<option value="${p.code}">${p.code} - ${p.customer}</option>`).join('');
+    document.getElementById('tx-category').value = 'Thanh toán hợp đồng';
+  } else {
+    projLabel.textContent = 'Công trình';
+    projSel.required = false;
+    projSel.innerHTML = '<option value="">-- Chi chung / Chưa gắn --</option>' +
+      state.projects.map(p => `<option value="${p.code}">${p.code} - ${p.customer}</option>`).join('');
+  }
+  if (curProj) projSel.value = curProj;
 }
 
 function openTxModal(editObj) {
-  document.getElementById('tx-project').innerHTML = '<option value="">-- Chi chung / Chưa gắn --</option>' +
-    state.projects.map(p => `<option value="${p.code}">${p.code} - ${p.customer}</option>`).join('');
-  const uniquePtNames = Array.from(new Set(state.partners.map(pt => pt.name.trim()).filter(Boolean)));
+  const uniquePtNames = Array.from(new Set(
+    state.partners.map(pt => pt.name.trim()).filter(nm => nm && isNaN(Number(nm)) && stripAccent(nm).indexOf('BANG DANH SACH') === -1)
+  ));
   document.getElementById('tx-partner').innerHTML = '<option value="">-- Không chọn --</option>' +
     uniquePtNames.map(name => `<option value="${name}">${name}</option>`).join('');
+
+  const cats = Array.from(new Set([...state.projectCategories, ...FALLBACK_PROJECT_CATEGORIES]));
+  document.getElementById('tx-category').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
 
   if (editObj) {
     document.getElementById('tx-modal-title').textContent = 'Chỉnh Sửa Giao Dịch';
     document.getElementById('tx-edit-id').value = editObj.id;
     document.getElementById('tx-staff-select').value = editObj.staff || state.currentUser;
     document.getElementById('tx-type').value = editObj.type || 'Chi';
+    handleTxTypeChange();
     document.getElementById('tx-date').value = editObj.date || new Date().toISOString().slice(0, 10);
     document.getElementById('tx-recipient').value = editObj.recipient || 'Quyển KA';
     document.getElementById('tx-amount').value = editObj.amount || '';
@@ -2526,27 +2675,34 @@ function openTxModal(editObj) {
     document.getElementById('tx-edit-id').value = '';
     document.getElementById('tx-staff-select').value = state.currentUser;
     document.getElementById('tx-type').value = 'Chi';
+    handleTxTypeChange();
     document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
     document.getElementById('tx-amount').value = '';
     document.getElementById('tx-internal-group').value = '';
     document.getElementById('tx-note').value = '';
   }
-  toggleRecipientRow();
   renderInternalSuggestions();
   openModal('modal-tx');
 }
 
 function saveTransaction(e) {
   e.preventDefault();
+  const txType = document.getElementById('tx-type').value;
+  const txProj = document.getElementById('tx-project').value;
+  if (txType === 'Thu' && !txProj) {
+    showToast('Nhân viên VP chỉ được Thu khách hàng khi chọn Mã công trình cụ thể!');
+    return;
+  }
+
   const editId = document.getElementById('tx-edit-id').value;
   const rawItem = {
     id: editId || ('tx_' + Date.now()),
     staff: document.getElementById('tx-staff-select').value,
-    type: document.getElementById('tx-type').value,
+    type: txType,
     date: document.getElementById('tx-date').value,
-    recipient: document.getElementById('tx-type').value === 'Ứng' ? document.getElementById('tx-recipient').value : '',
+    recipient: txType === 'Ứng' ? document.getElementById('tx-recipient').value : '',
     amount: Number(document.getElementById('tx-amount').value) || 0,
-    project: document.getElementById('tx-project').value,
+    project: txProj,
     partner: document.getElementById('tx-partner').value,
     category: document.getElementById('tx-category').value,
     internalGroup: document.getElementById('tx-internal-group').value,
@@ -2564,8 +2720,9 @@ function saveTransaction(e) {
   saveLocalState();
   closeModal('modal-tx');
   renderDashboard();
+  pushAllToSheets(true);
   playVietinBankChime();
-  showToast('Đã lưu giao dịch thành công');
+  showToast('Đã lưu giao dịch & đồng bộ Google Sheets');
 }
 
 function editTransaction(id) {
@@ -2580,10 +2737,10 @@ function deleteTransaction(id) {
   if (item) pushActivityNotif(`Xóa giao dịch ${item.type}: ${fmtExact(item.amount)} (${item.note})`);
   saveLocalState();
   renderDashboard();
+  pushAllToSheets(true);
   showToast('Đã xóa giao dịch');
 }
 
-// === NHẬT KÝ CÔNG TRÌNH (CHỈ CHỌN TỪNG CA + KHÓA CÔNG TRÌNH ĐÃ CHẤM CA + CHỈ CT ĐANG THI CÔNG) ===
 function compressImageFile(file) {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -2633,13 +2790,11 @@ function refreshSiteLogShiftLock() {
   const shiftVal = shiftRadio ? shiftRadio.value : 'morning';
   const shiftLabel = shiftVal === 'morning' ? 'Ca Sáng' : 'Ca Chiều';
 
-  // Chỉ lấy các công trình Đang thi công
   const activeProjs = state.projects.filter(p => {
     const stUp = stripAccent(p.status);
     return !stUp.includes('HOAN THANH') && !stUp.includes('NGHIEM THU') && !stUp.includes('BAO HANH');
   });
 
-  // Tìm các công trình đã có bản ghi ca này trong ngày
   const lockedKeys = new Set();
   state.siteLogs.forEach(l => {
     if (l.date !== dateVal) return;
@@ -2824,7 +2979,6 @@ async function saveSiteLog(e) {
   }
 }
 
-// === DANH MỤC QUẢN LÝ ===
 function setProjPrefix(pre) {
   state.projPrefix = pre;
   document.getElementById('btn-prefix-tg').className = pre === 'TG-' ? 'py-2 rounded-xl bg-orange-600 text-white font-bold text-[12px]' : 'py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-[12px]';
@@ -3093,7 +3247,6 @@ function saveWorkerItem(e) {
   showToast('Đã lưu nhân sự thợ & đồng bộ Google Sheets');
 }
 
-// === CÀI ĐẶT, XÁC THỰC PIN & BẢNG PHÂN QUYỀN ===
 function openSettingsModal() {
   renderStaffGrid();
   document.getElementById('rbac-admin-panel').classList.toggle('hidden', state.currentUser !== 'Việt KA');
