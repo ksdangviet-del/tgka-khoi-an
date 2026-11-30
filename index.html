@@ -13269,4 +13269,761 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }, 80);
 })();
 </script>
+<script>
+// === TGKA v1.79.10: ALWAYS ENFORCE "Đang thi công" PROJECTS EVERY TIME "GHI NHẬT KÝ MỚI" OPENS ===
+(function enforceActiveProjectsOnEveryReopen() {
+  function getActiveProjectsOnly() {
+    if (typeof projects === 'undefined' || !Array.isArray(projects)) return [];
+    var active = projects.filter(function(p) {
+      if (!p || !p.code) return false;
+      var st = String(p.status || '').trim().toLowerCase();
+      return st.indexOf('đang thi công') !== -1 || st === 'active';
+    });
+    if (active.length > 0) return active;
+
+    return projects.filter(function(p) {
+      if (!p || !p.code) return false;
+      var st = String(p.status || '').trim().toLowerCase();
+      if (
+        st.indexOf('hoàn') !== -1 ||
+        st.indexOf('bàn giao') !== -1 ||
+        st.indexOf('quyết toán') !== -1 ||
+        st.indexOf('kết thúc') !== -1 ||
+        st.indexOf('xong') !== -1 ||
+        st.indexOf('dừng') !== -1 ||
+        st.indexOf('hủy') !== -1
+      ) return false;
+      if (p.hasSettlement || (p.handoverDate && String(p.handoverDate).trim() !== '')) return false;
+      return (Number(p.year) || 2026) >= 2026;
+    });
+  }
+
+  function sanitizeNewLogProjectDropdown() {
+    var heading = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).find(function(el) {
+      return el.children.length === 0 && el.textContent &&
+             el.textContent.indexOf('Nhật Ký Công Trình & Chấm Công') !== -1 &&
+             el.offsetParent !== null;
+    });
+    if (!heading) return;
+
+    var modal = heading.closest('.modal-sheet') || heading.parentElement;
+    while (modal && modal.parentElement && modal.parentElement !== document.body && modal.clientHeight < 300) {
+      modal = modal.parentElement;
+    }
+    if (!modal) return;
+
+    var newTabBtn = Array.from(modal.querySelectorAll('button')).find(function(b) {
+      return (b.textContent || '').trim() === 'Ghi Nhật Ký Mới';
+    });
+    if (newTabBtn && newTabBtn.className.indexOf('bg-white') !== -1 && newTabBtn.className.indexOf('text-slate') !== -1) {
+      return;
+    }
+
+    var activeList = getActiveProjectsOnly();
+    if (!activeList.length) return;
+    var activeCodes = activeList.map(function(p) { return String(p.code).trim(); });
+
+    var selects = Array.from(modal.querySelectorAll('select'));
+    for (var i = 0; i < selects.length; i++) {
+      var sel = selects[i];
+      if (!sel || sel.offsetParent === null) continue;
+      var firstOpt = sel.options && sel.options[0] ? (sel.options[0].textContent || '').trim() : '';
+      if (firstOpt.indexOf('Tất cả') !== -1) continue;
+
+      var wrap = sel.parentElement;
+      var lbl = wrap ? (wrap.textContent || '') : '';
+      if (sel.id !== 'log-project' && lbl.indexOf('Công trình') === -1) continue;
+
+      // Kiểm tra thực tế số lượng option hiện tại trong <select>; nếu khác danh sách đang thi công thì ghi đè lại ngay
+      var currentOpts = Array.from(sel.options).map(function(o) { return o.value; });
+      var needsRewrite = currentOpts.length !== activeCodes.length ||
+        currentOpts.some(function(code, idx) { return code !== activeCodes[idx]; });
+
+      if (needsRewrite) {
+        var prevVal = sel.value;
+        sel.innerHTML = activeCodes.map(function(c) {
+          return '<option value="' + c + '">' + c + '</option>';
+        }).join('');
+        if (prevVal && activeCodes.indexOf(prevVal) !== -1) {
+          sel.value = prevVal;
+        } else if (activeCodes[0]) {
+          sel.value = activeCodes[0];
+        }
+      }
+    }
+  }
+
+  // Bắt mọi sự kiện mở modal, chuyển tab hoặc bấm vào ô chọn Công trình
+  ['click', 'mousedown', 'focusin'].forEach(function(evtName) {
+    document.addEventListener(evtName, function() {
+      sanitizeNewLogProjectDropdown();
+      setTimeout(sanitizeNewLogProjectDropdown, 40);
+      setTimeout(sanitizeNewLogProjectDropdown, 150);
+    }, true);
+  });
+
+  var _obs10 = new MutationObserver(function() {
+    sanitizeNewLogProjectDropdown();
+  });
+
+  setTimeout(function() {
+    sanitizeNewLogProjectDropdown();
+    if (document.body) _obs10.observe(document.body, { childList: true, subtree: true, attributes: true });
+  }, 80);
+})();
+</script>
+<script>
+// === TGKA v1.79.11: FIX TRUNCATED PROJECT YEAR/ADDRESS & EXCLUDE COMPLETED PROJECTS FROM "CÒN CÔNG NỢ" ===
+(function initProjectCardAndDebtTabFix() {
+  function isProjectCompletedOrAccepted(p, cardText) {
+    var st = p ? String(p.status || '').trim().toLowerCase() : '';
+    var txt = String(cardText || '').toLowerCase();
+    return (
+      st.indexOf('hoàn thành') !== -1 ||
+      st.indexOf('quyết toán') !== -1 ||
+      st.indexOf('nghiệm thu') !== -1 ||
+      st.indexOf('bàn giao') !== -1 ||
+      (p && p.hasSettlement) ||
+      txt.indexOf('hoàn thành') !== -1 ||
+      txt.indexOf('đã nghiệm thu') !== -1
+    );
+  }
+
+  function enhanceProjectsModal() {
+    var heading = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).find(function(el) {
+      return el.children.length === 0 && el.textContent &&
+             el.textContent.indexOf('Danh Sách Công Trình & Công Nợ') !== -1 &&
+             el.offsetParent !== null;
+    });
+    if (!heading) return;
+
+    var modal = heading.closest('.modal-sheet') || heading.parentElement;
+    while (modal && modal.parentElement && modal.parentElement !== document.body && modal.clientHeight < 300) {
+      modal = modal.parentElement;
+    }
+    if (!modal) return;
+
+    // Xác định tab nào đang được chọn (Tất cả / Đang thi công / Còn công nợ / Đang bảo hành)
+    var activeTabName = '';
+    var tabBtns = Array.from(modal.querySelectorAll('button'));
+    for (var t = 0; t < tabBtns.length; t++) {
+      var b = tabBtns[t];
+      var label = (b.textContent || '').trim();
+      if ((label === 'Tất cả' || label === 'Đang thi công' || label === 'Còn công nợ' || label === 'Đang bảo hành') &&
+          b.className && b.className.indexOf('bg-[#EA580C]') !== -1 || b.className.indexOf('bg-orange') !== -1) {
+        activeTabName = label;
+        break;
+      }
+    }
+
+    var cards = Array.from(modal.querySelectorAll('.rounded-2xl, .rounded-xl')).filter(function(c) {
+      var txt = c.textContent || '';
+      return txt.indexOf('Giá trị hợp đồng:') !== -1 && txt.indexOf('Công nợ còn phải thu:') !== -1;
+    });
+
+    var visibleDebtSum = 0;
+
+    cards.forEach(function(card) {
+      var cardText = card.textContent || '';
+      var codeMatch = cardText.match(/Mã KH:\s*([A-ZÀ-Ỹ0-9\s\-]+)/i);
+      var projCode = codeMatch ? codeMatch[1].trim() : '';
+      var projObj = (typeof projects !== 'undefined' && Array.isArray(projects))
+        ? projects.find(function(p) { return p && (projCode.indexOf(p.code) === 0 || (p.customer && cardText.indexOf(p.customer) !== -1)); })
+        : null;
+
+      // 1. Sửa bố cục đầu thẻ: tách 2 nút trạng thái thành hàng riêng để không bóp nghẹt tên & số năm ("Năm 2...")
+      if (card.getAttribute('data-v17911-layout') !== '1') {
+        var topFlex = card.firstElementChild;
+        if (topFlex && topFlex.children.length >= 2) {
+          topFlex.style.display = 'flex';
+          topFlex.style.flexDirection = 'column';
+          topFlex.style.alignItems = 'stretch';
+          topFlex.style.gap = '6px';
+
+          var leftInfo = topFlex.children[0];
+          var rightBadges = topFlex.children[1];
+          if (leftInfo) {
+            leftInfo.style.width = '100%';
+            leftInfo.style.maxWidth = '100%';
+            leftInfo.style.overflow = 'visible';
+            // Gỡ bỏ lớp truncate / line-clamp cắt chữ trên tên, số năm và địa chỉ
+            leftInfo.querySelectorAll('*').forEach(function(node) {
+              node.classList.remove('truncate', 'line-clamp-1', 'whitespace-nowrap');
+              node.style.whiteSpace = 'normal';
+              node.style.overflow = 'visible';
+              node.style.textOverflow = 'clip';
+            });
+            // Khôi phục đủ số năm nếu bị cắt thành "Năm 2..."
+            if (projObj && projObj.year) {
+              var yearSpan = Array.from(leftInfo.querySelectorAll('span, div')).find(function(s) {
+                return s.children.length === 0 && (s.textContent || '').indexOf('Năm') !== -1;
+              });
+              if (yearSpan) {
+                yearSpan.textContent = '• Năm ' + projObj.year;
+              }
+            }
+          }
+          if (rightBadges) {
+            rightBadges.style.display = 'flex';
+            rightBadges.style.flexWrap = 'wrap';
+            rightBadges.style.justifyContent = 'flex-start';
+            rightBadges.style.gap = '6px';
+          }
+          card.setAttribute('data-v17911-layout', '1');
+        }
+      }
+
+      // 2. Ở tab "Còn công nợ": ẩn các công trình đã nghiệm thu / hoàn thành
+      var completed = isProjectCompletedOrAccepted(projObj, cardText);
+      if (activeTabName === 'Còn công nợ' && completed) {
+        card.style.display = 'none';
+      } else {
+        card.style.display = '';
+        // Cộng lại tổng công nợ thực tế của các công trình đang hiển thị
+        var debtMatch = cardText.match(/Công nợ còn phải thu:\s*([\d\.,]+)\s*₫/);
+        if (debtMatch) {
+          var val = Number(debtMatch[1].replace(/[^\d]/g, '')) || 0;
+          visibleDebtSum += val;
+        }
+      }
+    });
+
+    // Cập nhật lại con số "Còn Phải Thu" trên thanh tóm tắt khi đang ở tab "Còn công nợ"
+    if (activeTabName === 'Còn công nợ') {
+      var summaryBoxes = Array.from(modal.querySelectorAll('div')).filter(function(d) {
+        return d.children.length === 2 && (d.textContent || '').indexOf('Còn Phải Thu') !== -1;
+      });
+      if (summaryBoxes.length > 0 && summaryBoxes[0].children[1]) {
+        summaryBoxes[0].children[1].textContent = visibleDebtSum.toLocaleString('vi-VN') + ' ₫';
+      }
+    }
+  }
+
+  ['click', 'input', 'change'].forEach(function(ev) {
+    document.addEventListener(ev, function() {
+      setTimeout(enhanceProjectsModal, 30);
+      setTimeout(enhanceProjectsModal, 120);
+    }, true);
+  });
+
+  var _obs11 = new MutationObserver(function() {
+    enhanceProjectsModal();
+  });
+
+  setTimeout(function() {
+    enhanceProjectsModal();
+    if (document.body) _obs11.observe(document.body, { childList: true, subtree: true });
+  }, 80);
+})();
+</script>
+
+
+
+<style id="tgka-v17915-styles">
+/* Khóa cố định nút Loa không bị ẩn/nháy khi header render lại */
+#tgka-v1794-speaker {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin-left: 6px !important;
+  flex-shrink: 0 !important;
+  visibility: visible !important;
+}
+/* Trên điện thoại (< 640px): Hộp thoại báo cáo/danh mục full ngang 100% sát mép */
+@media (max-width: 639px) {
+  .modal-sheet.v17915-report-sheet {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-width: 100vw !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    border-radius: 20px 20px 0 0 !important;
+    max-height: 93dvh !important;
+    overflow-x: hidden !important;
+  }
+}
+@media (min-width: 640px) {
+  .modal-sheet.v17915-report-sheet {
+    width: 92vw !important;
+    max-width: 860px !important;
+    overflow-x: hidden !important;
+  }
+}
+.v17915-proj-card .truncate,
+.v17915-proj-card [class*="line-clamp"] {
+  overflow: visible !important;
+  text-overflow: clip !important;
+  white-space: normal !important;
+  display: inline !important;
+}
+</style>
+
+<script>
+// === TGKA v1.79.15: ZERO-FLICKER STATIC HEADER SPEAKER + SYNCHRONOUS DEBT SUMMARY ===
+(function initTgkaV17915ZeroFlicker() {
+  var SPK_ON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.28"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+  var SPK_OFF = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.12"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+
+  function isAudioEnabled() {
+    try { return localStorage.getItem('tgka_sound_enabled') !== '0'; } catch (e) { return true; }
+  }
+
+  function parseVnd(str) {
+    var d = String(str || '').replace(/[^\d]/g, '');
+    return d ? Number(d) : 0;
+  }
+
+  // Tạo sẵn nút Loa duy nhất trong bộ nhớ để tái gắn tức thì không tạo mới lặp lại
+  var persistentSpeakerBtn = document.createElement('button');
+  persistentSpeakerBtn.id = 'tgka-v1794-speaker';
+  persistentSpeakerBtn.type = 'button';
+  persistentSpeakerBtn.className = 'w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center transition shrink-0';
+  persistentSpeakerBtn.onclick = function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    var next = !isAudioEnabled();
+    try {
+      localStorage.setItem('tgka_sound_enabled', next ? '1' : '0');
+      if (typeof soundEnabled !== 'undefined') soundEnabled = next;
+    } catch (err) {}
+    syncSpeakerState();
+    if (next && typeof window.playSuccessChime === 'function') window.playSuccessChime();
+    if (typeof showToast === 'function') {
+      showToast(next ? 'Đã BẬT âm thanh VietinBank' : 'Đã TẮT âm thanh thông báo');
+    }
+  };
+
+  function syncSpeakerState() {
+    var on = isAudioEnabled();
+    var svg = on ? SPK_ON : SPK_OFF;
+    if (persistentSpeakerBtn.innerHTML !== svg) persistentSpeakerBtn.innerHTML = svg;
+    persistentSpeakerBtn.style.opacity = on ? '1' : '0.55';
+  }
+
+  function pinHeaderSpeakerSync() {
+    var header = document.querySelector('header');
+    if (!header) return;
+    var badge = header.querySelector('.v175-profile-badge');
+    if (!badge) {
+      badge = Array.from(header.querySelectorAll('div, button')).find(function(el) {
+        var t = (el.textContent || '').trim();
+        return (t.indexOf('Việt KA') !== -1 || t.indexOf('Sen KA') !== -1 || t.indexOf('Hiếu KA') !== -1 || t.indexOf('Quyển KA') !== -1) &&
+               el.parentElement && el.parentElement.tagName !== 'HEADER';
+      });
+    }
+    if (!badge || !badge.parentElement) return;
+    // Xóa các nút loa thừa nếu có
+    Array.from(header.querySelectorAll('#tgka-v1794-speaker, #tgka-single-speaker-btn')).forEach(function(el) {
+      if (el !== persistentSpeakerBtn) el.remove();
+    });
+    if (persistentSpeakerBtn.parentElement !== badge.parentElement || persistentSpeakerBtn.previousElementSibling !== badge) {
+      badge.parentElement.insertBefore(persistentSpeakerBtn, badge.nextSibling);
+    }
+    syncSpeakerState();
+  }
+
+  // Cập nhật đồng bộ báo cáo công trình & công nợ không gây nháy số
+  function syncProjectsAndDebtNoFlicker() {
+    var sheets = document.querySelectorAll('.modal-sheet');
+    for (var i = 0; i < sheets.length; i++) {
+      var sh = sheets[i];
+      if (!sh || sh.offsetParent === null) continue;
+      var txt = sh.textContent || '';
+      if (
+        txt.indexOf('Danh Sách Công Trình') !== -1 ||
+        txt.indexOf('Báo Cáo') !== -1 ||
+        txt.indexOf('Đối Tác') !== -1 ||
+        txt.indexOf('Lương Thợ') !== -1 ||
+        txt.indexOf('Sổ Quỹ') !== -1 ||
+        txt.indexOf('Nhật Ký Công Trình') !== -1
+      ) {
+        sh.classList.add('v17915-report-sheet');
+        if (window.innerWidth < 640 && sh.parentElement && sh.parentElement !== document.body) {
+          sh.parentElement.style.paddingLeft = '0px';
+          sh.parentElement.style.paddingRight = '0px';
+        }
+      }
+    }
+
+    var heading = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).find(function(el) {
+      return el.children.length === 0 && el.textContent &&
+             el.textContent.indexOf('Danh Sách Công Trình & Công Nợ') !== -1 &&
+             el.offsetParent !== null;
+    });
+    if (!heading) return;
+
+    var modal = heading.closest('.modal-sheet') || heading.parentElement;
+    while (modal && modal.parentElement && modal.parentElement !== document.body && modal.clientHeight < 300) {
+      modal = modal.parentElement;
+    }
+    if (!modal) return;
+
+    var activeTab = 'Tất cả';
+    var btns = Array.from(modal.querySelectorAll('button'));
+    for (var b = 0; b < btns.length; b++) {
+      var btn = btns[b];
+      var lbl = (btn.textContent || '').trim();
+      if (lbl === 'Tất cả' || lbl === 'Đang thi công' || lbl === 'Còn công nợ' || lbl === 'Đang bảo hành') {
+        var bg = window.getComputedStyle(btn).backgroundColor || '';
+        var rgb = bg.match(/\d+/g);
+        if (rgb && Number(rgb[0]) > 200 && Number(rgb[2]) < 80) {
+          activeTab = lbl;
+          break;
+        }
+      }
+    }
+
+    var valueLabels = Array.from(modal.querySelectorAll('div, span')).filter(function(el) {
+      return el.children.length === 0 && (el.textContent || '').trim() === 'Giá trị hợp đồng:';
+    });
+
+    var sumActive = 0;
+    var sumWarranty = 0;
+
+    valueLabels.forEach(function(lblEl) {
+      var card = lblEl.parentElement;
+      while (card && card !== modal && (card.textContent || '').indexOf('Mã KH:') === -1) {
+        card = card.parentElement;
+      }
+      if (!card || card === modal || card.style.display === 'none' || card.offsetParent === null) return;
+      card.classList.add('v17915-proj-card');
+
+      var cardText = card.textContent || '';
+      var codeMatch = cardText.match(/Mã KH:\s*([A-ZÀ-Ỹ0-9\s\-]+)/i);
+      var rawCode = codeMatch ? codeMatch[1].trim() : '';
+
+      var projObj = (typeof projects !== 'undefined' && Array.isArray(projects))
+        ? projects.find(function(p) {
+            if (!p) return false;
+            return (rawCode && rawCode.indexOf(p.code) === 0) || (p.customer && cardText.indexOf(p.customer) !== -1);
+          })
+        : null;
+
+      if (card.getAttribute('data-v17915-layout') !== '1') {
+        var headerRow = card.firstElementChild;
+        if (headerRow && headerRow.children.length >= 2) {
+          headerRow.style.display = 'flex';
+          headerRow.style.flexDirection = 'column';
+          headerRow.style.alignItems = 'stretch';
+          headerRow.style.gap = '6px';
+          var infoBlock = headerRow.children[0];
+          var badgeBlock = headerRow.children[1];
+          if (infoBlock) {
+            infoBlock.style.width = '100%';
+            infoBlock.style.maxWidth = '100%';
+            if (projObj) {
+              Array.from(infoBlock.querySelectorAll('span, div')).forEach(function(sp) {
+                if (sp.children.length === 0) {
+                  var stxt = sp.textContent || '';
+                  if (stxt.indexOf('Năm') !== -1 && projObj.year) sp.textContent = '• Năm ' + projObj.year;
+                  if (stxt.indexOf('Mã KH:') !== -1 && projObj.code) {
+                    sp.textContent = 'Mã KH: ' + projObj.code + (projObj.address ? ' (' + projObj.address + ')' : '');
+                  }
+                }
+              });
+            }
+          }
+          if (badgeBlock) {
+            badgeBlock.style.display = 'flex';
+            badgeBlock.style.flexWrap = 'wrap';
+            badgeBlock.style.justifyContent = 'flex-start';
+            badgeBlock.style.gap = '6px';
+          }
+          card.setAttribute('data-v17915-layout', '1');
+        }
+      }
+
+      var debtLblNode = Array.from(card.querySelectorAll('div, span')).find(function(el) {
+        if (el.children.length !== 0) return false;
+        var t = (el.textContent || '').trim();
+        return t.indexOf('Công nợ còn phải thu') === 0 || t.indexOf('Công nợ sau nghiệm thu') === 0;
+      });
+
+      var debtVal = (debtLblNode && debtLblNode.nextElementSibling) ? parseVnd(debtLblNode.nextElementSibling.textContent) : 0;
+
+      var statusStr = projObj ? String(projObj.status || '').toLowerCase() : '';
+      var isPostAcceptance =
+        statusStr.indexOf('hoàn thành') !== -1 ||
+        statusStr.indexOf('nghiệm thu') !== -1 ||
+        statusStr.indexOf('quyết toán') !== -1 ||
+        statusStr.indexOf('bàn giao') !== -1 ||
+        statusStr.indexOf('bảo hành') !== -1 ||
+        (projObj && (projObj.hasSettlement || (projObj.handoverDate && String(projObj.handoverDate).trim() !== ''))) ||
+        cardText.indexOf('Hoàn thành') !== -1 ||
+        cardText.indexOf('Đã nghiệm thu') !== -1 ||
+        cardText.indexOf('Bảo hành tự động') !== -1;
+
+      if (debtLblNode) {
+        var targetLabel = (isPostAcceptance && debtVal > 0) ? 'Công nợ sau nghiệm thu / BH:' : 'Công nợ còn phải thu:';
+        if (debtLblNode.textContent !== targetLabel) {
+          debtLblNode.textContent = targetLabel;
+          if (isPostAcceptance && debtVal > 0) {
+            debtLblNode.style.color = '#B45309';
+            debtLblNode.style.fontWeight = '600';
+          }
+        }
+      }
+
+      if (debtVal > 0) {
+        if (isPostAcceptance) sumWarranty += debtVal;
+        else sumActive += debtVal;
+      }
+    });
+
+    var existingBreak = document.getElementById('v17915-debt-breakdown');
+    if (activeTab === 'Còn công nợ') {
+      var filterRow = Array.from(modal.querySelectorAll('select')).find(function(s) {
+        return s.options && s.options[0] && (s.options[0].textContent || '').indexOf('Tất cả năm') !== -1;
+      });
+      var anchor = filterRow ? filterRow.parentElement : null;
+      if (anchor && anchor.parentElement) {
+        if (!existingBreak) {
+          existingBreak = document.createElement('div');
+          existingBreak.id = 'v17915-debt-breakdown';
+          existingBreak.className = 'grid grid-cols-2 gap-2 my-2 p-2.5 rounded-xl bg-amber-50/90 border border-amber-200/80 text-[11px]';
+          anchor.parentElement.insertBefore(existingBreak, anchor.nextSibling);
+        }
+        var newHtml =
+          '<div class="bg-white rounded-lg p-2 border border-orange-100">' +
+            '<div class="text-slate-500 font-medium">Nợ đang thi công</div>' +
+            '<div class="text-orange-600 font-extrabold text-[13px] mt-0.5">' + sumActive.toLocaleString('vi-VN') + ' ₫</div>' +
+          '</div>' +
+          '<div class="bg-white rounded-lg p-2 border border-amber-200">' +
+            '<div class="text-amber-800 font-medium">Nợ nghiệm thu &amp; BH</div>' +
+            '<div class="text-amber-700 font-extrabold text-[13px] mt-0.5">' + sumWarranty.toLocaleString('vi-VN') + ' ₫</div>' +
+          '</div>';
+        if (existingBreak.innerHTML !== newHtml) existingBreak.innerHTML = newHtml;
+      }
+
+      var totalText = (sumActive + sumWarranty).toLocaleString('vi-VN') + ' ₫';
+      var summaryBoxes = Array.from(modal.querySelectorAll('div')).filter(function(d) {
+        return d.children.length === 2 && (d.textContent || '').indexOf('Còn Phải Thu') !== -1;
+      });
+      if (summaryBoxes.length > 0 && summaryBoxes[0].children[1] && summaryBoxes[0].children[1].textContent !== totalText) {
+        summaryBoxes[0].children[1].textContent = totalText;
+      }
+    } else if (existingBreak) {
+      existingBreak.remove();
+    }
+  }
+
+  // Móc đồng bộ trực tiếp vào các hàm render chính của ứng dụng để chạy tức thì cùng khung hình (không nháy)
+  ['renderDashboard', 'openProjectsModal', 'renderProjectsList', 'filterProjects'].forEach(function(fnName) {
+    if (typeof window[fnName] === 'function' && !window['_v17915_' + fnName]) {
+      window['_v17915_' + fnName] = true;
+      var orig = window[fnName];
+      window[fnName] = function() {
+        var res = orig.apply(this, arguments);
+        pinHeaderSpeakerSync();
+        syncProjectsAndDebtNoFlicker();
+        return res;
+      };
+    }
+  });
+
+  // Chạy ngay lập tức trước cả khi sự kiện load kết thúc
+  pinHeaderSpeakerSync();
+
+  var rafPending = false;
+  function scheduleFrameSync() {
+    pinHeaderSpeakerSync();
+    if (rafPending) return;
+    rafPending = true;
+    requestAnimationFrame(function() {
+      rafPending = false;
+      pinHeaderSpeakerSync();
+      syncProjectsAndDebtNoFlicker();
+    });
+  }
+
+  var _obs15 = new MutationObserver(scheduleFrameSync);
+  if (document.body) {
+    _obs15.observe(document.body, { childList: true, subtree: true });
+    scheduleFrameSync();
+  } else {
+    document.addEventListener('DOMContentLoaded', function() {
+      _obs15.observe(document.body, { childList: true, subtree: true });
+      scheduleFrameSync();
+    });
+  }
+})();
+</script>
+
+
+<style id="tgka-v17918-sync-bottom-sheets">
+@media (max-width: 639px) {
+  /* Đồng bộ mép trên & neo sát đáy màn hình giống hệt bảng Thu Chi & Ứng Quỹ Nội Bộ */
+  .modal-sheet.v17918-tx-matched-sheet {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 0px !important;
+    left: 0px !important;
+    right: 0px !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    min-width: 100vw !important;
+    height: 82dvh !important;
+    max-height: 82dvh !important;
+    margin: 0 !important;
+    border-radius: 22px 22px 0 0 !important;
+    overflow-x: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    z-index: 60 !important;
+  }
+  .modal-sheet.v17918-tx-matched-sheet > div:last-child {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    padding-bottom: max(env(safe-area-inset-bottom, 20px), 20px) !important;
+  }
+}
+</style>
+
+<script>
+// === TGKA v1.79.18: SYNC TOP EDGE OF "THÊM MỚI DANH MỤC" & "NHẬT KÝ CÔNG TRÌNH" WITH "THU CHI" ===
+(function syncMobileSheetTopWithTxModal() {
+  function applyMatchedBottomSheet() {
+    var sheets = document.querySelectorAll('.modal-sheet');
+    for (var i = 0; i < sheets.length; i++) {
+      var sh = sheets[i];
+      if (!sh || sh.offsetParent === null) continue;
+      var txt = sh.textContent || '';
+      var isTargetModal =
+        txt.indexOf('Thêm Mới Danh Mục Quản Lý') !== -1 ||
+        txt.indexOf('Nhật Ký Công Trình & Chấm Công') !== -1;
+
+      if (isTargetModal) {
+        sh.classList.remove('v17915-report-sheet', 'v17913-report-sheet');
+        sh.classList.add('v17918-tx-matched-sheet');
+        if (window.innerWidth < 640 && sh.parentElement && sh.parentElement !== document.body) {
+          sh.parentElement.style.padding = '0px';
+          sh.parentElement.style.alignItems = 'flex-end';
+        }
+      }
+    }
+  }
+
+  ['click', 'resize'].forEach(function(ev) {
+    window.addEventListener(ev, function() {
+      applyMatchedBottomSheet();
+      setTimeout(applyMatchedBottomSheet, 40);
+    }, true);
+  });
+
+  var _obs18 = new MutationObserver(applyMatchedBottomSheet);
+  if (document.body) {
+    _obs18.observe(document.body, { childList: true, subtree: true });
+    applyMatchedBottomSheet();
+  } else {
+    document.addEventListener('DOMContentLoaded', function() {
+      _obs18.observe(document.body, { childList: true, subtree: true });
+      applyMatchedBottomSheet();
+    });
+  }
+})();
+</script>
+<style id="tgka-v17919-no-bottom-whitespace">
+@media (max-width: 639px) {
+  .modal-sheet.v17918-tx-matched-sheet {
+    height: 82dvh !important;
+    max-height: 82dvh !important;
+    padding-bottom: 0px !important;
+  }
+  /* Gỡ bỏ mọi lớp giới hạn chiều cao cũ (max-h-[...]) bên trong để vùng nội dung cuộn kéo sát xuống đáy màn hình */
+  .modal-sheet.v17918-tx-matched-sheet > div:not(:first-child) {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    padding-bottom: max(env(safe-area-inset-bottom, 16px), 16px) !important;
+    margin-bottom: 0px !important;
+  }
+}
+</style>
+<script>
+// === TGKA v1.79.20: CHẶN HIẾU KA & SEN KA XEM BẢNG TỶ LỆ CỔ ĐÔNG + BẮT BUỘC PIN ===
+(function protectShareholderEquityModal() {
+  var RESTRICTED_STAFF = ['hiếu ka', 'hieu ka', 'sen ka'];
+  var ALLOWED_SHAREHOLDERS = ['việt ka', 'viet ka', 'quyển ka', 'quyen ka'];
+
+  function getCurrentStaffNormalized() {
+    var raw = '';
+    try {
+      if (typeof currentUser !== 'undefined' && currentUser) {
+        raw = typeof currentUser === 'string' ? currentUser : (currentUser.name || currentUser.id || '');
+      }
+      if (!raw) raw = localStorage.getItem('tgka_current_user') || localStorage.getItem('tgka_locked_user') || '';
+    } catch (e) {}
+    if (!raw) {
+      var badge = document.querySelector('header .v175-profile-badge');
+      if (badge) raw = badge.textContent || '';
+    }
+    return String(raw).trim().toLowerCase();
+  }
+
+  function isRestrictedUser() {
+    var u = getCurrentStaffNormalized();
+    if (!u) return true; // Mặc định chặn nếu chưa xác định được tài khoản
+    if (RESTRICTED_STAFF.some(function(r) { return u.indexOf(r) !== -1; })) return true;
+    return !ALLOWED_SHAREHOLDERS.some(function(a) { return u.indexOf(a) !== -1; });
+  }
+
+  function hideShareholderModalIfOpen() {
+    var modals = document.querySelectorAll('.modal-sheet, [role="dialog"], .fixed');
+    for (var i = 0; i < modals.length; i++) {
+      var m = modals[i];
+      if (!m || m.offsetParent === null) continue;
+      var txt = (m.textContent || '').toLowerCase();
+      if (txt.indexOf('tỷ lệ cổ đông') !== -1 || txt.indexOf('cổ phần') !== -1) {
+        if (isRestrictedUser()) {
+          m.style.setProperty('display', 'none', 'important');
+          if (m.parentElement && m.parentElement !== document.body && m.parentElement.classList.contains('fixed')) {
+            m.parentElement.style.setProperty('display', 'none', 'important');
+          }
+        }
+      }
+    }
+  }
+
+  // Chặn sự kiện click vào vùng Logo / Tên công ty trên header đối với Hiếu KA & Sen KA
+  document.addEventListener('click', function(e) {
+    var header = document.querySelector('header');
+    if (!header || !header.contains(e.target)) return;
+
+    // Kiểm tra xem người dùng có bấm vào vùng Logo hoặc Tên công ty "TGKA Khởi An" không
+    var clickedText = (e.target.textContent || '').trim();
+    var isLogoOrTitle =
+      e.target.tagName === 'IMG' ||
+      e.target.closest('img') ||
+      clickedText.indexOf('TGKA Khởi An') !== -1 ||
+      clickedText.indexOf('Đã kết nối Sheets') !== -1;
+
+    if (!isLogoOrTitle) return;
+
+    if (isRestrictedUser()) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      return false;
+    }
+  }, true);
+
+  // Giám sát DOM: nếu vì bất kỳ lý do nào bảng Tỷ Lệ Cổ Đông bật lên khi đang ở tài khoản Hiếu KA / Sen KA thì ẩn ngay tức thì
+  var _obs20 = new MutationObserver(hideShareholderModalIfOpen);
+  if (document.body) {
+    _obs20.observe(document.body, { childList: true, subtree: true });
+    hideShareholderModalIfOpen();
+  } else {
+    document.addEventListener('DOMContentLoaded', function() {
+      _obs20.observe(document.body, { childList: true, subtree: true });
+      hideShareholderModalIfOpen();
+    });
+  }
+})();
+</script>
 </body>
