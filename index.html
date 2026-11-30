@@ -13153,4 +13153,120 @@ _v159Obs.observe(document.body, { childList: true, subtree: true });
   }, 80);
 })();
 </script>
+<script>
+// === TGKA v1.79.9: STRICTLY FILTER "Đang thi công" PROJECTS IN "GHI NHẬT KÝ MỚI" ===
+(function strictFilterActiveProjectsInSiteLog() {
+  function getStrictlyActiveProjects() {
+    if (typeof projects === 'undefined' || !Array.isArray(projects)) return [];
+
+    // 1. Ưu tiên lọc đúng các công trình có trạng thái chứa "đang thi công"
+    var explicitActive = projects.filter(function(p) {
+      if (!p || !p.code) return false;
+      var st = String(p.status || '').trim().toLowerCase();
+      return st.indexOf('đang thi công') !== -1 || st === 'active';
+    });
+
+    if (explicitActive.length > 0) return explicitActive;
+
+    // 2. Dự phòng: loại bỏ mọi công trình đã hoàn thành / bàn giao / quyết toán / năm cũ <= 2025
+    return projects.filter(function(p) {
+      if (!p || !p.code) return false;
+      var st = String(p.status || '').trim().toLowerCase();
+      if (
+        st.indexOf('hoàn') !== -1 ||
+        st.indexOf('bàn giao') !== -1 ||
+        st.indexOf('quyết toán') !== -1 ||
+        st.indexOf('kết thúc') !== -1 ||
+        st.indexOf('xong') !== -1 ||
+        st.indexOf('dừng') !== -1 ||
+        st.indexOf('hủy') !== -1
+      ) return false;
+      if (p.hasSettlement || (p.handoverDate && String(p.handoverDate).trim() !== '')) return false;
+      var yr = Number(p.year) || 2026;
+      return yr >= 2026;
+    });
+  }
+
+  function findNewSiteLogProjectSelect() {
+    // Tìm hộp thoại "Nhật Ký Công Trình & Chấm Công" đang mở
+    var heading = Array.from(document.querySelectorAll('h1,h2,h3,div,span')).find(function(el) {
+      return el.children.length === 0 && el.textContent &&
+             el.textContent.indexOf('Nhật Ký Công Trình & Chấm Công') !== -1 &&
+             el.offsetParent !== null;
+    });
+    if (!heading) return null;
+
+    var modal = heading.closest('.modal-sheet') || heading.parentElement;
+    while (modal && modal.parentElement && modal.parentElement !== document.body && modal.clientHeight < 300) {
+      modal = modal.parentElement;
+    }
+    if (!modal) return null;
+
+    // Kiểm tra xem tab "Ghi Nhật Ký Mới" có đang được chọn không (nếu có nút "Ghi Nhật Ký Mới" nền cam)
+    var newTabBtn = Array.from(modal.querySelectorAll('button')).find(function(b) {
+      return (b.textContent || '').trim() === 'Ghi Nhật Ký Mới';
+    });
+    if (newTabBtn && newTabBtn.className.indexOf('bg-white') !== -1 && newTabBtn.className.indexOf('text-slate') !== -1) {
+      return null; // Đang ở tab "Sổ Nhật Ký & Tổng Hợp" thì không lọc
+    }
+
+    // Tìm thẻ <select> nằm cạnh/dưới nhãn "Công trình" (không phải "Tất cả công trình")
+    var selects = Array.from(modal.querySelectorAll('select'));
+    for (var i = 0; i < selects.length; i++) {
+      var sel = selects[i];
+      if (!sel || sel.offsetParent === null) continue;
+      var firstOptText = sel.options && sel.options[0] ? (sel.options[0].textContent || '').trim() : '';
+      if (firstOptText.indexOf('Tất cả') !== -1) continue; // Bỏ qua ô lọc của tab Sổ Nhật Ký
+      var wrap = sel.parentElement;
+      var lblText = wrap ? (wrap.textContent || '') : '';
+      if (sel.id === 'log-project' || lblText.indexOf('Công trình') !== -1) {
+        return sel;
+      }
+    }
+    return null;
+  }
+
+  function enforceActiveProjectsDropdown() {
+    var sel = findNewSiteLogProjectSelect();
+    if (!sel) return;
+
+    var activeList = getStrictlyActiveProjects();
+    if (!activeList.length) return;
+
+    var sig = activeList.map(function(p) { return p.code; }).join('|');
+    if (sel.getAttribute('data-v1799-sig') === sig) return;
+
+    var prevVal = sel.value;
+    sel.innerHTML = activeList.map(function(p) {
+      return '<option value="' + p.code + '">' + p.code + '</option>';
+    }).join('');
+    sel.setAttribute('data-v1799-sig', sig);
+
+    if (prevVal && activeList.some(function(p) { return p.code === prevVal; })) {
+      sel.value = prevVal;
+    } else if (activeList[0]) {
+      sel.value = activeList[0].code;
+    }
+  }
+
+  if (typeof window.populateSelects === 'function' && !window._v1799PopHooked) {
+    window._v1799PopHooked = true;
+    var _origPop = window.populateSelects;
+    window.populateSelects = function() {
+      var r = _origPop.apply(this, arguments);
+      enforceActiveProjectsDropdown();
+      return r;
+    };
+  }
+
+  var _obs9 = new MutationObserver(function() {
+    enforceActiveProjectsDropdown();
+  });
+
+  setTimeout(function() {
+    enforceActiveProjectsDropdown();
+    if (document.body) _obs9.observe(document.body, { childList: true, subtree: true });
+  }, 80);
+})();
+</script>
 </body>
