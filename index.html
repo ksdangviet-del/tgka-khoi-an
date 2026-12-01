@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v3.5)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v3.6)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -793,7 +793,7 @@
   </div>
 </div>
 
-<!-- MODAL DANH MỤC QUẢN LÝ (CÓ HỘP CHỌN MÃ CÔNG TRÌNH SẴN Ở TAB ĐỐI TÁC) -->
+<!-- MODAL DANH MỤC QUẢN LÝ -->
 <div id="modal-catalog" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-catalog')">
   <div class="tgka-bottom-sheet">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -969,7 +969,7 @@
 <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[140] bg-slate-900/95 text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-xl hidden"></div>
 
 <script>
-// === TGKA KHỞI AN v3.5 MASTER ===
+// === TGKA KHỞI AN v3.6 MASTER ===
 const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố Hà An 3, Phường Hà An, tỉnh Quảng Ninh.';
 
 (function generateAppleTouchIcon() {
@@ -1540,6 +1540,17 @@ function getSelectedYearProjectSet(yrOverride) {
   const set = new Set();
   state.projects.forEach(p => {
     if (Number(p.year) === Number(yrTarget) && normProjKey(p.code) !== 'KHACHLE') {
+      set.add(normProjKey(p.code));
+    }
+  });
+  return set;
+}
+
+function getPriorYearsProjectSet(yrOverride) {
+  const yrTarget = Number(yrOverride || state.selectedYear);
+  const set = new Set();
+  state.projects.forEach(p => {
+    if (Number(p.year) < yrTarget && normProjKey(p.code) !== 'KHACHLE') {
       set.add(normProjKey(p.code));
     }
   });
@@ -2361,16 +2372,17 @@ function isPartnerDebtSettlementTx(t) {
 function computeFinanceSummaryMetrics(selYr) {
   const fiscalTxs = state.transactions.filter(t => isDateInFiscalYear(t.date, selYr));
   const selYearKeys = getSelectedYearProjectSet(selYr);
+  const priorYearKeys = getPriorYearsProjectSet(selYr);
   const selYearProjs = state.projects.filter(p => Number(p.year) === Number(selYr) && normProjKey(p.code) !== 'KHACHLE');
 
   // 1. Tổng doanh thu HĐ niên độ
   const totContractYr = selYearProjs.reduce((s, p) => s + (Number(p.finalContractValue) || Number(p.contractValue) || 0), 0);
-  // 2. Tổng thu KH niên độ
-  const totIncYr = fiscalTxs.filter(t => t.type === 'Thu' && t.project && selYearKeys.has(normProjKey(t.project))).reduce((s, t) => s + (Number(t.amount) || 0), 0)
+  // 2. Tổng thu KH niên độ (toàn bộ phiếu thu của CT thuộc niên độ selYr + Đã thu năm trước trên CongTrinh)
+  const totIncYr = state.transactions.filter(t => t.type === 'Thu' && t.project && selYearKeys.has(normProjKey(t.project))).reduce((s, t) => s + (Number(t.amount) || 0), 0)
     + selYearProjs.reduce((s, p) => s + (Number(p.openingPaid) || 0), 0);
   // 3. Công nợ KH niên độ còn phải thu
   const debtYr = Math.max(0, totContractYr - totIncYr);
-  // 4. Tổng chi trực tiếp CT niên độ: tính toàn bộ phiếu Chi gắn với công trình thuộc niên độ selYr (bao gồm chi khởi công trước Tết)
+  // 4. Tổng chi trực tiếp CT niên độ: toàn bộ phiếu Chi gắn với CT thuộc niên độ selYr
   const totExpProjYr = state.transactions
     .filter(t => t.type === 'Chi' && t.project && selYearKeys.has(normProjKey(t.project)))
     .reduce((s, t) => s + (Number(t.amount) || 0), 0);
@@ -2380,11 +2392,11 @@ function computeFinanceSummaryMetrics(selYr) {
   // 6. Tổng chi thực tế công ty trong kỳ (4+5)
   const totExpAll = totExpProjYr + totExpInternal;
 
-  // Thu công nợ năm cũ (< selYr) & Chi sửa chữa/bảo hành các CT năm cũ (< selYr, trạng thái Hoàn thành)
+  // Thu công nợ năm cũ: CHỈ tính các công trình có Năm < selYr (loại trừ tiền đặt cọc của CT năm sau > selYr)
   const oldCompletedProjs = state.projects.filter(p => Number(p.year) < Number(selYr) && stripAccent(p.status).includes('HOAN THANH'));
   const oldCompletedKeys = new Set(oldCompletedProjs.map(p => normProjKey(p.code)));
   const oldDebtCollectedInYear = fiscalTxs
-    .filter(t => t.type === 'Thu' && t.project && !selYearKeys.has(normProjKey(t.project)) && normProjKey(t.project) !== 'KHACHLE')
+    .filter(t => t.type === 'Thu' && t.project && priorYearKeys.has(normProjKey(t.project)))
     .reduce((s, t) => s + (Number(t.amount) || 0), 0);
   const oldCompletedWarrantyExp = fiscalTxs
     .filter(t => t.type === 'Chi' && t.project && oldCompletedKeys.has(normProjKey(t.project)) && !isPartnerDebtSettlementTx(t))
@@ -2397,8 +2409,8 @@ function computeFinanceSummaryMetrics(selYr) {
   const grossContractProfit = totContractYr - totExpProjYr;
   // 8. Lãi ròng hợp đồng năm = Giá trị HĐ - (Tổng chi phí trực tiếp CT + Chi phí nội bộ 4 nhóm)
   const netContractProfit = totContractYr - (totExpProjYr + totExpInternal);
-  // 9. Lãi ròng công ty năm = Tổng doanh thu HĐ niên độ + Thu công nợ năm cũ - Tổng chi thực tế công ty kỳ (4+5) - Tổng chi phí sửa chữa bảo hành
-  const netCompanyProfit = (totContractYr + oldDebtCollectedInYear) - totExpAll - oldCompletedWarrantyExp;
+  // 9. Lãi ròng công ty niên độ = Tổng thu KH niên độ (2) + Thu công nợ năm cũ - Tổng chi kỳ (6) - Chi bảo hành/sửa chữa CT hoàn thành năm cũ
+  const netCompanyProfit = (totIncYr + oldDebtCollectedInYear) - totExpAll - oldCompletedWarrantyExp;
   // 10. Tồn quỹ thực tế hiện có (Lũy kế)
   const cashActual = getStaffCashBalances().reduce((s, b) => s + b.bal, 0);
 
@@ -2855,9 +2867,9 @@ function renderActiveReport() {
           <div class="flex justify-between gap-2 py-1.5 border-t border-slate-100 font-bold"><span>6. Tổng chi thực tế công ty kỳ ${selYr} (4+5):</span><strong class="num-tab text-rose-600 whitespace-nowrap">${fmtExact(fin.totExpAll)}</strong></div>
           <div class="flex justify-between gap-2 py-0.5"><span>7. Lãi gộp hợp đồng năm (1 - 4):</span><strong class="num-tab text-emerald-700 whitespace-nowrap">${fmtExact(fin.grossContractProfit)}</strong></div>
           <div class="flex justify-between gap-2 py-0.5"><span>8. Lãi ròng hợp đồng năm (1 - (4+5)):</span><strong class="num-tab whitespace-nowrap ${fin.netContractProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtExact(fin.netContractProfit)}</strong></div>
-          <div class="flex justify-between gap-2 py-1 bg-emerald-50/70 px-2 rounded-lg font-bold"><span>9. Lãi ròng công ty năm ${selYr}:</span><strong class="num-tab whitespace-nowrap ${fin.netCompanyProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtExact(fin.netCompanyProfit)}</strong></div>
+          <div class="flex justify-between gap-2 py-1 bg-emerald-50/70 px-2 rounded-lg font-bold"><span>9. Lãi ròng công ty niên độ ${selYr}:</span><strong class="num-tab whitespace-nowrap ${fin.netCompanyProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtExact(fin.netCompanyProfit)}</strong></div>
           <div class="text-[10.5px] text-slate-500 pl-2 space-y-0.5">
-            <div>• Công thức: (Doanh thu HĐ ${selYr} + Thu công nợ năm cũ [+${fmtExact(fin.oldDebtCollectedInYear)}]) − Tổng chi kỳ ${selYr} (6) − Chi bảo hành/sửa chữa CT hoàn thành năm cũ [-${fmtExact(fin.oldCompletedWarrantyExp)}]</div>
+            <div>• Công thức: Tổng thu KH niên độ (2) + Thu công nợ năm cũ [+${fmtExact(fin.oldDebtCollectedInYear)}] − Tổng chi kỳ ${selYr} (6) − Chi bảo hành/sửa chữa CT hoàn thành năm cũ [-${fmtExact(fin.oldCompletedWarrantyExp)}]</div>
             ${fin.oldPartnerDebtPaidInYear > 0 ? `<div class="text-blue-700">• Thanh toán công nợ ĐT cũ trong kỳ (${fmtExact(fin.oldPartnerDebtPaidInYear)} — đã tách khỏi bảo hành)</div>` : ''}
           </div>
           <div class="flex justify-between gap-2 py-2 border-t border-slate-200 font-extrabold text-[13.5px] text-slate-900"><span>10. Tồn quỹ thực tế hiện có (Lũy kế):</span><strong class="num-tab text-emerald-600 whitespace-nowrap">${fmtExact(fin.cashActual)}</strong></div>
@@ -3032,7 +3044,7 @@ function getStructuredReportData(reportType) {
         [6, `Tổng chi thực tế toàn công ty kỳ ${selYr} (4 + 5)`, fmt(fin.totExpAll)],
         [7, `Lãi gộp hợp đồng năm ${selYr} (1 - 4)`, fmt(fin.grossContractProfit)],
         [8, `Lãi ròng hợp đồng năm ${selYr} (1 - (4 + 5))`, fmt(fin.netContractProfit)],
-        [9, `Lãi ròng công ty năm ${selYr} ((Doanh thu HĐ ${selYr} + Thu nợ năm cũ) - Tổng chi kỳ ${selYr} (6) - Chi BH/sửa chữa CT hoàn thành năm cũ)`, fmt(fin.netCompanyProfit)],
+        [9, `Lãi ròng công ty niên độ ${selYr} (Tổng thu KH niên độ (2) + Thu nợ năm cũ - Tổng chi kỳ ${selYr} (6) - Chi BH/sửa chữa CT hoàn thành năm cũ)`, fmt(fin.netCompanyProfit)],
         [10, 'Tồn quỹ thực tế hiện có toàn công ty (Lũy kế)', fmt(fin.cashActual)]
       ];
     }
@@ -3041,7 +3053,7 @@ function getStructuredReportData(reportType) {
         <strong>CHÚ THÍCH CÔNG THỨC LỢI NHUẬN TGKA KHỞI AN (NIÊN ĐỘ ${selYr}: ${getFiscalRangeForYear(selYr).label}):</strong><br/>
         • <strong>Lãi gộp hợp đồng năm (Mục 7)</strong> = Giá trị HĐ niên độ ${selYr} − Tổng chi trực tiếp CT niên độ ${selYr}.<br/>
         • <strong>Lãi ròng hợp đồng năm (Mục 8)</strong> = Giá trị HĐ niên độ ${selYr} − (Tổng chi trực tiếp CT + Chi phí nội bộ 4 nhóm).<br/>
-        • <strong>Lãi ròng công ty năm (Mục 9)</strong> = (Doanh thu HĐ ${selYr} [${fmt(fin.totContractYr)}] + Thu công nợ năm cũ [${fmt(fin.oldDebtCollectedInYear)}]) − Tổng chi kỳ ${selYr} [${fmt(fin.totExpAll)}] − Chi bảo hành/sửa chữa CT hoàn thành năm cũ [${fmt(fin.oldCompletedWarrantyExp)}] (đã loại trừ các khoản thanh toán công nợ ĐT cũ).
+        • <strong>Lãi ròng công ty niên độ (Mục 9)</strong> = Tổng thu KH niên độ ${selYr} [${fmt(fin.totIncYr)}] + Thu công nợ năm cũ [${fmt(fin.oldDebtCollectedInYear)}] − Tổng chi kỳ ${selYr} [${fmt(fin.totExpAll)}] − Chi bảo hành/sửa chữa CT hoàn thành năm cũ [${fmt(fin.oldCompletedWarrantyExp)}].
       </div>
     `;
   } else if (reportType === 'txhistory') {
