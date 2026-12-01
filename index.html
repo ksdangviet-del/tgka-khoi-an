@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v3.0)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v3.1)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -268,7 +268,6 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <!-- BỘ CHỌN NĂM ĐỘNG (2025, 2026, 2027+) -->
         <select id="global-year-select" onchange="setSelectedYear(this.value)" class="num-tab bg-white/20 text-white border border-white/30 rounded-full px-2.5 py-1 text-[11px] font-extrabold outline-none cursor-pointer">
           <option value="2026" class="text-slate-900">2026</option>
           <option value="2025" class="text-slate-900">2025</option>
@@ -505,7 +504,7 @@
         <div class="flex justify-between"><span>Đang phân bổ thêm vào các CT:</span><strong id="settle-allocated-sum" class="num-tab text-emerald-600">0 ₫</strong></div>
         <div class="flex justify-between"><span>Còn lại chưa tách (giữ chi chung):</span><strong id="settle-remaining-sum" class="num-tab text-amber-800">0 ₫</strong></div>
       </div>
-      <div class="text-[11px] text-slate-600">Nhập số tiền quyết toán phân bổ thêm cho từng công trình (hiển thị kèm số tiền đã thanh toán trước đó tại mỗi CT):</div>
+      <div class="text-[11px] text-slate-600">Nhập số tiền quyết toán phân bổ thêm cho từng công trình (không trừ trùng quỹ tiền mặt của nhân viên):</div>
       <div id="settle-projects-inputs" class="space-y-2 max-h-60 overflow-y-auto"></div>
       <button type="button" onclick="confirmPartnerSettlement()" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[14px] shadow-md">
         Xác Nhận Tách Vào Công Trình & Đồng Bộ Sheets
@@ -564,7 +563,7 @@
   <img id="lightbox-img" src="" alt="Ảnh công trình" class="max-w-full max-h-[85dvh] rounded-xl shadow-2xl object-contain" />
 </div>
 
-<!-- MODAL THU CHI (PHÂN TÁCH RÕ 4 NHÓM CHI NỘI BỘ KHI CHI CHUNG VS HẠNG MỤC CÔNG TRÌNH) -->
+<!-- MODAL THU CHI -->
 <div id="modal-tx" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-tx')">
   <div class="tgka-bottom-sheet">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -580,6 +579,7 @@
           <option value="Sen KA">Sen KA</option>
           <option value="Quyển KA">Quyển KA</option>
           <option value="Hiếu KA">Hiếu KA</option>
+          <option value="">⚖️ Quyết toán tách CT (Không trừ quỹ NV)</option>
         </select>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
@@ -646,7 +646,7 @@
   </div>
 </div>
 
-<!-- MODAL NHẬT KÝ CÔNG TRÌNH & CHẤM CÔNG (ĐỒNG BỘ 7 TAB + SỬA/XÓA CÓ XÁC NHẬN + CHI NỘI BỘ 4 NHÓM) -->
+<!-- MODAL NHẬT KÝ CÔNG TRÌNH & CHẤM CÔNG -->
 <div id="modal-sitelog" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-sitelog')">
   <div id="sitelog-sheet-box" class="tgka-bottom-sheet">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -715,7 +715,6 @@
           <div id="log-workers-grid" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <!-- GHI KÈM KHOẢN CHI PHÁT SINH TRONG CA (CHỌN ĐƯỢC 4 NHÓM CHI NỘI BỘ CÓ GỢI Ý CHI TIẾT) -->
         <div class="border border-amber-200 rounded-2xl p-3 bg-amber-50/50 space-y-2">
           <label class="flex items-center gap-2 cursor-pointer font-bold text-[12px] text-amber-950">
             <input type="checkbox" id="log-has-expense" onchange="document.getElementById('log-expense-fields').classList.toggle('hidden', !this.checked)" class="w-4 h-4 accent-orange-600" />
@@ -874,7 +873,7 @@
   </div>
 </div>
 
-<!-- MODAL ĐỒNG BỘ SHEETS (CHUẨN 7 TAB) -->
+<!-- MODAL ĐỒNG BỘ SHEETS -->
 <div id="modal-sync" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-sync')">
   <div class="tgka-bottom-sheet" style="height:auto; max-height:75dvh;">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -936,7 +935,7 @@
 <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[140] bg-slate-900/95 text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-xl hidden"></div>
 
 <script>
-// === TGKA KHỞI AN v3.0 MASTER (FORM 7 TAB + ĐA NĂM + NHẬT KÝ HOÀN CHỈNH) ===
+// === TGKA KHỞI AN v3.1 MASTER (FORM 7 TAB + QUYẾT TOÁN ĐT KHÔNG TRỪ QUỸ + ỨNG CÔNG THỢ VÀO NHÀ THỢ) ===
 const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố Hà An 3, Phường Hà An, tỉnh Quảng Ninh.';
 
 (function generateAppleTouchIcon() {
@@ -1201,6 +1200,9 @@ function fmtExact(num) {
 
 function getStaffAvatarBadgeHtml(staffName, sizeClass = 'w-6 h-6 text-[10px]') {
   const norm = normStaffName(staffName);
+  if (!norm) {
+    return `<span class="${sizeClass} rounded-full bg-amber-600 text-white font-extrabold inline-flex items-center justify-center shrink-0">QT</span>`;
+  }
   const prof = STAFF_PROFILES.find(s => s.id === norm) || { code: (staffName || 'KA').slice(0, 2).toUpperCase() };
   const url = state.avatarsMap[norm];
   if (url) {
@@ -1502,11 +1504,13 @@ function renderTransactions() {
   box.innerHTML = list.slice(0, 250).map(t => {
     const isInc = t.type === 'Thu';
     const isAdv = t.type === 'Ứng';
+    const isSettlementSplit = !t.staff;
     const amtColor = isInc ? 'text-emerald-600' : (isAdv ? 'text-blue-600' : 'text-rose-600');
     const sign = isInc ? '+' : (isAdv ? '⇄ ' : '-');
     const isUnassignedPartnerChi = (t.type === 'Chi' && t.partner && !t.project);
+    const staffLabel = isSettlementSplit ? '⚖️ Quyết toán tách ĐT' : `${t.staff}${isAdv && t.recipient ? ' → ' + t.recipient : ''}`;
     const badgeText = [
-      `${t.staff}${isAdv && t.recipient ? ' → ' + t.recipient : ''}`,
+      staffLabel,
       t.project || (isUnassignedPartnerChi ? '⏳ Chi chung ĐT (Chờ QT)' : (t.category || ''))
     ].filter(Boolean).join(' • ');
 
@@ -1598,7 +1602,6 @@ function refreshTxCategoryOptions(forcedCat) {
     return;
   }
 
-  // Nếu Chi mà không gắn Công trình và không gắn Đối tác -> Hiển thị chuẩn 4 nhóm Chi nội bộ
   if (tVal === 'Chi' && !projVal && !ptVal) {
     catLabel.innerHTML = 'Nhóm chi nội bộ <span class="text-orange-600 font-extrabold">(4 nhóm)</span>';
     const gNames = Object.keys(INTERNAL_4_GROUPS);
@@ -1609,7 +1612,6 @@ function refreshTxCategoryOptions(forcedCat) {
     return;
   }
 
-  // Ngược lại: Hạng mục thi công công trình
   catLabel.textContent = 'Hạng mục công trình';
   const cats = Array.from(new Set([...state.projectCategories, ...FALLBACK_PROJECT_CATEGORIES]));
   catSel.innerHTML = '<option value="">-- Chọn hạng mục --</option>' +
@@ -1735,7 +1737,7 @@ function getConsolidatedPartners() {
   }).sort((a, b) => b.totalPaid - a.totalPaid);
 }
 
-// === QUYẾT TOÁN / TÁCH KHOẢN CHI CHUNG ĐỐI TÁC SANG TỪNG CÔNG TRÌNH ===
+// === QUYẾT TOÁN / TÁCH KHOẢN CHI CHUNG ĐỐI TÁC SANG TỪNG CÔNG TRÌNH (KHÔNG TRỪ TRÙNG QUỸ NHÂN VIÊN) ===
 function openPartnerSettleModal(partnerName) {
   const key = stripAccent(partnerName);
   const allPartnerTxs = state.transactions.filter(t => t.type === 'Chi' && stripAccent(t.partner) === key);
@@ -1821,6 +1823,8 @@ function confirmPartnerSettlement() {
 
   state.transactions = state.transactions.filter(t => !oldIds.has(t.id));
 
+  // Các dòng quyết toán tách công trình giữ nguyên cột staff = "" nếu phiếu chi chung cũ đã trừ quỹ nhân viên,
+  // hoặc giữ staff gốc nếu thay thế toàn bộ phiếu chi chung cũ.
   allocations.forEach((al, idx) => {
     state.transactions.unshift({
       id: `tx_qt_${Date.now()}_${idx + 1}`,
@@ -1922,23 +1926,35 @@ function confirmWorkerAdvanceSplit() {
 function getStaffCashBalances() {
   return STAFF_PROFILES.slice(0, 4).map(st => {
     const stName = st.id;
-    const opening = state.transactions.filter(t => t.id && t.id.startsWith('tx_open_') && t.staff === stName).reduce((s, t) => s + (Number(t.amount) || 0), 0);
-    const inc = state.transactions.filter(t => t.type === 'Thu' && !(t.id && t.id.startsWith('tx_open_')) && t.staff === stName).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    // Bỏ qua các dòng quyết toán tách công trình có cột Nhân viên để trống (t.staff === '')
+    const inc = state.transactions.filter(t => t.type === 'Thu' && t.staff === stName).reduce((s, t) => s + (Number(t.amount) || 0), 0);
     const exp = state.transactions.filter(t => t.type === 'Chi' && t.staff === stName).reduce((s, t) => s + (Number(t.amount) || 0), 0);
     const advIn = state.transactions.filter(t => t.type === 'Ứng' && t.recipient === stName).reduce((s, t) => s + (Number(t.amount) || 0), 0);
     const advOut = state.transactions.filter(t => t.type === 'Ứng' && t.staff === stName).reduce((s, t) => s + (Number(t.amount) || 0), 0);
-    return { st, opening, inc, exp, advIn, advOut, bal: opening + inc + advIn - exp - advOut };
+    return { st, inc, exp, advIn, advOut, bal: inc + advIn - exp - advOut };
   });
 }
 
+// === TÍNH CHI PHÍ NỘI BỘ 4 NHÓM (BAO GỒM CẢ "ỨNG CÔNG THỢ" TRONG MỤC 6.4 CHI PHÍ NHÀ THỢ) ===
 function getInternalExpenseBreakdown(txList) {
   const sums = { 'Văn phòng': 0, 'Dụng cụ xây dựng': 0, 'Xe bán tải': 0, 'Nhà thợ': 0 };
-  txList.filter(t => t.type === 'Chi' && !t.project && !t.partner).forEach(t => {
-    const gUp = stripAccent(t.category);
-    if (gUp.includes('VAN PHONG')) sums['Văn phòng'] += (Number(t.amount) || 0);
-    else if (gUp.includes('DUNG CU') || gUp.includes('MAY MOC') || gUp.includes('COP PHA')) sums['Dụng cụ xây dựng'] += (Number(t.amount) || 0);
-    else if (gUp.includes('XE') || gUp.includes('XANG')) sums['Xe bán tải'] += (Number(t.amount) || 0);
-    else sums['Nhà thợ'] += (Number(t.amount) || 0);
+  txList.forEach(t => {
+    // 1. Các khoản Chi nội bộ (không gắn Công trình, không gắn Đối tác)
+    if (t.type === 'Chi' && !t.project && !t.partner) {
+      const gUp = stripAccent(t.category);
+      if (gUp.includes('VAN PHONG')) sums['Văn phòng'] += (Number(t.amount) || 0);
+      else if (gUp.includes('DUNG CU') || gUp.includes('MAY MOC') || gUp.includes('COP PHA')) sums['Dụng cụ xây dựng'] += (Number(t.amount) || 0);
+      else if (gUp.includes('XE') || gUp.includes('XANG')) sums['Xe bán tải'] += (Number(t.amount) || 0);
+      else sums['Nhà thợ'] += (Number(t.amount) || 0);
+    }
+    // 2. Các khoản Ứng công thợ (Quỹ Ứng Công Thợ Chung Quyển KA nhận ứng) -> Cộng vào 6.4. Chi phí Nhà thợ
+    else if (t.type === 'Ứng' && t.recipient === 'Quyển KA' && (
+      stripAccent(t.category).includes('UNG CONG THO') ||
+      stripAccent(t.note).includes('UNG CONG THO') ||
+      t.staff === 'Việt KA'
+    )) {
+      sums['Nhà thợ'] += (Number(t.amount) || 0);
+    }
   });
   return sums;
 }
@@ -2463,12 +2479,13 @@ function renderActiveReport() {
           const isAdv = t.type === 'Ứng';
           const amtColor = isInc ? 'text-emerald-600' : (isAdv ? 'text-blue-600' : 'text-rose-600');
           const sign = isInc ? '+' : (isAdv ? '⇄ ' : '-');
+          const staffDisplay = t.staff ? `${t.staff}${t.recipient ? ' → ' + t.recipient : ''}` : 'Quyết toán ĐT';
           return `
             <div class="p-2.5 space-y-1">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0 text-[11px]">
                   <span class="num-tab text-slate-500 font-semibold whitespace-nowrap shrink-0">${t.date || ''}</span>
-                  <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">• ${t.staff}${t.recipient ? ' → ' + t.recipient : ''}</span>
+                  <span class="font-bold text-slate-800 whitespace-nowrap shrink-0">• ${staffDisplay}</span>
                   ${t.project ? `<span class="font-extrabold text-orange-600 truncate">• ${t.project}</span>` : ''}
                 </div>
                 <div class="num-tab font-extrabold text-[13px] ${amtColor} shrink-0 whitespace-nowrap">${sign}${(Number(t.amount)||0).toLocaleString('vi-VN')} ₫</div>
@@ -2482,7 +2499,7 @@ function renderActiveReport() {
     return;
   }
 
-  // 6. BÁO CÁO TÀI CHÍNH TỔNG HỢP ĐA NĂM (THEO NĂM ĐANG CHỌN selYr)
+  // 6. BÁO CÁO TÀI CHÍNH TỔNG HỢP ĐA NĂM (ĐÃ CỘNG "ỨNG CÔNG THỢ" VÀO 6.4 CHI PHÍ NHÀ THỢ)
   if (type === 'finance') {
     const yearTxs = state.transactions.filter(t => String(t.date || '').startsWith(String(selYr)));
     const selYearKeys = getSelectedYearProjectSet();
@@ -2493,7 +2510,6 @@ function renderActiveReport() {
       + selYearProjs.reduce((s, p) => s + (Number(p.openingPaid) || 0), 0);
     const totExpProjYr = yearTxs.filter(t => t.type === 'Chi' && t.project && selYearKeys.has(normProjKey(t.project))).reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
-    // Thu công nợ các năm trước (< selYr) phát sinh trong năm selYr
     const oldDebtProjs = state.projects.filter(p => Number(p.year) < selYr);
     const oldDebtCollectedInYear = yearTxs
       .filter(t => t.type === 'Thu' && t.project && !selYearKeys.has(normProjKey(t.project)) && normProjKey(t.project) !== 'KHACHLE')
@@ -2542,7 +2558,7 @@ function renderActiveReport() {
             <div class="flex justify-between gap-2"><span>6.1. Chi phí Văn phòng:</span><strong class="num-tab whitespace-nowrap">${fmtExact(intGroups['Văn phòng'])}</strong></div>
             <div class="flex justify-between gap-2"><span>6.2. Chi phí Dụng cụ xây dựng:</span><strong class="num-tab whitespace-nowrap">${fmtExact(intGroups['Dụng cụ xây dựng'])}</strong></div>
             <div class="flex justify-between gap-2"><span>6.3. Chi phí Xe bán tải:</span><strong class="num-tab whitespace-nowrap">${fmtExact(intGroups['Xe bán tải'])}</strong></div>
-            <div class="flex justify-between gap-2"><span>6.4. Chi phí Nhà thợ:</span><strong class="num-tab whitespace-nowrap">${fmtExact(intGroups['Nhà thợ'])}</strong></div>
+            <div class="flex justify-between gap-2"><span>6.4. Chi phí Nhà thợ (Gồm Ứng công thợ):</span><strong class="num-tab whitespace-nowrap">${fmtExact(intGroups['Nhà thợ'])}</strong></div>
           </div>
           <div class="flex justify-between gap-2 py-1.5 border-t border-slate-100 font-bold"><span>7. Tổng chi thực tế công ty năm ${selYr} (5+6):</span><strong class="num-tab text-rose-600 whitespace-nowrap">${fmtExact(totExpAll)}</strong></div>
           <div class="flex justify-between gap-2 py-0.5"><span>8. Tầng 1 — Lãi gộp HĐ ${selYr} (1-5):</span><strong class="num-tab text-emerald-700 whitespace-nowrap">${fmtExact(profitGross)}</strong></div>
@@ -2664,7 +2680,7 @@ function getStructuredReportData(reportType) {
         ['6.1', '   • Chi phí Văn phòng (Lương VP, BHXH, thuê VP, điện nước...)', fmt(intGroups['Văn phòng'])],
         ['6.2', '   • Chi phí Dụng cụ xây dựng (Cây chống, ván sàn, máy móc...)', fmt(intGroups['Dụng cụ xây dựng'])],
         ['6.3', '   • Chi phí Xe bán tải (Dầu DO, bảo dưỡng, đăng kiểm...)', fmt(intGroups['Xe bán tải'])],
-        ['6.4', '   • Chi phí Nhà thợ (Lương/ứng công thợ + Ăn ở sinh hoạt)', fmt(intGroups['Nhà thợ'])],
+        ['6.4', '   • Chi phí Nhà thợ (Gồm Quỹ Ứng công thợ + Ăn ở sinh hoạt)', fmt(intGroups['Nhà thợ'])],
         [7, `Tổng chi thực tế toàn công ty năm ${selYr} (5 + 6)`, fmt(totExpAll)],
         [8, `Tầng 1 — Lãi gộp HĐ năm ${selYr} (1 - 5)`, fmt(totContractYr - totExpProjYr)],
         [9, `Tầng 3 — Lãi ròng thực thu năm ${selYr} ((2 + 3) - 7)`, fmt((totIncYr + oldDebtCollectedInYear) - totExpAll)],
@@ -2676,7 +2692,7 @@ function getStructuredReportData(reportType) {
         <strong>CHÚ THÍCH 3 TẦNG LỢI NHUẬN TGKA KHỞI AN:</strong><br/>
         • <strong>Tầng 1 – Lãi công trình (Lãi gộp HĐ ${selYr})</strong> = Giá trị HĐ ${selYr} − Tổng chi trực tiếp công trình ${selYr}.<br/>
         • <strong>Tầng 2 – Lãi thực công trình (Thu - Chi)</strong> = Tiền chủ nhà đã thanh toán thực tế − Tổng chi trực tiếp công trình.<br/>
-        • <strong>Tầng 3 – Lãi ròng công ty</strong> = (Thu KH ${selYr} + Thu công nợ năm cũ) − Tổng Chi toàn công ty (đã trừ cả chi phí trực tiếp công trình lẫn 4 nhóm chi nội bộ).
+        • <strong>Tầng 3 – Lãi ròng công ty</strong> = (Thu KH ${selYr} + Thu công nợ năm cũ) − Tổng Chi toàn công ty (đã trừ cả chi phí trực tiếp công trình lẫn 4 nhóm chi nội bộ bao gồm Quỹ ứng công thợ).
       </div>
     `;
   } else if (reportType === 'txhistory') {
@@ -2702,7 +2718,8 @@ function getStructuredReportData(reportType) {
     rows = list.map((t, i) => [
       i + 1, t.date || '', t.type === 'Thu' ? 'Thu(+)' : (t.type === 'Ứng' ? 'Ứng quỹ' : 'Chi(-)'),
       [t.project || 'Chi chung', t.partner ? 'ĐT: ' + t.partner : ''].filter(Boolean).join(' • '),
-      `${t.staff}${t.recipient ? ' → ' + t.recipient : ''}`, t.note || '', fmt(t.amount)
+      t.staff ? `${t.staff}${t.recipient ? ' → ' + t.recipient : ''}` : 'Quyết toán ĐT',
+      t.note || '', fmt(t.amount)
     ]);
   } else if (reportType === 'projects') {
     code = 'CT-A4';
@@ -3077,7 +3094,7 @@ function openTxModal(editObj) {
   if (editObj) {
     document.getElementById('tx-modal-title').textContent = 'Chỉnh Sửa Giao Dịch';
     document.getElementById('tx-edit-id').value = editObj.id;
-    document.getElementById('tx-staff-select').value = editObj.staff || state.currentUser;
+    document.getElementById('tx-staff-select').value = editObj.staff === '' ? '' : (editObj.staff || state.currentUser);
     document.getElementById('tx-type').value = editObj.type || 'Chi';
     handleTxTypeChange();
     document.getElementById('tx-date').value = editObj.date || new Date().toISOString().slice(0, 10);
@@ -3183,7 +3200,7 @@ function deleteTransaction(id) {
   showToast('Đã xóa giao dịch & cập nhật Sheets');
 }
 
-// === NHẬT KÝ CÔNG TRÌNH & CHẤM CÔNG (TẢI ẢNH DRIVE + SỬA/XÓA CÓ XÁC NHẬN + CHI NỘI BỘ 4 NHÓM) ===
+// === NHẬT KÝ CÔNG TRÌNH & CHẤM CÔNG ===
 function compressImageFile(file, maxW = 900) {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -3248,7 +3265,7 @@ function refreshSiteLogShiftLock() {
 
   const lockedKeys = new Set();
   state.siteLogs.forEach(l => {
-    if (l.id === editId) return; // Không khóa chính bản ghi đang sửa
+    if (l.id === editId) return;
     if (l.date !== dateVal) return;
     if (shiftVal === 'morning' && ((l.morningWorkers && l.morningWorkers.length) || l.morningWork)) {
       lockedKeys.add(normProjKey(l.project));
@@ -3467,7 +3484,6 @@ async function saveSiteLog(e) {
   btn.disabled = true;
   btn.textContent = 'Đang tải ảnh lên Drive & Lưu Sheets...';
 
-  // Tải từng ảnh mới lên Google Drive trước để lấy link nhẹ
   const finalPhotoUrls = [];
   for (let i = 0; i < state.pendingLogPhotosBase64.length; i++) {
     const src = state.pendingLogPhotosBase64[i];
@@ -3511,8 +3527,8 @@ async function saveSiteLog(e) {
     pushActivityNotif(`Ghi nhật ký ${caTxt} ${proj} ngày ${dateVal} (${workers.length} thợ, ${finalPhotoUrls.length} ảnh)`);
   }
 
-  // Nếu có tích chọn ghi kèm khoản chi phát sinh trong ca
-  if (document.getElementById('log-has-expense').checked) {
+  const hasExpChecked = document.getElementById('log-has-expense').checked;
+  if (hasExpChecked) {
     const expAmt = parseMoneyVal('log-exp-amount');
     const expGrp = document.getElementById('log-exp-group').value;
     const expNote = document.getElementById('log-exp-note').value.trim();
@@ -3551,7 +3567,7 @@ async function saveSiteLog(e) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'saveSingleSiteLog', log: logObj })
       });
-      if (document.getElementById('log-has-expense').checked) {
+      if (hasExpChecked) {
         pushAllToSheets(true);
       }
     } catch (err) {}
