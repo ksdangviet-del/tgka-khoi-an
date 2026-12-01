@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v2.7)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v2.8)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -556,7 +556,7 @@
   <img id="lightbox-img" src="" alt="Ảnh công trình" class="max-w-full max-h-[85dvh] rounded-xl shadow-2xl object-contain" />
 </div>
 
-<!-- MODAL THU CHI (TÌM NHANH CÔNG TRÌNH + TỰ ĐIỀN HẠNG MỤC THEO ĐỐI TÁC + BỎ MẶC ĐỊNH ỨNG CÔNG THỢ) -->
+<!-- MODAL THU CHI -->
 <div id="modal-tx" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-tx')">
   <div class="tgka-bottom-sheet">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -607,7 +607,6 @@
         <input id="tx-amount" type="text" inputmode="numeric" oninput="formatMoneyInput(this)" required placeholder="0" class="num-tab w-full border border-slate-300 rounded-xl px-3 py-2.5 text-[17px] font-extrabold text-orange-600" />
       </div>
 
-      <!-- CHỌN NHANH CÔNG TRÌNH (CÓ Ô GÕ LỌC TẮT + PHÂN NHÓM ĐANG THI CÔNG LÊN ĐẦU) -->
       <div class="rounded-2xl border border-slate-200 p-2.5 bg-slate-50/60 space-y-1.5">
         <div class="flex items-center justify-between gap-2">
           <label id="tx-project-label" class="text-[11px] font-bold text-slate-700">Công trình</label>
@@ -742,7 +741,7 @@
   </div>
 </div>
 
-<!-- MODAL DANH MỤC QUẢN LÝ -->
+<!-- MODAL DANH MỤC QUẢN LÝ (THÊM MỚI & SỬA CÔNG TRÌNH ĐỒNG BỘ 2 CHIỀU DS CÔNG TRÌNH TG) -->
 <div id="modal-catalog" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-catalog')">
   <div class="tgka-bottom-sheet">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -758,8 +757,12 @@
 
       <div id="cat-panel-project" class="space-y-3">
         <form onsubmit="saveProjectItem(event)" class="border border-slate-200 rounded-2xl p-3 space-y-2.5 bg-white">
-          <div class="text-[11px] font-extrabold text-orange-600 uppercase">+ Thêm Công Trình Mới (Tự lưu vào DS CÔNG TRÌNH TG)</div>
-          <div class="grid grid-cols-2 gap-2">
+          <input type="hidden" id="cat-proj-edit-code" value="" />
+          <div class="flex items-center justify-between">
+            <span id="cat-proj-form-title" class="text-[11px] font-extrabold text-orange-600 uppercase">+ Thêm Công Trình Mới (Lưu vào DS CÔNG TRÌNH TG)</span>
+            <button type="button" id="cat-proj-cancel-edit" onclick="resetProjectForm()" class="hidden text-[11px] text-slate-500 underline">Hủy sửa</button>
+          </div>
+          <div id="cat-proj-prefix-row" class="grid grid-cols-2 gap-2">
             <button type="button" id="btn-prefix-tg" onclick="setProjPrefix('TG-')" class="py-2 rounded-xl bg-orange-600 text-white font-bold text-[12px]">Trọn gói (TG-)</button>
             <button type="button" id="btn-prefix-n" onclick="setProjPrefix('N-')" class="py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-[12px]">Nhân công / Ngoài (N-)</button>
           </div>
@@ -769,23 +772,23 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <input id="cat-proj-year" type="text" inputmode="numeric" value="2026" class="num-tab border border-slate-300 rounded-xl px-3 py-2 text-[12px] font-bold" />
-            <input id="cat-proj-value" type="text" inputmode="numeric" oninput="formatMoneyInput(this)" placeholder="Giá trị HĐ (đ)" class="num-tab border border-slate-300 rounded-xl px-3 py-2 text-[12px]" />
+            <input id="cat-proj-value" type="text" inputmode="numeric" oninput="formatMoneyInput(this)" placeholder="Giá trị HĐ gốc (đ)" class="num-tab border border-slate-300 rounded-xl px-3 py-2 text-[12px]" />
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <input id="cat-proj-prev-paid" type="text" inputmode="numeric" oninput="formatMoneyInput(this)" placeholder="Đã thu các năm trước (đ)" class="num-tab border border-slate-300 rounded-xl px-3 py-2 text-[12px]" />
+            <input id="cat-proj-final-value" type="text" inputmode="numeric" oninput="formatMoneyInput(this)" placeholder="Giá trị HĐ quyết toán (đ)" class="num-tab border border-slate-300 rounded-xl px-3 py-2 text-[12px]" />
+            <input id="cat-proj-prev-paid" type="text" inputmode="numeric" oninput="formatMoneyInput(this)" placeholder="Đã thu năm trước (đ)" class="num-tab border border-slate-300 rounded-xl px-3 py-2 text-[12px]" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
             <select id="cat-proj-status" class="border border-slate-300 rounded-xl px-2.5 py-2 text-[12px] font-semibold">
               <option value="Đang thi công">Đang thi công</option>
               <option value="Hoàn thành">Hoàn thành</option>
             </select>
-          </div>
-          <div class="grid grid-cols-2 gap-2 items-center">
-            <label class="text-[11px] font-bold text-slate-600">Ngày bàn giao bảo hành:</label>
-            <input id="cat-proj-handover" type="date" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-[12px]" />
+            <input id="cat-proj-handover" type="date" title="Ngày bàn giao bảo hành" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-[12px]" />
           </div>
           <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-[11px] text-amber-900">
-            Mã tự động: <strong id="cat-proj-code-preview" class="text-orange-600">TG-MOI</strong>
+            Mã công trình: <strong id="cat-proj-code-preview" class="text-orange-600">TG-MOI</strong>
           </div>
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-orange-600 text-white font-extrabold text-[14px]">Lưu Công Trình & Đồng Bộ Sổ Gốc</button>
+          <button type="submit" id="cat-proj-submit-btn" class="w-full py-2.5 rounded-xl bg-orange-600 text-white font-extrabold text-[14px]">Lưu Công Trình & Đồng Bộ Sổ Gốc</button>
         </form>
         <div id="cat-project-list" class="space-y-2"></div>
       </div>
@@ -916,7 +919,7 @@
 <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[140] bg-slate-900/95 text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-xl hidden"></div>
 
 <script>
-// === TGKA KHỞI AN v2.7 MASTER ===
+// === TGKA KHỞI AN v2.8 MASTER ===
 const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố Hà An 3, Phường Hà An, tỉnh Quảng Ninh.';
 const CURRENT_YEAR = new Date().getFullYear() || 2026;
 
@@ -1071,6 +1074,7 @@ let state = {
   pendingLogPhotosBase64: [],
   avatarUploadTargetUser: '',
   rbacEditUser: 'Hiếu KA',
+  deletedTxQueue: JSON.parse(localStorage.getItem('tgka_del_tx_q_v1') || '[]'),
   transactions: JSON.parse(localStorage.getItem('tgka_tx_v2') || '[]'),
   projects: JSON.parse(localStorage.getItem('tgka_proj_v2') || '[]'),
   partners: JSON.parse(localStorage.getItem('tgka_part_v2') || '[]'),
@@ -1158,6 +1162,7 @@ function normalizeTxRecord(t) {
 
 function saveLocalState() {
   localStorage.setItem('tgka_tx_v2', JSON.stringify(state.transactions));
+  localStorage.setItem('tgka_del_tx_q_v1', JSON.stringify(state.deletedTxQueue));
   localStorage.setItem('tgka_proj_v2', JSON.stringify(state.projects));
   localStorage.setItem('tgka_part_v2', JSON.stringify(state.partners));
   localStorage.setItem('tgka_work_v2', JSON.stringify(state.workers));
@@ -1373,6 +1378,7 @@ async function syncFromSheets() {
 async function pushAllToSheets(silentToast) {
   if (!state.gasUrl) { if (!silentToast) openSyncModal(); return; }
   if (!silentToast) showToast('Đang đẩy dữ liệu lên Sheets & Sổ gốc...');
+  const delBatch = state.deletedTxQueue.slice();
   try {
     await fetch(state.gasUrl, {
       method: 'POST',
@@ -1380,6 +1386,7 @@ async function pushAllToSheets(silentToast) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         transactions: state.transactions.map(normalizeTxRecord),
+        deletedTxIds: delBatch,
         projects: state.projects,
         partners: state.partners,
         workers: state.workers,
@@ -1388,9 +1395,11 @@ async function pushAllToSheets(silentToast) {
         avatars: state.avatarsMap
       })
     });
+    state.deletedTxQueue = [];
+    saveLocalState();
     if (!silentToast) {
       playVietinBankChime();
-      showToast('Đã đồng bộ lên Sheets & ghi nối vào sổ gốc!');
+      showToast('Đã đồng bộ 2 chiều lên Sheets & Sổ gốc!');
     }
   } catch (e) {
     if (!silentToast) showToast('Lỗi khi đẩy dữ liệu lên Sheets');
@@ -1555,7 +1564,7 @@ function renderTransactions() {
   }).join('');
 }
 
-// === SẮP XẾP CÔNG TRÌNH THÔNG MINH (ĐANG THI CÔNG LÊN ĐẦU + NĂM MỚI NHẤT TRƯỚC) ===
+// === SẮP XẾP CÔNG TRÌNH THÔNG MINH ===
 function getSortedProjects() {
   return state.projects.slice().sort((a, b) => {
     const aDone = stripAccent(a.status).includes('HOAN THANH') ? 1 : 0;
@@ -1599,7 +1608,6 @@ function populateTxProjectSelect(forcedVal) {
   }
 }
 
-// === TỰ ĐỘNG ĐIỀN HẠNG MỤC & NỘI DUNG KHI CHỌN ĐỐI TÁC ===
 function handleTxPartnerChange() {
   const ptName = document.getElementById('tx-partner').value;
   const catSel = document.getElementById('tx-category');
@@ -1608,7 +1616,6 @@ function handleTxPartnerChange() {
 
   const matchedCat = state.partnerCategoryMap[ptName] || DEFAULT_PARTNER_CATEGORY_MAP[ptName];
   if (matchedCat) {
-    // Đảm bảo option tồn tại trong dropdown Hạng mục
     const exists = Array.from(catSel.options).some(o => o.value === matchedCat);
     if (!exists) {
       const opt = document.createElement('option');
@@ -1758,6 +1765,7 @@ function confirmPartnerSettlement() {
   const todayStr = new Date().toISOString().slice(0, 10);
   const oldIds = new Set(state.settleUnassignedTxs.map(t => t.id));
 
+  state.settleUnassignedTxs.forEach(oldT => { state.deletedTxQueue.push(oldT); });
   state.transactions = state.transactions.filter(t => !oldIds.has(t.id));
 
   allocations.forEach((al, idx) => {
@@ -3038,7 +3046,6 @@ function openTxModal(editObj) {
   document.getElementById('tx-partner').innerHTML = '<option value="">-- Không chọn --</option>' +
     uniquePtNames.map(name => `<option value="${name}">${name}</option>`).join('');
 
-  // Bỏ mặc định "Ứng công thợ", đặt dòng đầu tiên là "-- Chọn hạng mục --"
   const cats = Array.from(new Set([...state.projectCategories, ...FALLBACK_PROJECT_CATEGORIES]));
   document.getElementById('tx-category').innerHTML = '<option value="">-- Chọn hạng mục --</option>' +
     cats.map(c => `<option value="${c}">${c}</option>`).join('') +
@@ -3125,7 +3132,7 @@ function saveTransaction(e) {
   renderDashboard();
   pushAllToSheets(true);
   playVietinBankChime();
-  showToast('Đã lưu giao dịch & tự động ghi vào cuối NHẬP LIỆU');
+  showToast('Đã lưu giao dịch & đồng bộ 2 chiều lên NHẬP LIỆU');
 }
 
 function editTransaction(id) {
@@ -3135,13 +3142,16 @@ function editTransaction(id) {
 
 function deleteTransaction(id) {
   const item = state.transactions.find(x => x.id === id);
-  if (!confirm('Xóa giao dịch này?')) return;
+  if (!confirm('Xóa giao dịch này trên cả App và NHẬP LIỆU?')) return;
+  if (item) {
+    state.deletedTxQueue.push(item);
+    pushActivityNotif(`Xóa giao dịch ${item.type}: ${fmtExact(item.amount)} (${item.note})`);
+  }
   state.transactions = state.transactions.filter(x => x.id !== id);
-  if (item) pushActivityNotif(`Xóa giao dịch ${item.type}: ${fmtExact(item.amount)} (${item.note})`);
   saveLocalState();
   renderDashboard();
   pushAllToSheets(true);
-  showToast('Đã xóa giao dịch');
+  showToast('Đã xóa giao dịch trên App & đồng bộ xóa trên NHẬP LIỆU');
 }
 
 // === NHẬT KÝ CÔNG TRÌNH ===
@@ -3382,7 +3392,7 @@ async function saveSiteLog(e) {
   }
 }
 
-// === DANH MỤC QUẢN LÝ ===
+// === DANH MỤC QUẢN LÝ (THÊM MỚI & SỬA CÔNG TRÌNH ĐỒNG BỘ 2 CHIỀU DS CÔNG TRÌNH TG) ===
 function setProjPrefix(pre) {
   state.projPrefix = pre;
   document.getElementById('btn-prefix-tg').className = pre === 'TG-' ? 'py-2 rounded-xl bg-orange-600 text-white font-bold text-[12px]' : 'py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-[12px]';
@@ -3391,10 +3401,52 @@ function setProjPrefix(pre) {
 }
 
 function previewProjectCode() {
+  const editCode = document.getElementById('cat-proj-edit-code').value;
+  if (editCode) {
+    document.getElementById('cat-proj-code-preview').textContent = editCode;
+    return;
+  }
   const cust = document.getElementById('cat-proj-customer').value.trim().toUpperCase();
   const addr = document.getElementById('cat-proj-address').value.trim().toUpperCase();
   const shortAddr = addr.split(/\s+/).map(w => w[0]).join('');
   document.getElementById('cat-proj-code-preview').textContent = state.projPrefix + (cust || 'MOI') + (shortAddr ? ' ' + shortAddr : '');
+}
+
+function editProjectForm(code) {
+  const p = state.projects.find(x => x.code === code);
+  if (!p) return;
+  document.getElementById('cat-proj-edit-code').value = p.code;
+  document.getElementById('cat-proj-form-title').textContent = '✎ Đang sửa công trình: ' + p.code;
+  document.getElementById('cat-proj-cancel-edit').classList.remove('hidden');
+  document.getElementById('cat-proj-prefix-row').classList.add('hidden');
+  document.getElementById('cat-proj-customer').value = p.customer || '';
+  document.getElementById('cat-proj-address').value = p.address || '';
+  document.getElementById('cat-proj-year').value = p.year || CURRENT_YEAR;
+  setMoneyInputValue('cat-proj-value', p.contractValue);
+  setMoneyInputValue('cat-proj-final-value', p.finalContractValue);
+  setMoneyInputValue('cat-proj-prev-paid', p.openingPaid);
+  document.getElementById('cat-proj-status').value = p.status || 'Đang thi công';
+  document.getElementById('cat-proj-handover').value = p.handoverDate || '';
+  document.getElementById('cat-proj-code-preview').textContent = p.code;
+  document.getElementById('cat-proj-submit-btn').textContent = 'Lưu Cập Nhật Công Trình & Đồng Bộ Sổ Gốc';
+  document.querySelector('#modal-catalog .tgka-sheet-body').scrollTop = 0;
+}
+
+function resetProjectForm() {
+  document.getElementById('cat-proj-edit-code').value = '';
+  document.getElementById('cat-proj-form-title').textContent = '+ Thêm Công Trình Mới (Lưu vào DS CÔNG TRÌNH TG)';
+  document.getElementById('cat-proj-cancel-edit').classList.add('hidden');
+  document.getElementById('cat-proj-prefix-row').classList.remove('hidden');
+  document.getElementById('cat-proj-customer').value = '';
+  document.getElementById('cat-proj-address').value = '';
+  document.getElementById('cat-proj-year').value = CURRENT_YEAR;
+  document.getElementById('cat-proj-value').value = '';
+  document.getElementById('cat-proj-final-value').value = '';
+  document.getElementById('cat-proj-prev-paid').value = '';
+  document.getElementById('cat-proj-status').value = 'Đang thi công';
+  document.getElementById('cat-proj-handover').value = '';
+  document.getElementById('cat-proj-submit-btn').textContent = 'Lưu Công Trình & Đồng Bộ Sổ Gốc';
+  previewProjectCode();
 }
 
 function previewWorkerRole() {
@@ -3404,6 +3456,7 @@ function previewWorkerRole() {
 }
 
 function openCatalogModal() {
+  resetProjectForm();
   switchCatalogTab('project');
   renderCatalogLists();
   openModal('modal-catalog');
@@ -3515,11 +3568,12 @@ function renderCatalogLists() {
     <div class="flex items-center justify-between border border-slate-200 rounded-xl p-2.5 bg-white gap-2">
       <div class="min-w-0">
         <div class="font-extrabold text-[13px] text-slate-900 truncate">${p.code}</div>
-        <div class="num-tab text-[11px] text-slate-500 truncate">${p.customer} (${p.year}) • HĐ: ${(Number(p.contractValue)||0).toLocaleString('vi-VN')} ₫</div>
+        <div class="num-tab text-[11px] text-slate-500 truncate">${p.customer} (${p.year}) • HĐ: ${(Number(p.finalContractValue) || Number(p.contractValue) || 0).toLocaleString('vi-VN')} ₫</div>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="toggleProjectStatus('${p.code}')" class="px-2 py-1 rounded-lg font-bold text-[10px] whitespace-nowrap ${p.status === 'Hoàn thành' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}">${p.status || 'Đang thi công'}</button>
-        <button type="button" onclick="deleteProject('${p.code}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold text-[10px] whitespace-nowrap">Xóa</button>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" onclick="editProjectForm('${p.code.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px] whitespace-nowrap">Sửa</button>
+        <button type="button" onclick="toggleProjectStatus('${p.code.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-lg font-bold text-[10px] whitespace-nowrap ${p.status === 'Hoàn thành' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}">${p.status || 'Đang thi công'}</button>
+        <button type="button" onclick="deleteProject('${p.code.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold text-[10px] whitespace-nowrap">Xóa</button>
       </div>
     </div>
   `).join('');
@@ -3553,25 +3607,40 @@ function renderCatalogLists() {
 
 function saveProjectItem(e) {
   e.preventDefault();
-  const code = document.getElementById('cat-proj-code-preview').textContent;
-  state.projects.unshift({
+  const editCode = document.getElementById('cat-proj-edit-code').value;
+  const code = editCode || document.getElementById('cat-proj-code-preview').textContent;
+  const projObj = {
     code,
     customer: document.getElementById('cat-proj-customer').value.trim(),
     address: document.getElementById('cat-proj-address').value.trim(),
     year: Number(document.getElementById('cat-proj-year').value) || CURRENT_YEAR,
     contractValue: parseMoneyVal('cat-proj-value'),
-    finalContractValue: 0,
+    finalContractValue: parseMoneyVal('cat-proj-final-value'),
     openingPaid: parseMoneyVal('cat-proj-prev-paid'),
     status: document.getElementById('cat-proj-status').value,
     handoverDate: document.getElementById('cat-proj-handover').value || '',
     settlementNote: ''
-  });
+  };
+
+  if (editCode) {
+    const idx = state.projects.findIndex(p => p.code === editCode);
+    if (idx >= 0) {
+      projObj.settlementNote = state.projects[idx].settlementNote || '';
+      state.projects[idx] = projObj;
+    }
+    pushActivityNotif(`Cập nhật công trình ${code} (${projObj.customer})`);
+  } else {
+    state.projects.unshift(projObj);
+    pushActivityNotif(`Thêm công trình mới ${code} (${projObj.customer})`);
+  }
+
+  resetProjectForm();
   saveLocalState();
   renderCatalogLists();
   renderDashboard();
   pushAllToSheets(true);
   playVietinBankChime();
-  showToast('Đã lưu công trình ' + code + ' & chèn vào DS CÔNG TRÌNH TG');
+  showToast((editCode ? 'Đã cập nhật ' : 'Đã lưu công trình ') + code + ' & đồng bộ DS CÔNG TRÌNH TG');
 }
 
 function deleteProject(code) {
