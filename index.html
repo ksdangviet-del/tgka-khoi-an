@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v3.4)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v3.5)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -532,17 +532,17 @@
   </div>
 </div>
 
-<!-- MODAL TÁCH QUỸ ỨNG CÔNG THỢ CHUNG (QUYỂN KA) VÀO TỪNG THỢ CUỐI NĂM -->
+<!-- MODAL TÁCH QUỸ ỨNG CÔNG THỢ CHUNG (QUYỂN KA) VÀO TỪNG THỢ THEO TỪNG NĂM -->
 <div id="modal-worker-advance-split" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-worker-advance-split')">
   <div class="tgka-bottom-sheet">
     <div class="bg-slate-800 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
-      <h3 class="font-extrabold text-[15px]">Tách Tiền Ứng Công Thợ Vào Từng Thợ</h3>
+      <h3 id="wk-split-modal-title" class="font-extrabold text-[15px]">Tách Tiền Ứng Công Thợ Vào Từng Thợ</h3>
       <button type="button" onclick="closeModal('modal-worker-advance-split')" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
     </div>
     <div class="tgka-sheet-body space-y-3">
       <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 space-y-1 text-[12px]">
-        <div class="flex justify-between"><span>Tổng tiền Quyển KA nhận ứng công thợ:</span><strong id="wk-split-total-pool" class="num-tab text-orange-600">0 ₫</strong></div>
-        <div class="flex justify-between"><span>Tổng đã phân bổ cho đội thợ:</span><strong id="wk-split-allocated" class="num-tab text-emerald-600">0 ₫</strong></div>
+        <div class="flex justify-between"><span>Tổng tiền Quyển KA nhận ứng (<strong id="wk-split-yr-label">2026</strong>):</span><strong id="wk-split-total-pool" class="num-tab text-orange-600">0 ₫</strong></div>
+        <div class="flex justify-between"><span>Tổng đã phân bổ cho đội thợ (<strong id="wk-split-yr-label-2">2026</strong>):</span><strong id="wk-split-allocated" class="num-tab text-emerald-600">0 ₫</strong></div>
         <div class="flex justify-between border-t border-amber-200 pt-1"><span>Còn lại chưa tách cho thợ:</span><strong id="wk-split-remaining" class="num-tab text-slate-800">0 ₫</strong></div>
       </div>
       <div id="wk-split-list" class="space-y-1.5 max-h-64 overflow-y-auto"></div>
@@ -582,7 +582,7 @@
   <img id="lightbox-img" src="" alt="Ảnh công trình" class="max-w-full max-h-[85dvh] rounded-xl shadow-2xl object-contain" />
 </div>
 
-<!-- MODAL THU CHI (TÁCH BIỆT THANH TOÁN CÔNG NỢ ĐT VS BẢO HÀNH / SỬA CHỮA) -->
+<!-- MODAL THU CHI -->
 <div id="modal-tx" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-tx')">
   <div class="tgka-bottom-sheet">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -640,7 +640,6 @@
           <input id="tx-project-quick-search" type="text" oninput="populateTxProjectSelect()" placeholder="🔍 Gõ tắt tìm CT..." class="w-36 bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px]" />
         </div>
         <select id="tx-project" onchange="refreshTxCategoryOptions()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-[12.5px] font-bold"></select>
-        <!-- GỢI Ý NHANH KHI CHỌN CÔNG TRÌNH HOÀN THÀNH -->
         <div id="tx-completed-proj-hint" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-2 text-[11px] text-blue-900 space-y-1.5">
           <div class="font-bold">ℹ️ Công trình này đã Hoàn thành. Chọn nhanh mục đích chi để hạch toán chuẩn:</div>
           <div class="flex flex-wrap gap-1.5">
@@ -794,7 +793,7 @@
   </div>
 </div>
 
-<!-- MODAL DANH MỤC QUẢN LÝ -->
+<!-- MODAL DANH MỤC QUẢN LÝ (CÓ HỘP CHỌN MÃ CÔNG TRÌNH SẴN Ở TAB ĐỐI TÁC) -->
 <div id="modal-catalog" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-catalog')">
   <div class="tgka-bottom-sheet">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -858,7 +857,9 @@
             <input id="cat-partner-cat" type="text" placeholder="Hạng mục (VLXD, Sắt...)" class="border border-slate-300 rounded-xl px-3 py-2 text-[12px]" />
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <input id="cat-partner-project" type="text" placeholder="Mã công trình (nếu khoán)" class="border border-slate-300 rounded-xl px-3 py-2 text-[12px]" />
+            <select id="cat-partner-project" class="bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-[12px] font-semibold">
+              <option value="">-- Áp dụng chung nhiều CT --</option>
+            </select>
             <input id="cat-partner-value" type="text" inputmode="numeric" oninput="formatMoneyInput(this)" placeholder="Giá trị hợp đồng / khoán (đ)" class="num-tab border border-slate-300 rounded-xl px-3 py-2 text-[12px]" />
           </div>
           <button type="submit" class="w-full py-2.5 rounded-xl bg-orange-600 text-white font-extrabold text-[14px]">Lưu Đối Tác & Đồng Bộ Sheets</button>
@@ -968,7 +969,7 @@
 <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[140] bg-slate-900/95 text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-xl hidden"></div>
 
 <script>
-// === TGKA KHỞI AN v3.4 MASTER (TÁCH BIỆT THANH TOÁN CÔNG NỢ ĐT VS BẢO HÀNH / SỬA CHỮA) ===
+// === TGKA KHỞI AN v3.5 MASTER ===
 const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố Hà An 3, Phường Hà An, tỉnh Quảng Ninh.';
 
 (function generateAppleTouchIcon() {
@@ -1107,7 +1108,9 @@ let state = {
   soundEnabled: localStorage.getItem('tgka_sound_enabled') !== '0',
   hideAmounts: localStorage.getItem('tgka_hide_amounts') === '1',
   selectedYear: Number(localStorage.getItem('tgka_selected_year')) || new Date().getFullYear() || 2026,
+  payrollYearFilter: Number(localStorage.getItem('tgka_selected_year')) || 2026,
   fiscalRanges: JSON.parse(localStorage.getItem('tgka_fiscal_ranges_v1') || JSON.stringify(DEFAULT_FISCAL_RANGES)),
+  workerAdvByYear: JSON.parse(localStorage.getItem('tgka_wk_adv_by_year_v1') || '{}'),
   period: 'month',
   projPrefix: 'TG-',
   activeReport: '',
@@ -1259,6 +1262,7 @@ function saveLocalState() {
   localStorage.setItem('tgka_pt_cat_map_v3', JSON.stringify(state.partnerCategoryMap));
   localStorage.setItem('tgka_cat_note_map_v3', JSON.stringify(state.categoryNoteMap));
   localStorage.setItem('tgka_vp_bhxh_v3', JSON.stringify(state.vpBhxhMap));
+  localStorage.setItem('tgka_wk_adv_by_year_v1', JSON.stringify(state.workerAdvByYear));
   localStorage.setItem('tgka_notifs_v3', JSON.stringify(state.activityLog.slice(0, 60)));
 }
 
@@ -1361,6 +1365,7 @@ function toggleHideAmounts() {
 
 function setSelectedYear(yr) {
   state.selectedYear = Number(yr) || 2026;
+  state.payrollYearFilter = state.selectedYear;
   localStorage.setItem('tgka_selected_year', String(state.selectedYear));
   renderDashboard();
   if (state.activeReport) renderActiveReport();
@@ -1530,10 +1535,11 @@ function filterByPeriod(dateStr) {
   return true;
 }
 
-function getSelectedYearProjectSet() {
+function getSelectedYearProjectSet(yrOverride) {
+  const yrTarget = yrOverride || state.selectedYear;
   const set = new Set();
   state.projects.forEach(p => {
-    if (Number(p.year) === state.selectedYear && normProjKey(p.code) !== 'KHACHLE') {
+    if (Number(p.year) === Number(yrTarget) && normProjKey(p.code) !== 'KHACHLE') {
       set.add(normProjKey(p.code));
     }
   });
@@ -1555,22 +1561,26 @@ function renderDashboard() {
 
   const yr = state.selectedYear;
   const yrProjs = state.projects.filter(p => Number(p.year) === yr && normProjKey(p.code) !== 'KHACHLE');
-  const yrKeys = getSelectedYearProjectSet();
+  const yrKeys = getSelectedYearProjectSet(yr);
 
   const totalContractYr = yrProjs.reduce((s, p) => s + (Number(p.finalContractValue) || Number(p.contractValue) || 0), 0);
   const openingCollectedYr = yrProjs.reduce((s, p) => s + (Number(p.openingPaid) || 0), 0);
 
   const periodTxs = state.transactions.filter(t => filterByPeriod(t.date));
-  const incInPeriodYr = periodTxs
-    .filter(t => t.type === 'Thu' && t.project && yrKeys.has(normProjKey(t.project)))
-    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
-
   const includeOpening = (state.period === 'year' || state.period === 'all');
+
+  const incInPeriodYr = (state.period === 'year'
+    ? state.transactions.filter(t => t.type === 'Thu' && t.project && yrKeys.has(normProjKey(t.project)))
+    : periodTxs.filter(t => t.type === 'Thu' && t.project && yrKeys.has(normProjKey(t.project)))
+  ).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
   const totalIncYr = incInPeriodYr + (includeOpening ? openingCollectedYr : 0);
 
-  const expDirectYr = periodTxs
-    .filter(t => t.type === 'Chi' && t.project && yrKeys.has(normProjKey(t.project)))
-    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const expDirectYr = (state.period === 'year'
+    ? state.transactions.filter(t => t.type === 'Chi' && t.project && yrKeys.has(normProjKey(t.project)))
+    : periodTxs.filter(t => t.type === 'Chi' && t.project && yrKeys.has(normProjKey(t.project)))
+  ).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
   const openingDirectPartnerYr = includeOpening
     ? state.partners.filter(pt => pt.project && yrKeys.has(normProjKey(pt.project))).reduce((s, pt) => s + (Number(pt.openingPaidPartner) || 0), 0)
     : 0;
@@ -1826,7 +1836,6 @@ function handleTxPartnerChange() {
   refreshTxCategoryOptions();
   if (!ptName) return;
 
-  // Nếu đang chọn công trình đã Hoàn thành + chọn Đối tác -> tự gợi ý Thanh toán công nợ ĐT
   const pMeta = projCode ? state.projects.find(p => normProjKey(p.code) === normProjKey(projCode)) : null;
   const isCompletedProj = pMeta && stripAccent(pMeta.status).includes('HOAN THANH');
   if (isCompletedProj) {
@@ -2044,10 +2053,11 @@ function confirmPartnerSettlement() {
   showToast(`Đã quyết toán & tách ${fmtExact(sum)} cho đối tác ${pName}`);
 }
 
-// === QUỸ ỨNG CÔNG THỢ CHUNG (QUYỂN KA) & TÁCH CHO TỪNG THỢ CUỐI NĂM ===
-function getWorkerAdvancePoolTotal() {
+// === QUỸ ỨNG CÔNG THỢ CHUNG (QUYỂN KA) TÁCH RIÊNG THEO TỪNG NĂM ===
+function getWorkerAdvancePoolByYear(yr) {
+  const targetYr = Number(yr) || state.selectedYear;
   return state.transactions
-    .filter(t => t.type === 'Ứng' && t.recipient === 'Quyển KA' && (
+    .filter(t => isDateInFiscalYear(t.date, targetYr) && t.type === 'Ứng' && t.recipient === 'Quyển KA' && (
       stripAccent(t.category).includes('UNG CONG THO') ||
       stripAccent(t.note).includes('UNG CONG THO') ||
       t.staff === 'Việt KA'
@@ -2055,17 +2065,42 @@ function getWorkerAdvancePoolTotal() {
     .reduce((s, t) => s + (Number(t.amount) || 0), 0);
 }
 
+function getWorkerAdvanceAllocatedForYear(yr) {
+  const yKey = String(yr || state.payrollYearFilter || state.selectedYear);
+  const yrMap = state.workerAdvByYear[yKey] || {};
+  if (Object.keys(yrMap).length > 0) {
+    return Object.values(yrMap).reduce((s, v) => s + (Number(v) || 0), 0);
+  }
+  if (Number(yKey) === 2026) {
+    return state.workers.reduce((s, w) => s + (Number(w.advance) || 0), 0);
+  }
+  return 0;
+}
+
+function getSingleWorkerAdvanceForYear(w, yr) {
+  const yKey = String(yr || state.payrollYearFilter || state.selectedYear);
+  const yrMap = state.workerAdvByYear[yKey];
+  if (yrMap && yrMap[w.id] !== undefined) return Number(yrMap[w.id]) || 0;
+  if (Number(yKey) === 2026) return Number(w.advance) || 0;
+  return 0;
+}
+
 function openWorkerAdvanceSplitModal() {
-  const poolTotal = getWorkerAdvancePoolTotal();
+  const yr = state.payrollYearFilter || state.selectedYear;
+  const poolTotal = getWorkerAdvancePoolByYear(yr);
+  document.getElementById('wk-split-modal-title').textContent = `Tách Tiền Ứng Công Thợ Năm ${yr}`;
+  document.getElementById('wk-split-yr-label').textContent = yr;
+  document.getElementById('wk-split-yr-label-2').textContent = yr;
   document.getElementById('wk-split-total-pool').textContent = fmtExact(poolTotal);
 
   document.getElementById('wk-split-list').innerHTML = state.workers.map((w, idx) => {
-    const curAdv = Number(w.advance) || 0;
+    const curAdv = getSingleWorkerAdvanceForYear(w, yr);
+    const rateShow = (yr === 2025 && Number(w.baseRate2025) > 0) ? Number(w.baseRate2025) : (Number(w.dailyRate) || 0);
     return `
       <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 text-[12px]">
         <div class="min-w-0">
-          <div class="font-extrabold text-slate-900 whitespace-nowrap">${w.name} <span class="text-[10px] font-bold text-orange-600">• ${autoClassifyWorkerRole(w.name, w.dailyRate)}</span></div>
-          <div class="num-tab text-[10px] text-slate-500">Đơn giá: ${(Number(w.dailyRate)||0).toLocaleString('vi-VN')} ₫/công</div>
+          <div class="font-extrabold text-slate-900 whitespace-nowrap">${w.name} <span class="text-[10px] font-bold text-orange-600">• ${autoClassifyWorkerRole(w.name, rateShow)}</span></div>
+          <div class="num-tab text-[10px] text-slate-500">Đơn giá ${yr}: ${rateShow.toLocaleString('vi-VN')} ₫/công</div>
         </div>
         <input type="text" inputmode="numeric" data-wk-split-idx="${idx}" value="${curAdv > 0 ? curAdv.toLocaleString('vi-VN') : ''}" oninput="formatMoneyInput(this);recalcWorkerAdvanceSplit();" placeholder="0" class="wk-split-inp num-tab w-32 text-right bg-white border border-slate-300 rounded-lg px-2 py-1 font-extrabold text-orange-600 shrink-0" />
       </div>
@@ -2077,7 +2112,8 @@ function openWorkerAdvanceSplitModal() {
 }
 
 function recalcWorkerAdvanceSplit() {
-  const poolTotal = getWorkerAdvancePoolTotal();
+  const yr = state.payrollYearFilter || state.selectedYear;
+  const poolTotal = getWorkerAdvancePoolByYear(yr);
   let sum = 0;
   document.querySelectorAll('.wk-split-inp').forEach(inp => { sum += parseMoneyVal(inp); });
   const rem = poolTotal - sum;
@@ -2088,18 +2124,26 @@ function recalcWorkerAdvanceSplit() {
 }
 
 function confirmWorkerAdvanceSplit() {
+  const yr = state.payrollYearFilter || state.selectedYear;
+  const yKey = String(yr);
+  if (!state.workerAdvByYear[yKey]) state.workerAdvByYear[yKey] = {};
+
   document.querySelectorAll('.wk-split-inp').forEach(inp => {
     const idx = Number(inp.dataset.wkSplitIdx);
     const val = parseMoneyVal(inp);
-    if (state.workers[idx]) state.workers[idx].advance = val;
+    const w = state.workers[idx];
+    if (w) {
+      state.workerAdvByYear[yKey][w.id] = val;
+      if (yr === 2026) w.advance = val;
+    }
   });
-  pushActivityNotif(`Cập nhật phân bổ tạm ứng công thợ cuối năm cho ${state.workers.length} thợ`);
+  pushActivityNotif(`Cập nhật phân bổ tạm ứng công thợ năm ${yr} cho ${state.workers.length} thợ`);
   saveLocalState();
   closeModal('modal-worker-advance-split');
   renderActiveReport();
   pushAllToSheets(true);
   playVietinBankChime();
-  showToast('Đã lưu phân bổ tạm ứng từng thợ & đồng bộ Sheets');
+  showToast(`Đã lưu phân bổ tạm ứng thợ năm ${yr} & đồng bộ Sheets`);
 }
 
 function getStaffCashBalances() {
@@ -2161,6 +2205,7 @@ function computeMonthlyPayrollData(ym) {
   const mo = Number(moStr) || 11;
   const diffMonths = (yr - 2026) * 12 + (mo - 11);
   const stepAdd = diffMonths * 100000;
+  const pYr = state.payrollYearFilter || yr;
 
   const vpStaff = (state.officeStaff && state.officeStaff.length)
     ? state.officeStaff.map(o => ({
@@ -2183,11 +2228,11 @@ function computeMonthlyPayrollData(ym) {
   });
 
   const wRows = state.workers.map(w => {
-    const days = workerDays[w.name] || 0;
-    const rate = Number(w.dailyRate) || 0;
+    const days = pYr === 2025 ? (Number(w.days2025) || 0) : (workerDays[w.name] || 0);
+    const rate = (pYr === 2025 && Number(w.baseRate2025) > 0) ? Number(w.baseRate2025) : (Number(w.dailyRate) || 0);
     const role = autoClassifyWorkerRole(w.name, rate);
     const gross = days * rate;
-    const adv = Number(w.advance) || 0;
+    const adv = getSingleWorkerAdvanceForYear(w, pYr);
     const isDuan = stripAccent(w.name) === 'DUAN';
     const bhxh = isDuan ? (Number(w.bhxh) || 0) : 0;
     return { w, role, days, rate, gross, adv, bhxh, isDuan, net: Math.max(0, gross - adv) };
@@ -2292,6 +2337,7 @@ function openReport(type) {
     return;
   }
   state.activeReport = type;
+  if (type === 'payroll') state.payrollYearFilter = state.selectedYear;
   const titles = {
     projects: 'Danh Sách Công Trình & Công Nợ',
     partners: 'Báo Cáo Công Nợ Đối Tác',
@@ -2306,7 +2352,6 @@ function openReport(type) {
   openModal('modal-report');
 }
 
-// Phân biệt rõ: Thanh toán công nợ ĐT cũ vs Chi phí Bảo hành / Sửa chữa phát sinh
 function isPartnerDebtSettlementTx(t) {
   const cUp = stripAccent(t.category);
   const nUp = stripAccent(t.note);
@@ -2315,8 +2360,8 @@ function isPartnerDebtSettlementTx(t) {
 
 function computeFinanceSummaryMetrics(selYr) {
   const fiscalTxs = state.transactions.filter(t => isDateInFiscalYear(t.date, selYr));
-  const selYearKeys = getSelectedYearProjectSet();
-  const selYearProjs = state.projects.filter(p => Number(p.year) === selYr && normProjKey(p.code) !== 'KHACHLE');
+  const selYearKeys = getSelectedYearProjectSet(selYr);
+  const selYearProjs = state.projects.filter(p => Number(p.year) === Number(selYr) && normProjKey(p.code) !== 'KHACHLE');
 
   // 1. Tổng doanh thu HĐ niên độ
   const totContractYr = selYearProjs.reduce((s, p) => s + (Number(p.finalContractValue) || Number(p.contractValue) || 0), 0);
@@ -2325,16 +2370,18 @@ function computeFinanceSummaryMetrics(selYr) {
     + selYearProjs.reduce((s, p) => s + (Number(p.openingPaid) || 0), 0);
   // 3. Công nợ KH niên độ còn phải thu
   const debtYr = Math.max(0, totContractYr - totIncYr);
-  // 4. Tổng chi trực tiếp CT niên độ
-  const totExpProjYr = fiscalTxs.filter(t => t.type === 'Chi' && t.project && selYearKeys.has(normProjKey(t.project))).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  // 4. Tổng chi trực tiếp CT niên độ: tính toàn bộ phiếu Chi gắn với công trình thuộc niên độ selYr (bao gồm chi khởi công trước Tết)
+  const totExpProjYr = state.transactions
+    .filter(t => t.type === 'Chi' && t.project && selYearKeys.has(normProjKey(t.project)))
+    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
   // 5. Chi phí nội bộ 4 nhóm
   const intGroups = getInternalExpenseBreakdown(fiscalTxs);
   const totExpInternal = Object.values(intGroups).reduce((s, v) => s + v, 0);
-  // 6. Tổng chi thực tế công ty trong kỳ (CT năm + Nội bộ 4 nhóm)
+  // 6. Tổng chi thực tế công ty trong kỳ (4+5)
   const totExpAll = totExpProjYr + totExpInternal;
 
-  // Thu công nợ năm cũ (< selYr) & Chi sửa chữa/bảo hành các CT năm cũ (< selYr, trạng thái Hoàn thành, loại trừ Thanh toán công nợ ĐT)
-  const oldCompletedProjs = state.projects.filter(p => Number(p.year) < selYr && stripAccent(p.status).includes('HOAN THANH'));
+  // Thu công nợ năm cũ (< selYr) & Chi sửa chữa/bảo hành các CT năm cũ (< selYr, trạng thái Hoàn thành)
+  const oldCompletedProjs = state.projects.filter(p => Number(p.year) < Number(selYr) && stripAccent(p.status).includes('HOAN THANH'));
   const oldCompletedKeys = new Set(oldCompletedProjs.map(p => normProjKey(p.code)));
   const oldDebtCollectedInYear = fiscalTxs
     .filter(t => t.type === 'Thu' && t.project && !selYearKeys.has(normProjKey(t.project)) && normProjKey(t.project) !== 'KHACHLE')
@@ -2350,8 +2397,8 @@ function computeFinanceSummaryMetrics(selYr) {
   const grossContractProfit = totContractYr - totExpProjYr;
   // 8. Lãi ròng hợp đồng năm = Giá trị HĐ - (Tổng chi phí trực tiếp CT + Chi phí nội bộ 4 nhóm)
   const netContractProfit = totContractYr - (totExpProjYr + totExpInternal);
-  // 9. Lãi ròng công ty năm = (Tổng thu CT năm hiện tại + Thu công nợ năm cũ) - Tổng chi phí trực tiếp CT - Chi phí nội bộ 4 nhóm - Tổng chi bảo hành/sửa chữa các CT năm cũ
-  const netCompanyProfit = (totIncYr + oldDebtCollectedInYear) - totExpProjYr - totExpInternal - oldCompletedWarrantyExp;
+  // 9. Lãi ròng công ty năm = Tổng doanh thu HĐ niên độ + Thu công nợ năm cũ - Tổng chi thực tế công ty kỳ (4+5) - Tổng chi phí sửa chữa bảo hành
+  const netCompanyProfit = (totContractYr + oldDebtCollectedInYear) - totExpAll - oldCompletedWarrantyExp;
   // 10. Tồn quỹ thực tế hiện có (Lũy kế)
   const cashActual = getStaffCashBalances().reduce((s, b) => s + b.bal, 0);
 
@@ -2561,23 +2608,30 @@ function renderActiveReport() {
   }
 
   if (type === 'payroll') {
+    const pYr = state.payrollYearFilter || selYr;
     const info = computeMonthlyPayrollData(state.payrollMonth);
-    const workerAdvancePool = getWorkerAdvancePoolTotal();
-    const workerAllocatedSum = state.workers.reduce((s, w) => s + (Number(w.advance) || 0), 0);
+    const workerAdvancePool = getWorkerAdvancePoolByYear(pYr);
+    const workerAllocatedSum = getWorkerAdvanceAllocatedForYear(pYr);
 
     body.innerHTML = `
       <div class="tgka-card p-3 space-y-2 bg-orange-50/60 border-orange-200">
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="text-[10.5px] font-extrabold uppercase text-orange-800">💰 Quỹ Ứng Công Thợ Chung (Quyển KA nhận ứng)</div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10.5px] font-extrabold uppercase text-orange-800">💰 Quỹ Ứng Công Thợ Chung (Quyển KA)</span>
+              <select onchange="state.payrollYearFilter=Number(this.value);renderActiveReport();" class="num-tab bg-white border border-orange-300 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold text-orange-700">
+                <option value="2026" ${pYr === 2026 ? 'selected' : ''}>Năm 2026</option>
+                <option value="2025" ${pYr === 2025 ? 'selected' : ''}>Năm 2025</option>
+              </select>
+            </div>
             <div class="num-tab text-[16px] font-extrabold text-orange-600 mt-0.5">${fmtExact(workerAdvancePool)}</div>
           </div>
           <button type="button" onclick="openWorkerAdvanceSplitModal()" class="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] shrink-0 whitespace-nowrap shadow-xs">
-            ⚖️ Tách vào từng thợ
+            ⚖️ Tách vào từng thợ (${pYr})
           </button>
         </div>
         <div class="flex justify-between text-[11px] text-slate-600 pt-1 border-t border-orange-200/70">
-          <span>Đã trừ tạm ứng từng thợ: <strong class="num-tab text-emerald-700">${fmtExact(workerAllocatedSum)}</strong></span>
+          <span>Đã tách cho thợ (${pYr}): <strong class="num-tab text-emerald-700">${fmtExact(workerAllocatedSum)}</strong></span>
           <span>Còn lại chưa tách: <strong class="num-tab text-slate-900">${fmtExact(workerAdvancePool - workerAllocatedSum)}</strong></span>
         </div>
       </div>
@@ -2617,7 +2671,7 @@ function renderActiveReport() {
       </div>
 
       <div class="tgka-card p-3 space-y-2">
-        <div class="font-extrabold text-[13px] text-orange-600">2. Bảng Lương Đội Thợ (${info.wRows.length} người — Duẩn đóng BHXH)</div>
+        <div class="font-extrabold text-[13px] text-orange-600">2. Bảng Lương Đội Thợ Năm ${pYr} (${info.wRows.length} người — Duẩn đóng BHXH)</div>
         <div class="space-y-2">
           ${info.wRows.map((r, idx) => `
             <div class="border border-slate-100 rounded-xl p-2.5 bg-slate-50/50 text-[12px] space-y-1">
@@ -2626,8 +2680,8 @@ function renderActiveReport() {
                 <span class="num-tab font-extrabold text-emerald-700 whitespace-nowrap">Lĩnh: ${r.net.toLocaleString('vi-VN')} ₫</span>
               </div>
               <div class="flex justify-between items-center gap-2 text-[11px] text-slate-600">
-                <span class="num-tab whitespace-nowrap">Giá: ${r.rate.toLocaleString('vi-VN')} đ × ${r.days}c</span>
-                <span class="num-tab whitespace-nowrap">Ứng: ${r.adv.toLocaleString('vi-VN')} đ</span>
+                <span class="num-tab whitespace-nowrap">Giá ${pYr}: ${r.rate.toLocaleString('vi-VN')} đ × ${r.days}c</span>
+                <span class="num-tab whitespace-nowrap">Ứng ${pYr}: ${r.adv.toLocaleString('vi-VN')} đ</span>
               </div>
               ${r.isDuan ? `
                 <div class="flex items-center justify-between pt-1 border-t border-slate-200/70 text-[11px]">
@@ -2803,8 +2857,7 @@ function renderActiveReport() {
           <div class="flex justify-between gap-2 py-0.5"><span>8. Lãi ròng hợp đồng năm (1 - (4+5)):</span><strong class="num-tab whitespace-nowrap ${fin.netContractProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtExact(fin.netContractProfit)}</strong></div>
           <div class="flex justify-between gap-2 py-1 bg-emerald-50/70 px-2 rounded-lg font-bold"><span>9. Lãi ròng công ty năm ${selYr}:</span><strong class="num-tab whitespace-nowrap ${fin.netCompanyProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtExact(fin.netCompanyProfit)}</strong></div>
           <div class="text-[10.5px] text-slate-500 pl-2 space-y-0.5">
-            <div>• Thu công nợ năm cũ (+${fmtExact(fin.oldDebtCollectedInYear)})</div>
-            <div>• Chi bảo hành / sửa chữa CT hoàn thành năm cũ (-${fmtExact(fin.oldCompletedWarrantyExp)})</div>
+            <div>• Công thức: (Doanh thu HĐ ${selYr} + Thu công nợ năm cũ [+${fmtExact(fin.oldDebtCollectedInYear)}]) − Tổng chi kỳ ${selYr} (6) − Chi bảo hành/sửa chữa CT hoàn thành năm cũ [-${fmtExact(fin.oldCompletedWarrantyExp)}]</div>
             ${fin.oldPartnerDebtPaidInYear > 0 ? `<div class="text-blue-700">• Thanh toán công nợ ĐT cũ trong kỳ (${fmtExact(fin.oldPartnerDebtPaidInYear)} — đã tách khỏi bảo hành)</div>` : ''}
           </div>
           <div class="flex justify-between gap-2 py-2 border-t border-slate-200 font-extrabold text-[13.5px] text-slate-900"><span>10. Tồn quỹ thực tế hiện có (Lũy kế):</span><strong class="num-tab text-emerald-600 whitespace-nowrap">${fmtExact(fin.cashActual)}</strong></div>
@@ -2979,7 +3032,7 @@ function getStructuredReportData(reportType) {
         [6, `Tổng chi thực tế toàn công ty kỳ ${selYr} (4 + 5)`, fmt(fin.totExpAll)],
         [7, `Lãi gộp hợp đồng năm ${selYr} (1 - 4)`, fmt(fin.grossContractProfit)],
         [8, `Lãi ròng hợp đồng năm ${selYr} (1 - (4 + 5))`, fmt(fin.netContractProfit)],
-        [9, `Lãi ròng công ty năm ${selYr} ((Thu CT năm + Thu nợ năm cũ) - Chi CT - Chi nội bộ - Chi BH/sửa chữa CT hoàn thành năm cũ)`, fmt(fin.netCompanyProfit)],
+        [9, `Lãi ròng công ty năm ${selYr} ((Doanh thu HĐ ${selYr} + Thu nợ năm cũ) - Tổng chi kỳ ${selYr} (6) - Chi BH/sửa chữa CT hoàn thành năm cũ)`, fmt(fin.netCompanyProfit)],
         [10, 'Tồn quỹ thực tế hiện có toàn công ty (Lũy kế)', fmt(fin.cashActual)]
       ];
     }
@@ -2988,7 +3041,7 @@ function getStructuredReportData(reportType) {
         <strong>CHÚ THÍCH CÔNG THỨC LỢI NHUẬN TGKA KHỞI AN (NIÊN ĐỘ ${selYr}: ${getFiscalRangeForYear(selYr).label}):</strong><br/>
         • <strong>Lãi gộp hợp đồng năm (Mục 7)</strong> = Giá trị HĐ niên độ ${selYr} − Tổng chi trực tiếp CT niên độ ${selYr}.<br/>
         • <strong>Lãi ròng hợp đồng năm (Mục 8)</strong> = Giá trị HĐ niên độ ${selYr} − (Tổng chi trực tiếp CT + Chi phí nội bộ 4 nhóm).<br/>
-        • <strong>Lãi ròng công ty năm (Mục 9)</strong> = (Thu CT năm ${selYr} [${fmt(fin.totIncYr)}] + Thu công nợ năm cũ [${fmt(fin.oldDebtCollectedInYear)}]) − Tổng chi CT [${fmt(fin.totExpProjYr)}] − Chi phí nội bộ 4 nhóm [${fmt(fin.totExpInternal)}] − Chi bảo hành/sửa chữa CT hoàn thành năm cũ [${fmt(fin.oldCompletedWarrantyExp)}] (đã loại trừ các khoản thanh toán công nợ ĐT cũ).
+        • <strong>Lãi ròng công ty năm (Mục 9)</strong> = (Doanh thu HĐ ${selYr} [${fmt(fin.totContractYr)}] + Thu công nợ năm cũ [${fmt(fin.oldDebtCollectedInYear)}]) − Tổng chi kỳ ${selYr} [${fmt(fin.totExpAll)}] − Chi bảo hành/sửa chữa CT hoàn thành năm cũ [${fmt(fin.oldCompletedWarrantyExp)}] (đã loại trừ các khoản thanh toán công nợ ĐT cũ).
       </div>
     `;
   } else if (reportType === 'txhistory') {
@@ -3046,8 +3099,9 @@ function getStructuredReportData(reportType) {
       r.hasFixedContract ? fmt(r.baseContract) : 'Theo đợt', fmt(r.totalPaid), r.hasFixedContract ? fmt(r.debt) : '0 ₫'
     ]);
   } else if (reportType === 'payroll') {
+    const pYr = state.payrollYearFilter || selYr;
     code = 'LT-A4';
-    title = `BẢNG TỔNG HỢP TIỀN LƯƠNG & BHXH (THÁNG ${state.payrollMonth})`;
+    title = `BẢNG TỔNG HỢP TIỀN LƯƠNG & BHXH (NĂM ${pYr} — THÁNG ${state.payrollMonth})`;
     const info = computeMonthlyPayrollData(state.payrollMonth);
     kpis = [
       { label: 'LƯƠNG KHỐI VĂN PHÒNG', value: fmt(info.vpSalaryTotal), color: '#0F172A' },
@@ -3941,8 +3995,26 @@ function previewWorkerRole() {
   document.getElementById('cat-worker-role-preview').textContent = autoClassifyWorkerRole(name, rate);
 }
 
+function populatePartnerProjectDropdown(selectedCode = '') {
+  const sel = document.getElementById('cat-partner-project');
+  if (!sel) return;
+  const sorted = getSortedProjects();
+  sel.innerHTML = '<option value="">-- Áp dụng chung nhiều CT --</option>' +
+    sorted.map(p => `<option value="${p.code}">${p.code} — ${p.customer} (${p.year})</option>`).join('');
+  if (selectedCode) {
+    if (!Array.from(sel.options).some(o => o.value === selectedCode)) {
+      const opt = document.createElement('option');
+      opt.value = selectedCode;
+      opt.textContent = selectedCode;
+      sel.appendChild(opt);
+    }
+    sel.value = selectedCode;
+  }
+}
+
 function openCatalogModal() {
   resetProjectForm();
+  resetPartnerForm();
   switchCatalogTab('project');
   renderCatalogLists();
   openModal('modal-catalog');
@@ -3955,6 +4027,7 @@ function switchCatalogTab(tab) {
       ? 'py-2 rounded-full bg-orange-600 text-white font-bold text-[12px]'
       : 'py-2 rounded-full bg-slate-100 text-slate-700 font-bold text-[12px]';
   });
+  if (tab === 'partner') populatePartnerProjectDropdown(document.getElementById('cat-partner-project').value);
 }
 
 function toggleProjectStatus(code) {
@@ -3977,8 +4050,9 @@ function editPartnerForm(id) {
   document.getElementById('cat-partner-cancel-edit').classList.remove('hidden');
   document.getElementById('cat-partner-name').value = pt.name || '';
   document.getElementById('cat-partner-cat').value = pt.category || '';
-  document.getElementById('cat-partner-project').value = pt.project || '';
+  populatePartnerProjectDropdown(pt.project || '');
   setMoneyInputValue('cat-partner-value', pt.baseContract);
+  document.querySelector('#modal-catalog .tgka-sheet-body').scrollTop = 0;
 }
 
 function resetPartnerForm() {
@@ -3987,7 +4061,7 @@ function resetPartnerForm() {
   document.getElementById('cat-partner-cancel-edit').classList.add('hidden');
   document.getElementById('cat-partner-name').value = '';
   document.getElementById('cat-partner-cat').value = '';
-  document.getElementById('cat-partner-project').value = '';
+  populatePartnerProjectDropdown('');
   document.getElementById('cat-partner-value').value = '';
 }
 
