@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v3.3)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v3.4)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -582,7 +582,7 @@
   <img id="lightbox-img" src="" alt="Ảnh công trình" class="max-w-full max-h-[85dvh] rounded-xl shadow-2xl object-contain" />
 </div>
 
-<!-- MODAL THU CHI (CÓ DẢI CHIP GỢI Ý CHI TIẾT NGAY DƯỚI Ô NHẬP) -->
+<!-- MODAL THU CHI (TÁCH BIỆT THANH TOÁN CÔNG NỢ ĐT VS BẢO HÀNH / SỬA CHỮA) -->
 <div id="modal-tx" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-tx')">
   <div class="tgka-bottom-sheet">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -640,6 +640,18 @@
           <input id="tx-project-quick-search" type="text" oninput="populateTxProjectSelect()" placeholder="🔍 Gõ tắt tìm CT..." class="w-36 bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px]" />
         </div>
         <select id="tx-project" onchange="refreshTxCategoryOptions()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-[12.5px] font-bold"></select>
+        <!-- GỢI Ý NHANH KHI CHỌN CÔNG TRÌNH HOÀN THÀNH -->
+        <div id="tx-completed-proj-hint" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-2 text-[11px] text-blue-900 space-y-1.5">
+          <div class="font-bold">ℹ️ Công trình này đã Hoàn thành. Chọn nhanh mục đích chi để hạch toán chuẩn:</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="applyCompletedProjMode('DEBT')" class="px-2.5 py-1 rounded-full bg-white hover:bg-blue-100 border border-blue-300 font-extrabold text-blue-800">
+              📑 Thanh toán công nợ ĐT (Không tính bảo hành)
+            </button>
+            <button type="button" onclick="applyCompletedProjMode('WARRANTY')" class="px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 font-extrabold text-amber-950">
+              🛠 Bảo hành / Sửa chữa phát sinh
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
@@ -956,7 +968,7 @@
 <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[140] bg-slate-900/95 text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-xl hidden"></div>
 
 <script>
-// === TGKA KHỞI AN v3.3 MASTER ===
+// === TGKA KHỞI AN v3.4 MASTER (TÁCH BIỆT THANH TOÁN CÔNG NỢ ĐT VS BẢO HÀNH / SỬA CHỮA) ===
 const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố Hà An 3, Phường Hà An, tỉnh Quảng Ninh.';
 
 (function generateAppleTouchIcon() {
@@ -1058,6 +1070,7 @@ const INTERNAL_4_GROUPS = {
 };
 
 const FALLBACK_PROJECT_CATEGORIES = [
+  'Thanh toán công nợ ĐT', 'Bảo hành / Sửa chữa',
   'Vật liệu xây dựng', 'Cơ khí', 'Điện nước - Gạch ốp lát', 'Khoan nhồi', 'Bê tông',
   'Đá Granite', 'Công thợ điện nước', 'Công thợ xây', 'Thuê côpha sắt', 'Trần thạch cao',
   'Sơn', 'Nội thất', 'Chống thấm', 'Thiết kế', 'Cấp phép', 'Thuế xây dựng',
@@ -1446,7 +1459,9 @@ async function syncFromSheets() {
       if (Array.isArray(data.workers)) state.workers = data.workers;
       if (Array.isArray(data.officeStaff)) state.officeStaff = data.officeStaff;
       if (Array.isArray(data.siteLogs)) state.siteLogs = data.siteLogs;
-      if (Array.isArray(data.projectCategories) && data.projectCategories.length) state.projectCategories = data.projectCategories;
+      if (Array.isArray(data.projectCategories) && data.projectCategories.length) {
+        state.projectCategories = Array.from(new Set(['Thanh toán công nợ ĐT', 'Bảo hành / Sửa chữa', ...data.projectCategories]));
+      }
       if (data.partnerCategoryMap && typeof data.partnerCategoryMap === 'object') {
         state.partnerCategoryMap = Object.assign({}, DEFAULT_PARTNER_CATEGORY_MAP, data.partnerCategoryMap);
       }
@@ -1638,7 +1653,7 @@ function renderTransactions() {
   }).join('');
 }
 
-// === SẮP XẾP CÔNG TRÌNH THÔNG MINH & GỢI Ý CHIPS 4 NHÓM CHI NỘI BỘ ===
+// === SẮP XẾP CÔNG TRÌNH THÔNG MINH & PHÂN TÁCH THANH TOÁN CÔNG NỢ ĐT VS BẢO HÀNH ===
 function getSortedProjects() {
   return state.projects.slice().sort((a, b) => {
     const aDone = stripAccent(a.status).includes('HOAN THANH') ? 1 : 0;
@@ -1646,6 +1661,36 @@ function getSortedProjects() {
     if (aDone !== bDone) return aDone - bDone;
     return (Number(b.year) || 0) - (Number(a.year) || 0);
   });
+}
+
+function updateCompletedProjectHint() {
+  const tVal = document.getElementById('tx-type').value;
+  const projVal = document.getElementById('tx-project').value;
+  const hintBox = document.getElementById('tx-completed-proj-hint');
+  if (!hintBox) return;
+
+  if (tVal !== 'Chi' || !projVal) {
+    hintBox.classList.add('hidden');
+    return;
+  }
+  const pMeta = state.projects.find(p => normProjKey(p.code) === normProjKey(projVal));
+  const isCompleted = pMeta && stripAccent(pMeta.status).includes('HOAN THANH');
+  hintBox.classList.toggle('hidden', !isCompleted);
+}
+
+function applyCompletedProjMode(mode) {
+  const ptName = document.getElementById('tx-partner').value;
+  const projCode = document.getElementById('tx-project').value;
+  const noteInp = document.getElementById('tx-note');
+  if (mode === 'DEBT') {
+    refreshTxCategoryOptions('Thanh toán công nợ ĐT');
+    noteInp.value = ptName ? `Trả nợ hợp đồng ${ptName} — ${projCode}` : `Thanh toán công nợ đối tác — ${projCode}`;
+    showToast('Đã chọn: Thanh toán công nợ ĐT (Không tính vào chi phí bảo hành)');
+  } else {
+    refreshTxCategoryOptions('Bảo hành / Sửa chữa');
+    noteInp.value = `Chi phí bảo hành / sửa chữa — ${projCode}`;
+    showToast('Đã chọn: Bảo hành / Sửa chữa phát sinh');
+  }
 }
 
 function populateTxProjectSelect(forcedVal) {
@@ -1672,7 +1717,7 @@ function populateTxProjectSelect(forcedVal) {
     ? `<optgroup label="🔨 Đang thi công (${activeGroup.length})">${activeGroup.map(p => `<option value="${p.code}">${p.code} — ${p.customer} (${p.year})</option>`).join('')}</optgroup>`
     : '';
   const doneHtml = doneGroup.length
-    ? `<optgroup label="✅ Hoàn thành / Thu công nợ (${doneGroup.length})">${doneGroup.map(p => `<option value="${p.code}">${p.code} — ${p.customer} (${p.year})</option>`).join('')}</optgroup>`
+    ? `<optgroup label="✅ Hoàn thành / Trả nợ ĐT / Bảo hành (${doneGroup.length})">${doneGroup.map(p => `<option value="${p.code}">${p.code} — ${p.customer} (${p.year})</option>`).join('')}</optgroup>`
     : '';
 
   projSel.innerHTML = firstOpt + activeHtml + doneHtml;
@@ -1681,6 +1726,7 @@ function populateTxProjectSelect(forcedVal) {
     projSel.value = (activeGroup[0] || doneGroup[0]).code;
   }
   refreshTxCategoryOptions();
+  updateCompletedProjectHint();
 }
 
 function refreshTxCategoryOptions(forcedCat) {
@@ -1690,6 +1736,8 @@ function refreshTxCategoryOptions(forcedCat) {
   const catSel = document.getElementById('tx-category');
   const catLabel = document.getElementById('tx-category-label');
   const curCat = forcedCat !== undefined ? forcedCat : catSel.value;
+
+  updateCompletedProjectHint();
 
   if (tVal === 'Ứng') {
     catLabel.textContent = 'Loại ứng / chuyển quỹ';
@@ -1710,7 +1758,7 @@ function refreshTxCategoryOptions(forcedCat) {
   }
 
   catLabel.textContent = 'Hạng mục công trình';
-  const cats = Array.from(new Set([...state.projectCategories, ...FALLBACK_PROJECT_CATEGORIES]));
+  const cats = Array.from(new Set(['Thanh toán công nợ ĐT', 'Bảo hành / Sửa chữa', ...state.projectCategories, ...FALLBACK_PROJECT_CATEGORIES]));
   catSel.innerHTML = '<option value="">-- Chọn hạng mục --</option>' +
     cats.map(c => `<option value="${c}">${c}</option>`).join('');
   if (curCat) {
@@ -1738,6 +1786,20 @@ function updateNoteSuggestionsByCategory(catVal) {
   if (INTERNAL_4_GROUPS[catVal]) {
     INTERNAL_4_GROUPS[catVal].forEach(x => suggestions.add(x));
   }
+  if (catVal === 'Thanh toán công nợ ĐT') {
+    const ptName = document.getElementById('tx-partner').value;
+    const projCode = document.getElementById('tx-project').value;
+    if (ptName && projCode) suggestions.add(`Trả nợ hợp đồng ${ptName} — ${projCode}`);
+    suggestions.add('Thanh toán công nợ hợp đồng đối tác cũ');
+    suggestions.add('Quyết toán nốt công nợ đối tác');
+  }
+  if (catVal === 'Bảo hành / Sửa chữa') {
+    const projCode = document.getElementById('tx-project').value;
+    if (projCode) suggestions.add(`Chi phí bảo hành / sửa chữa — ${projCode}`);
+    suggestions.add('Bảo hành chống thấm / xử lý nứt');
+    suggestions.add('Sửa chữa điện nước bảo hành');
+    suggestions.add('Dặm vá sơn bảo hành sau bàn giao');
+  }
   if (Array.isArray(state.categoryNoteMap[catVal])) {
     state.categoryNoteMap[catVal].forEach(n => suggestions.add(n));
   }
@@ -1759,9 +1821,19 @@ function updateNoteSuggestionsByCategory(catVal) {
 
 function handleTxPartnerChange() {
   const ptName = document.getElementById('tx-partner').value;
+  const projCode = document.getElementById('tx-project').value;
   const noteInp = document.getElementById('tx-note');
   refreshTxCategoryOptions();
   if (!ptName) return;
+
+  // Nếu đang chọn công trình đã Hoàn thành + chọn Đối tác -> tự gợi ý Thanh toán công nợ ĐT
+  const pMeta = projCode ? state.projects.find(p => normProjKey(p.code) === normProjKey(projCode)) : null;
+  const isCompletedProj = pMeta && stripAccent(pMeta.status).includes('HOAN THANH');
+  if (isCompletedProj) {
+    refreshTxCategoryOptions('Thanh toán công nợ ĐT');
+    if (!noteInp.value.trim()) noteInp.value = `Trả nợ hợp đồng ${ptName} — ${projCode}`;
+    return;
+  }
 
   const matchedCat = state.partnerCategoryMap[ptName] || DEFAULT_PARTNER_CATEGORY_MAP[ptName];
   if (matchedCat) {
@@ -1942,8 +2014,8 @@ function confirmPartnerSettlement() {
       amount: al.amount,
       project: al.project,
       partner: pName,
-      category: sampleTx.category || 'Chi phí công trình',
-      note: `Quyết toán ${pName} → ${al.project}`
+      category: 'Thanh toán công nợ ĐT',
+      note: `Quyết toán công nợ ${pName} → ${al.project}`
     });
   });
 
@@ -2041,7 +2113,6 @@ function getStaffCashBalances() {
   });
 }
 
-// === TÍNH CHI PHÍ NỘI BỘ 4 NHÓM CHUẨN (KHÔNG CỘNG TRÙNG ỨNG CÔNG THỢ ĐÃ QUYẾT TOÁN) ===
 function getInternalExpenseBreakdown(txList) {
   const sums = { 'Văn phòng': 0, 'Dụng cụ xây dựng': 0, 'Xe bán tải': 0, 'Nhà thợ': 0 };
   let settledWorkerChiInPeriod = 0;
@@ -2068,8 +2139,6 @@ function getInternalExpenseBreakdown(txList) {
     }
   });
 
-  // Nếu trong kỳ chưa có bút toán Chi quyết toán công thợ cuối năm (ví dụ năm 2026 đang thi công),
-  // cộng thêm quỹ Ứng công thợ Quyển KA đã nhận vào 6.4. Chi phí Nhà thợ (không bao giờ cộng 2 lần)
   if (workerAdvancePoolInPeriod > settledWorkerChiInPeriod) {
     sums['Nhà thợ'] += (workerAdvancePoolInPeriod - settledWorkerChiInPeriod);
   }
@@ -2237,6 +2306,13 @@ function openReport(type) {
   openModal('modal-report');
 }
 
+// Phân biệt rõ: Thanh toán công nợ ĐT cũ vs Chi phí Bảo hành / Sửa chữa phát sinh
+function isPartnerDebtSettlementTx(t) {
+  const cUp = stripAccent(t.category);
+  const nUp = stripAccent(t.note);
+  return cUp.includes('CONG NO') || nUp.includes('TRA NO') || nUp.includes('THANH TOAN CONG NO') || nUp.includes('QUYET TOAN CONG NO');
+}
+
 function computeFinanceSummaryMetrics(selYr) {
   const fiscalTxs = state.transactions.filter(t => isDateInFiscalYear(t.date, selYr));
   const selYearKeys = getSelectedYearProjectSet();
@@ -2257,28 +2333,31 @@ function computeFinanceSummaryMetrics(selYr) {
   // 6. Tổng chi thực tế công ty trong kỳ (CT năm + Nội bộ 4 nhóm)
   const totExpAll = totExpProjYr + totExpInternal;
 
-  // Thu công nợ năm cũ (< selYr) & Chi sửa chữa/bảo hành các CT năm cũ (< selYr, trạng thái Hoàn thành)
+  // Thu công nợ năm cũ (< selYr) & Chi sửa chữa/bảo hành các CT năm cũ (< selYr, trạng thái Hoàn thành, loại trừ Thanh toán công nợ ĐT)
   const oldCompletedProjs = state.projects.filter(p => Number(p.year) < selYr && stripAccent(p.status).includes('HOAN THANH'));
   const oldCompletedKeys = new Set(oldCompletedProjs.map(p => normProjKey(p.code)));
   const oldDebtCollectedInYear = fiscalTxs
     .filter(t => t.type === 'Thu' && t.project && !selYearKeys.has(normProjKey(t.project)) && normProjKey(t.project) !== 'KHACHLE')
     .reduce((s, t) => s + (Number(t.amount) || 0), 0);
   const oldCompletedWarrantyExp = fiscalTxs
-    .filter(t => t.type === 'Chi' && t.project && oldCompletedKeys.has(normProjKey(t.project)))
+    .filter(t => t.type === 'Chi' && t.project && oldCompletedKeys.has(normProjKey(t.project)) && !isPartnerDebtSettlementTx(t))
+    .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+  const oldPartnerDebtPaidInYear = fiscalTxs
+    .filter(t => t.type === 'Chi' && t.project && oldCompletedKeys.has(normProjKey(t.project)) && isPartnerDebtSettlementTx(t))
     .reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
   // 7. Lãi gộp hợp đồng năm = Giá trị HĐ - Tổng chi phí trực tiếp CT
   const grossContractProfit = totContractYr - totExpProjYr;
   // 8. Lãi ròng hợp đồng năm = Giá trị HĐ - (Tổng chi phí trực tiếp CT + Chi phí nội bộ 4 nhóm)
   const netContractProfit = totContractYr - (totExpProjYr + totExpInternal);
-  // 9. Lãi ròng công ty năm = (Tổng thu CT năm hiện tại + Thu công nợ năm cũ) - Tổng chi phí trực tiếp CT - Chi phí nội bộ 4 nhóm - Tổng chi các CT năm cũ (sửa chữa + bảo hành)
+  // 9. Lãi ròng công ty năm = (Tổng thu CT năm hiện tại + Thu công nợ năm cũ) - Tổng chi phí trực tiếp CT - Chi phí nội bộ 4 nhóm - Tổng chi bảo hành/sửa chữa các CT năm cũ
   const netCompanyProfit = (totIncYr + oldDebtCollectedInYear) - totExpProjYr - totExpInternal - oldCompletedWarrantyExp;
   // 10. Tồn quỹ thực tế hiện có (Lũy kế)
   const cashActual = getStaffCashBalances().reduce((s, b) => s + b.bal, 0);
 
   return {
     totContractYr, totIncYr, debtYr, totExpProjYr, intGroups, totExpInternal, totExpAll,
-    oldDebtCollectedInYear, oldCompletedWarrantyExp,
+    oldDebtCollectedInYear, oldCompletedWarrantyExp, oldPartnerDebtPaidInYear,
     grossContractProfit, netContractProfit, netCompanyProfit, cashActual
   };
 }
@@ -2723,8 +2802,10 @@ function renderActiveReport() {
           <div class="flex justify-between gap-2 py-0.5"><span>7. Lãi gộp hợp đồng năm (1 - 4):</span><strong class="num-tab text-emerald-700 whitespace-nowrap">${fmtExact(fin.grossContractProfit)}</strong></div>
           <div class="flex justify-between gap-2 py-0.5"><span>8. Lãi ròng hợp đồng năm (1 - (4+5)):</span><strong class="num-tab whitespace-nowrap ${fin.netContractProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtExact(fin.netContractProfit)}</strong></div>
           <div class="flex justify-between gap-2 py-1 bg-emerald-50/70 px-2 rounded-lg font-bold"><span>9. Lãi ròng công ty năm ${selYr}:</span><strong class="num-tab whitespace-nowrap ${fin.netCompanyProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtExact(fin.netCompanyProfit)}</strong></div>
-          <div class="text-[10.5px] text-slate-500 pl-2">
-            • Thu nợ năm cũ (+${fmtExact(fin.oldDebtCollectedInYear)}) • Chi sửa chữa/BH CT hoàn thành năm cũ (-${fmtExact(fin.oldCompletedWarrantyExp)})
+          <div class="text-[10.5px] text-slate-500 pl-2 space-y-0.5">
+            <div>• Thu công nợ năm cũ (+${fmtExact(fin.oldDebtCollectedInYear)})</div>
+            <div>• Chi bảo hành / sửa chữa CT hoàn thành năm cũ (-${fmtExact(fin.oldCompletedWarrantyExp)})</div>
+            ${fin.oldPartnerDebtPaidInYear > 0 ? `<div class="text-blue-700">• Thanh toán công nợ ĐT cũ trong kỳ (${fmtExact(fin.oldPartnerDebtPaidInYear)} — đã tách khỏi bảo hành)</div>` : ''}
           </div>
           <div class="flex justify-between gap-2 py-2 border-t border-slate-200 font-extrabold text-[13.5px] text-slate-900"><span>10. Tồn quỹ thực tế hiện có (Lũy kế):</span><strong class="num-tab text-emerald-600 whitespace-nowrap">${fmtExact(fin.cashActual)}</strong></div>
         </div>
@@ -2907,7 +2988,7 @@ function getStructuredReportData(reportType) {
         <strong>CHÚ THÍCH CÔNG THỨC LỢI NHUẬN TGKA KHỞI AN (NIÊN ĐỘ ${selYr}: ${getFiscalRangeForYear(selYr).label}):</strong><br/>
         • <strong>Lãi gộp hợp đồng năm (Mục 7)</strong> = Giá trị HĐ niên độ ${selYr} − Tổng chi trực tiếp CT niên độ ${selYr}.<br/>
         • <strong>Lãi ròng hợp đồng năm (Mục 8)</strong> = Giá trị HĐ niên độ ${selYr} − (Tổng chi trực tiếp CT + Chi phí nội bộ 4 nhóm).<br/>
-        • <strong>Lãi ròng công ty năm (Mục 9)</strong> = (Thu CT năm ${selYr} [${fmt(fin.totIncYr)}] + Thu công nợ năm cũ [${fmt(fin.oldDebtCollectedInYear)}]) − Tổng chi CT [${fmt(fin.totExpProjYr)}] − Chi phí nội bộ 4 nhóm [${fmt(fin.totExpInternal)}] − Chi sửa chữa/BH CT hoàn thành năm cũ [${fmt(fin.oldCompletedWarrantyExp)}].
+        • <strong>Lãi ròng công ty năm (Mục 9)</strong> = (Thu CT năm ${selYr} [${fmt(fin.totIncYr)}] + Thu công nợ năm cũ [${fmt(fin.oldDebtCollectedInYear)}]) − Tổng chi CT [${fmt(fin.totExpProjYr)}] − Chi phí nội bộ 4 nhóm [${fmt(fin.totExpInternal)}] − Chi bảo hành/sửa chữa CT hoàn thành năm cũ [${fmt(fin.oldCompletedWarrantyExp)}] (đã loại trừ các khoản thanh toán công nợ ĐT cũ).
       </div>
     `;
   } else if (reportType === 'txhistory') {
