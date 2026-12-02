@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v3.6)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v3.7)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -37,6 +37,18 @@
       width: 100vw;
       max-width: 100vw;
       -webkit-font-smoothing: antialiased;
+    }
+    input[type="date"], input[type="month"], select {
+      min-width: 0;
+      max-width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      padding-right: 24px !important;
     }
     .num-tab, td, th, input[inputmode="numeric"] {
       font-variant-numeric: tabular-nums;
@@ -83,7 +95,7 @@
       min-height: 0;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 10px 14px calc(98px + var(--safe-bottom)) 14px;
+      padding: 10px 14px calc(104px + var(--safe-bottom)) 14px;
       -webkit-overflow-scrolling: touch;
     }
     .tgka-card {
@@ -100,7 +112,7 @@
       font-weight: 700;
     }
     .kpi-fluid-num {
-      font-size: clamp(11.5px, 3.3vw, 15px);
+      font-size: clamp(12px, 3.5vw, 15.5px);
       line-height: 1.25;
       white-space: nowrap;
     }
@@ -119,7 +131,7 @@
     .tgka-bottom-sheet {
       width: 100vw;
       max-width: 100vw;
-      height: 87dvh;
+      height: 88dvh;
       background: #fff;
       border-radius: 22px 22px 0 0;
       display: flex;
@@ -170,7 +182,7 @@
       flex: 1 1 auto;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 12px 14px calc(22px + var(--safe-bottom)) 14px;
+      padding: 12px 14px calc(56px + var(--safe-bottom)) 14px;
       -webkit-overflow-scrolling: touch;
     }
     @keyframes slideUp {
@@ -268,7 +280,7 @@
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <select id="global-year-select" onchange="setSelectedYear(this.value)" title="Chọn niên độ năm Âm lịch" class="num-tab bg-white/20 text-white border border-white/30 rounded-full px-2.5 py-1 text-[11px] font-extrabold outline-none cursor-pointer">
+        <select id="global-year-select" onchange="setSelectedYear(this.value)" title="Chọn niên độ năm Âm lịch" class="num-tab bg-white/20 text-white border border-white/30 rounded-full pl-2.5 pr-6 py-1 text-[11px] font-extrabold outline-none cursor-pointer">
           <option value="2026" class="text-slate-900">2026</option>
           <option value="2025" class="text-slate-900">2025</option>
         </select>
@@ -591,28 +603,28 @@
     </div>
     <form id="tx-form" onsubmit="saveTransaction(event)" class="tgka-sheet-body space-y-3">
       <input type="hidden" id="tx-edit-id" value="" />
-      <div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-        <span class="text-[12px] font-semibold text-amber-900">Người thực hiện / Ghi hộ:</span>
-        <select id="tx-staff-select" class="bg-white border border-amber-300 rounded-lg px-2 py-1 text-[12px] font-bold text-slate-800">
+      <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+        <span class="text-[11.5px] font-semibold text-amber-900 shrink-0">Người thực hiện:</span>
+        <select id="tx-staff-select" class="bg-white border border-amber-300 rounded-lg px-2 py-1 text-[11.5px] font-bold text-slate-800 truncate">
           <option value="Việt KA">Việt KA</option>
           <option value="Sen KA">Sen KA</option>
           <option value="Quyển KA">Quyển KA</option>
           <option value="Hiếu KA">Hiếu KA</option>
-          <option value="">⚖️ Quyết toán tách CT (Không trừ quỹ NV)</option>
+          <option value="">⚖️ Quyết toán tách CT</option>
         </select>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
-        <div>
+        <div class="min-w-0">
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Loại giao dịch</label>
-          <select id="tx-type" onchange="handleTxTypeChange()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-[13px] font-bold">
+          <select id="tx-type" onchange="handleTxTypeChange()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-[12.5px] font-bold">
             <option value="Chi">Khoản Chi (-)</option>
             <option value="Thu">Khoản Thu (+)</option>
-            <option value="Ứng">Ứng / Chuyển quỹ nội bộ</option>
+            <option value="Ứng">Ứng / Chuyển quỹ</option>
           </select>
         </div>
-        <div>
+        <div class="min-w-0">
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Ngày giao dịch</label>
-          <input id="tx-date" type="date" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-[13px] font-semibold" />
+          <input id="tx-date" type="date" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-[12.5px] font-semibold bg-white" />
         </div>
       </div>
       <div id="tx-recipient-wrap" class="hidden space-y-2">
@@ -636,8 +648,8 @@
 
       <div class="rounded-2xl border border-slate-200 p-2.5 bg-slate-50/60 space-y-1.5">
         <div class="flex items-center justify-between gap-2">
-          <label id="tx-project-label" class="text-[11px] font-bold text-slate-700">Công trình (Để trống = Chi nội bộ 4 nhóm)</label>
-          <input id="tx-project-quick-search" type="text" oninput="populateTxProjectSelect()" placeholder="🔍 Gõ tắt tìm CT..." class="w-36 bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px]" />
+          <label id="tx-project-label" class="text-[11px] font-bold text-slate-700 truncate">Công trình (Trống = Chi nội bộ 4 nhóm)</label>
+          <input id="tx-project-quick-search" type="text" oninput="populateTxProjectSelect()" placeholder="🔍 Gõ tắt..." class="w-28 bg-white border border-slate-300 rounded-lg px-2 py-1 text-[11px] shrink-0" />
         </div>
         <select id="tx-project" onchange="refreshTxCategoryOptions()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-[12.5px] font-bold"></select>
         <div id="tx-completed-proj-hint" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-2 text-[11px] text-blue-900 space-y-1.5">
@@ -654,13 +666,13 @@
       </div>
 
       <div class="grid grid-cols-2 gap-2.5">
-        <div>
+        <div class="min-w-0">
           <label class="block text-[11px] font-bold text-slate-600 mb-1">Đối tác / Thầu phụ</label>
-          <select id="tx-partner" onchange="handleTxPartnerChange()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-[12px] font-semibold"></select>
+          <select id="tx-partner" onchange="handleTxPartnerChange()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-[12px] font-semibold"></select>
         </div>
-        <div>
+        <div class="min-w-0">
           <label id="tx-category-label" class="block text-[11px] font-bold text-slate-600 mb-1">Nhóm chi nội bộ / Hạng mục</label>
-          <select id="tx-category" onchange="handleTxCategoryChange()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2.5 text-[12px] font-semibold"></select>
+          <select id="tx-category" onchange="handleTxCategoryChange()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-[12px] font-semibold"></select>
         </div>
       </div>
 
@@ -677,7 +689,7 @@
   </div>
 </div>
 
-<!-- MODAL NHẬT KÝ CÔNG TRÌNH & CHẤM CÔNG -->
+<!-- MODAL NHẬT KÝ CÔNG TRÌNH & CHẤM CÔNG (ĐÃ CÂN CHỈNH Ô NGÀY & CÔNG TRÌNH CHO IPHONE) -->
 <div id="modal-sitelog" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-sitelog')">
   <div id="sitelog-sheet-box" class="tgka-bottom-sheet">
     <div class="bg-orange-600 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
@@ -697,28 +709,28 @@
           <button type="button" onclick="resetSiteLogForm()" class="underline text-rose-600">Hủy sửa</button>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
-          <label class="flex items-center gap-2 border-2 border-orange-500 bg-orange-50/70 rounded-xl p-2.5 cursor-pointer has-[:checked]:border-orange-600 has-[:checked]:bg-orange-50">
-            <input type="radio" name="log-shift-radio" id="log-shift-morning" value="morning" checked onchange="refreshSiteLogShiftLock()" class="w-4 h-4 accent-orange-600" />
-            <span class="font-extrabold text-[13px] text-orange-700">Ca Sáng (0.5c)</span>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center gap-2 border-2 border-orange-500 bg-orange-50/70 rounded-xl p-2.5 cursor-pointer has-[:checked]:border-orange-600 has-[:checked]:bg-orange-50 min-w-0">
+            <input type="radio" name="log-shift-radio" id="log-shift-morning" value="morning" checked onchange="refreshSiteLogShiftLock()" class="w-4 h-4 accent-orange-600 shrink-0" />
+            <span class="font-extrabold text-[12.5px] text-orange-700 truncate">Ca Sáng (0.5c)</span>
           </label>
-          <label class="flex items-center gap-2 border-2 border-slate-200 rounded-xl p-2.5 cursor-pointer has-[:checked]:border-orange-600 has-[:checked]:bg-orange-50">
-            <input type="radio" name="log-shift-radio" id="log-shift-afternoon" value="afternoon" onchange="refreshSiteLogShiftLock()" class="w-4 h-4 accent-orange-600" />
-            <span class="font-extrabold text-[13px] text-slate-800">Ca Chiều (0.5c)</span>
+          <label class="flex items-center gap-2 border-2 border-slate-200 rounded-xl p-2.5 cursor-pointer has-[:checked]:border-orange-600 has-[:checked]:bg-orange-50 min-w-0">
+            <input type="radio" name="log-shift-radio" id="log-shift-afternoon" value="afternoon" onchange="refreshSiteLogShiftLock()" class="w-4 h-4 accent-orange-600 shrink-0" />
+            <span class="font-extrabold text-[12.5px] text-slate-800 truncate">Ca Chiều (0.5c)</span>
           </label>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="min-w-0">
             <label class="block text-[11px] font-bold text-slate-600 mb-1">Ngày thi công</label>
-            <input id="log-date" type="date" required onchange="refreshSiteLogShiftLock()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-[13px] font-semibold" />
+            <input id="log-date" type="date" required onchange="refreshSiteLogShiftLock()" class="w-full h-10 bg-white border border-slate-300 rounded-xl px-2.5 text-[12.5px] font-semibold" />
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="block text-[11px] font-bold text-slate-600 mb-1">Công trình đang thi công</label>
-            <select id="log-project" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-[12.5px] font-bold"></select>
+            <select id="log-project" required class="w-full h-10 bg-white border border-slate-300 rounded-xl px-2.5 text-[12px] font-bold truncate"></select>
           </div>
         </div>
-        <div id="log-shift-lock-hint" class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+        <div id="log-shift-lock-hint" class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 leading-relaxed">
           Chỉ hiển thị công trình đang thi công. Công trình đã ghi ca này trong ngày sẽ tự động khóa.
         </div>
 
@@ -730,7 +742,7 @@
         <div class="border border-dashed border-orange-300 rounded-2xl p-3 bg-orange-50/40 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold text-[11.5px] text-orange-900">Ảnh hiện trường (Lưu Google Drive)</span>
-            <label class="px-3 py-1 rounded-full bg-orange-600 text-white font-bold text-[11px] cursor-pointer whitespace-nowrap">
+            <label class="px-3 py-1 rounded-full bg-orange-600 text-white font-bold text-[11px] cursor-pointer whitespace-nowrap shrink-0">
               + Chọn / Chụp ảnh
               <input id="log-photo-input" type="file" accept="image/*" multiple onchange="handleLogPhotoSelect(event)" class="hidden" />
             </label>
@@ -739,16 +751,16 @@
         </div>
 
         <div class="border border-slate-200 rounded-2xl p-3 bg-slate-50/60">
-          <div class="flex items-center justify-between mb-2">
-            <span class="font-bold text-[12px] text-slate-800">Chấm công đội thợ (0.5 công / ca)</span>
-            <span id="log-worker-summary" class="num-tab text-[11px] font-bold text-orange-600">Đã chọn: 0 thợ (0 công)</span>
+          <div class="flex items-center justify-between mb-2 gap-2">
+            <span class="font-bold text-[12px] text-slate-800">Chấm công đội thợ (0.5c / ca)</span>
+            <span id="log-worker-summary" class="num-tab text-[11px] font-bold text-orange-600 whitespace-nowrap">Đã chọn: 0 thợ (0 công)</span>
           </div>
           <div id="log-workers-grid" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <div class="border border-amber-200 rounded-2xl p-3 bg-amber-50/50 space-y-2">
-          <label class="flex items-center gap-2 cursor-pointer font-bold text-[12px] text-amber-950">
-            <input type="checkbox" id="log-has-expense" onchange="document.getElementById('log-expense-fields').classList.toggle('hidden', !this.checked)" class="w-4 h-4 accent-orange-600" />
+          <label class="flex items-center gap-2 cursor-pointer font-bold text-[11.5px] text-amber-950">
+            <input type="checkbox" id="log-has-expense" onchange="document.getElementById('log-expense-fields').classList.toggle('hidden', !this.checked)" class="w-4 h-4 accent-orange-600 shrink-0" />
             <span>💰 Ghi kèm khoản chi phát sinh trong ca (Tự tạo phiếu Chi)</span>
           </label>
           <div id="log-expense-fields" class="hidden space-y-2 pt-1">
@@ -969,7 +981,7 @@
 <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[140] bg-slate-900/95 text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-xl hidden"></div>
 
 <script>
-// === TGKA KHỞI AN v3.6 MASTER ===
+// === TGKA KHỞI AN v3.7 MASTER (BHXH DUẨN LÊN ĐẦU + ĐỐI CHIẾU CÔNG HIẾU KA VS QUYỂN KA + UI IPHONE TINH TẾ) ===
 const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố Hà An 3, Phường Hà An, tỉnh Quảng Ninh.';
 
 (function generateAppleTouchIcon() {
@@ -1109,6 +1121,7 @@ let state = {
   hideAmounts: localStorage.getItem('tgka_hide_amounts') === '1',
   selectedYear: Number(localStorage.getItem('tgka_selected_year')) || new Date().getFullYear() || 2026,
   payrollYearFilter: Number(localStorage.getItem('tgka_selected_year')) || 2026,
+  payrollSubTab: 'monthly',
   fiscalRanges: JSON.parse(localStorage.getItem('tgka_fiscal_ranges_v1') || JSON.stringify(DEFAULT_FISCAL_RANGES)),
   workerAdvByYear: JSON.parse(localStorage.getItem('tgka_wk_adv_by_year_v1') || '{}'),
   period: 'month',
@@ -2064,7 +2077,7 @@ function confirmPartnerSettlement() {
   showToast(`Đã quyết toán & tách ${fmtExact(sum)} cho đối tác ${pName}`);
 }
 
-// === QUỸ ỨNG CÔNG THỢ CHUNG (QUYỂN KA) TÁCH RIÊNG THEO TỪNG NĂM ===
+// === QUỸ ỨNG CÔNG THỢ CHUNG (QUYỂN KA) & ĐỐI CHIẾU CÔNG CUỐI NĂM (HIẾU KA VS QUYỂN KA) ===
 function getWorkerAdvancePoolByYear(yr) {
   const targetYr = Number(yr) || state.selectedYear;
   return state.transactions
@@ -2231,44 +2244,63 @@ function computeMonthlyPayrollData(ym) {
         { name: 'Sen KA', role: 'Kế toán', sal: 6000000, hasBhxh: false }
       ];
 
-  const workerDays = {};
+  const workerDaysMonth = {};
+  const workerDaysFullYear = {};
   state.siteLogs.forEach(l => {
-    if (!String(l.date || '').startsWith(ym)) return;
-    (l.morningWorkers || []).forEach(w => { workerDays[w] = (workerDays[w] || 0) + 0.5; });
-    (l.afternoonWorkers || []).forEach(w => { workerDays[w] = (workerDays[w] || 0) + 0.5; });
+    const dStr = String(l.date || '');
+    if (dStr.startsWith(ym)) {
+      (l.morningWorkers || []).forEach(w => { workerDaysMonth[w] = (workerDaysMonth[w] || 0) + 0.5; });
+      (l.afternoonWorkers || []).forEach(w => { workerDaysMonth[w] = (workerDaysMonth[w] || 0) + 0.5; });
+    }
+    if (isDateInFiscalYear(dStr, pYr)) {
+      (l.morningWorkers || []).forEach(w => { workerDaysFullYear[w] = (workerDaysFullYear[w] || 0) + 0.5; });
+      (l.afternoonWorkers || []).forEach(w => { workerDaysFullYear[w] = (workerDaysFullYear[w] || 0) + 0.5; });
+    }
   });
 
-  const wRows = state.workers.map(w => {
-    const days = pYr === 2025 ? (Number(w.days2025) || 0) : (workerDays[w.name] || 0);
+  const duanIdx = state.workers.findIndex(w => stripAccent(w.name) === 'DUAN');
+  const duanWorker = duanIdx >= 0 ? state.workers[duanIdx] : null;
+  const duanBhxh = duanWorker ? (Number(duanWorker.bhxh) || 0) : 0;
+
+  const wRows = state.workers.map((w, idx) => {
+    const days = pYr === 2025 ? (Number(w.days2025) || 0) : (workerDaysMonth[w.name] || 0);
+    const hieuYearDays = pYr === 2025 ? (Number(w.days2025) || 0) : (workerDaysFullYear[w.name] || 0);
+    const quyenYearDays = (w.quyenDays !== null && w.quyenDays !== undefined && w.quyenDays !== '') ? Number(w.quyenDays) : null;
     const rate = (pYr === 2025 && Number(w.baseRate2025) > 0) ? Number(w.baseRate2025) : (Number(w.dailyRate) || 0);
     const role = autoClassifyWorkerRole(w.name, rate);
     const gross = days * rate;
     const adv = getSingleWorkerAdvanceForYear(w, pYr);
+    const finalYearDays = quyenYearDays !== null ? quyenYearDays : hieuYearDays;
+    const yearGross = finalYearDays * rate;
+    const yearNet = Math.max(0, yearGross - adv);
     const isDuan = stripAccent(w.name) === 'DUAN';
     const bhxh = isDuan ? (Number(w.bhxh) || 0) : 0;
-    return { w, role, days, rate, gross, adv, bhxh, isDuan, net: Math.max(0, gross - adv) };
+    return { w, idx, role, days, hieuYearDays, quyenYearDays, finalYearDays, rate, gross, yearGross, adv, yearNet, bhxh, isDuan, net: Math.max(0, gross - adv) };
   });
 
   const vpSalaryTotal = vpStaff.reduce((s, v) => s + v.sal, 0);
   const workerNetTotal = wRows.reduce((s, r) => s + r.net, 0);
   const vpBhxhTotal = vpStaff.reduce((s, v) => s + (v.hasBhxh ? (Number(state.vpBhxhMap[v.name]) || 0) : 0), 0);
-  const workerBhxhTotal = wRows.reduce((s, r) => s + r.bhxh, 0);
-  const totalBhxhAll = vpBhxhTotal + workerBhxhTotal;
+  const totalBhxhAll = vpBhxhTotal + duanBhxh;
 
   const salMarkerId = `tx_payroll_${ym.replace('-', '')}`;
   const bhxhMarkerId = `tx_bhxh_${ym.replace('-', '')}`;
   const isSalaryPaid = state.transactions.some(t => t.id === salMarkerId || t.id === salMarkerId + '_vp');
   const isBhxhPaid = state.transactions.some(t => t.id === bhxhMarkerId);
 
-  return { vpStaff, wRows, vpSalaryTotal, workerNetTotal, vpBhxhTotal, workerBhxhTotal, totalBhxhAll, salMarkerId, bhxhMarkerId, isSalaryPaid, isBhxhPaid };
+  return {
+    vpStaff, wRows, vpSalaryTotal, workerNetTotal,
+    duanIdx, duanBhxh, vpBhxhTotal, totalBhxhAll,
+    salMarkerId, bhxhMarkerId, isSalaryPaid, isBhxhPaid
+  };
 }
 
 function saveMonthlySalaryTransaction() {
   const ym = state.payrollMonth;
   const info = computeMonthlyPayrollData(ym);
-  if (info.isSalaryPaid) { showToast(`Tháng ${ym} đã chốt & lưu giao dịch trả lương rồi!`); return; }
+  if (info.isSalaryPaid) { showToast(`Tháng ${ym} đã chốt & lưu giao dịch trả lương Văn phòng rồi!`); return; }
   const today = new Date().toISOString().slice(0, 10);
-  if (!confirm(`Xác nhận lưu giao dịch TRẢ LƯƠNG tháng ${ym}:\n• Lương Văn phòng (4 người): ${fmtExact(info.vpSalaryTotal)}\n• Thực lĩnh Đội thợ: ${fmtExact(info.workerNetTotal)}\n(Mỗi tháng chỉ thực hiện 1 lần)`)) return;
+  if (!confirm(`Xác nhận lưu giao dịch TRẢ LƯƠNG KHỐI VĂN PHÒNG (4 người) tháng ${ym} với số tiền ${fmtExact(info.vpSalaryTotal)}?`)) return;
 
   state.transactions.unshift({
     id: info.salMarkerId + '_vp',
@@ -2283,28 +2315,13 @@ function saveMonthlySalaryTransaction() {
     note: `Trả lương khối Văn phòng tháng ${ym}`
   });
 
-  if (info.workerNetTotal > 0) {
-    state.transactions.unshift({
-      id: info.salMarkerId + '_wk',
-      date: today,
-      type: 'Chi',
-      staff: state.currentUser,
-      recipient: '',
-      amount: info.workerNetTotal,
-      project: '',
-      partner: '',
-      category: 'Nhà thợ',
-      note: `Trả lương thực lĩnh Đội thợ tháng ${ym}`
-    });
-  }
-
-  pushActivityNotif(`Chốt trả lương tháng ${ym}: VP ${fmtExact(info.vpSalaryTotal)}, Thợ ${fmtExact(info.workerNetTotal)}`);
+  pushActivityNotif(`Chốt trả lương khối Văn phòng tháng ${ym}: ${fmtExact(info.vpSalaryTotal)}`);
   saveLocalState();
   renderActiveReport();
   renderDashboard();
   pushAllToSheets(true);
   playVietinBankChime();
-  showToast(`Đã lưu giao dịch trả lương tháng ${ym} & đồng bộ Sheets`);
+  showToast(`Đã lưu giao dịch trả lương VP tháng ${ym} & đồng bộ Sheets`);
 }
 
 function saveMonthlyBhxhTransaction() {
@@ -2335,6 +2352,18 @@ function saveMonthlyBhxhTransaction() {
   pushAllToSheets(true);
   playVietinBankChime();
   showToast(`Đã lưu giao dịch đóng BHXH tháng ${ym} & đồng bộ Sheets`);
+}
+
+function syncAllQuyenDaysFromHieu(pYr) {
+  const info = computeMonthlyPayrollData(state.payrollMonth);
+  info.wRows.forEach(r => {
+    state.workers[r.idx].quyenDays = r.hieuYearDays;
+  });
+  saveLocalState();
+  renderActiveReport();
+  pushAllToSheets(true);
+  playVietinBankChime();
+  showToast(`Đã chốt toàn bộ công năm ${pYr} theo Nhật ký (Hiếu KA) & đồng bộ Sheets`);
 }
 
 // === HỆ THỐNG 6 BÁO CÁO ===
@@ -2375,24 +2404,17 @@ function computeFinanceSummaryMetrics(selYr) {
   const priorYearKeys = getPriorYearsProjectSet(selYr);
   const selYearProjs = state.projects.filter(p => Number(p.year) === Number(selYr) && normProjKey(p.code) !== 'KHACHLE');
 
-  // 1. Tổng doanh thu HĐ niên độ
   const totContractYr = selYearProjs.reduce((s, p) => s + (Number(p.finalContractValue) || Number(p.contractValue) || 0), 0);
-  // 2. Tổng thu KH niên độ (toàn bộ phiếu thu của CT thuộc niên độ selYr + Đã thu năm trước trên CongTrinh)
   const totIncYr = state.transactions.filter(t => t.type === 'Thu' && t.project && selYearKeys.has(normProjKey(t.project))).reduce((s, t) => s + (Number(t.amount) || 0), 0)
     + selYearProjs.reduce((s, p) => s + (Number(p.openingPaid) || 0), 0);
-  // 3. Công nợ KH niên độ còn phải thu
   const debtYr = Math.max(0, totContractYr - totIncYr);
-  // 4. Tổng chi trực tiếp CT niên độ: toàn bộ phiếu Chi gắn với CT thuộc niên độ selYr
   const totExpProjYr = state.transactions
     .filter(t => t.type === 'Chi' && t.project && selYearKeys.has(normProjKey(t.project)))
     .reduce((s, t) => s + (Number(t.amount) || 0), 0);
-  // 5. Chi phí nội bộ 4 nhóm
   const intGroups = getInternalExpenseBreakdown(fiscalTxs);
   const totExpInternal = Object.values(intGroups).reduce((s, v) => s + v, 0);
-  // 6. Tổng chi thực tế công ty trong kỳ (4+5)
   const totExpAll = totExpProjYr + totExpInternal;
 
-  // Thu công nợ năm cũ: CHỈ tính các công trình có Năm < selYr (loại trừ tiền đặt cọc của CT năm sau > selYr)
   const oldCompletedProjs = state.projects.filter(p => Number(p.year) < Number(selYr) && stripAccent(p.status).includes('HOAN THANH'));
   const oldCompletedKeys = new Set(oldCompletedProjs.map(p => normProjKey(p.code)));
   const oldDebtCollectedInYear = fiscalTxs
@@ -2405,13 +2427,9 @@ function computeFinanceSummaryMetrics(selYr) {
     .filter(t => t.type === 'Chi' && t.project && oldCompletedKeys.has(normProjKey(t.project)) && isPartnerDebtSettlementTx(t))
     .reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
-  // 7. Lãi gộp hợp đồng năm = Giá trị HĐ - Tổng chi phí trực tiếp CT
   const grossContractProfit = totContractYr - totExpProjYr;
-  // 8. Lãi ròng hợp đồng năm = Giá trị HĐ - (Tổng chi phí trực tiếp CT + Chi phí nội bộ 4 nhóm)
   const netContractProfit = totContractYr - (totExpProjYr + totExpInternal);
-  // 9. Lãi ròng công ty niên độ = Tổng thu KH niên độ (2) + Thu công nợ năm cũ - Tổng chi kỳ (6) - Chi bảo hành/sửa chữa CT hoàn thành năm cũ
   const netCompanyProfit = (totIncYr + oldDebtCollectedInYear) - totExpAll - oldCompletedWarrantyExp;
-  // 10. Tồn quỹ thực tế hiện có (Lũy kế)
   const cashActual = getStaffCashBalances().reduce((s, b) => s + b.bal, 0);
 
   return {
@@ -2494,11 +2512,23 @@ function renderActiveReport() {
       `;
     }
 
+    // Thẻ KPI gọn gàng, thoáng chữ trên iPhone (1 hàng Tổng Giá Trị HĐ + 2 cột Thu / Còn phải thu)
     body.innerHTML = `
-      <div class="grid grid-cols-3 gap-1.5 tgka-card p-2.5">
-        <div class="min-w-0"><div class="text-[9.5px] text-slate-500 font-bold uppercase truncate">Tổng Giá Trị HĐ</div><div class="num-tab kpi-fluid-num font-extrabold text-slate-900 mt-0.5">${fmtExact(sumContract)}</div></div>
-        <div class="min-w-0"><div class="text-[9.5px] text-slate-500 font-bold uppercase truncate">Tổng Thu KH</div><div class="num-tab kpi-fluid-num font-extrabold text-emerald-600 mt-0.5">${fmtExact(sumCollected)}</div></div>
-        <div class="min-w-0"><div class="text-[9.5px] text-slate-500 font-bold uppercase truncate">Còn Phải Thu</div><div class="num-tab kpi-fluid-num font-extrabold text-orange-600 mt-0.5">${fmtExact(sumDebtActive + sumDebtWarranty)}</div></div>
+      <div class="tgka-card p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+          <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wide">Tổng Giá Trị Hợp Đồng</span>
+          <span class="num-tab text-[15px] font-extrabold text-slate-900">${fmtExact(sumContract)}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-emerald-50/60 border border-emerald-100 rounded-xl p-2 min-w-0">
+            <div class="text-[9.5px] text-slate-500 font-bold uppercase">Tổng Thu KH</div>
+            <div class="num-tab kpi-fluid-num font-extrabold text-emerald-600 mt-0.5">${fmtExact(sumCollected)}</div>
+          </div>
+          <div class="bg-orange-50/60 border border-orange-100 rounded-xl p-2 min-w-0">
+            <div class="text-[9.5px] text-slate-500 font-bold uppercase">Còn Phải Thu</div>
+            <div class="num-tab kpi-fluid-num font-extrabold text-orange-600 mt-0.5">${fmtExact(sumDebtActive + sumDebtWarranty)}</div>
+          </div>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-2 p-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-[11px]">
@@ -2578,10 +2608,21 @@ function renderActiveReport() {
     });
 
     body.innerHTML = `
-      <div class="grid grid-cols-3 gap-1.5 tgka-card p-2.5">
-        <div class="min-w-0"><div class="text-[9.5px] text-slate-500 font-bold uppercase truncate">Tổng HĐ Chốt</div><div class="num-tab kpi-fluid-num font-extrabold">${fmtExact(rows.reduce((s, r) => s + r.baseContract, 0))}</div></div>
-        <div class="min-w-0"><div class="text-[9.5px] text-slate-500 font-bold uppercase truncate">Đã Thanh Toán</div><div class="num-tab kpi-fluid-num font-extrabold text-emerald-600">${fmtExact(rows.reduce((s, r) => s + r.totalPaid, 0))}</div></div>
-        <div class="min-w-0"><div class="text-[9.5px] text-slate-500 font-bold uppercase truncate">Công Nợ HĐ</div><div class="num-tab kpi-fluid-num font-extrabold text-orange-600">${fmtExact(rows.reduce((s, r) => s + r.debt, 0))}</div></div>
+      <div class="tgka-card p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+          <span class="text-[10px] text-slate-500 font-bold uppercase">Tổng Hợp Đồng Đã Chốt</span>
+          <span class="num-tab text-[15px] font-extrabold text-slate-900">${fmtExact(rows.reduce((s, r) => s + r.baseContract, 0))}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-emerald-50/60 border border-emerald-100 rounded-xl p-2 min-w-0">
+            <div class="text-[9.5px] text-slate-500 font-bold uppercase">Đã Thanh Toán</div>
+            <div class="num-tab kpi-fluid-num font-extrabold text-emerald-600 mt-0.5">${fmtExact(rows.reduce((s, r) => s + r.totalPaid, 0))}</div>
+          </div>
+          <div class="bg-orange-50/60 border border-orange-100 rounded-xl p-2 min-w-0">
+            <div class="text-[9.5px] text-slate-500 font-bold uppercase">Công Nợ HĐ</div>
+            <div class="num-tab kpi-fluid-num font-extrabold text-orange-600 mt-0.5">${fmtExact(rows.reduce((s, r) => s + r.debt, 0))}</div>
+          </div>
+        </div>
       </div>
 
       <div class="flex flex-wrap gap-1.5">
@@ -2625,13 +2666,17 @@ function renderActiveReport() {
     const workerAdvancePool = getWorkerAdvancePoolByYear(pYr);
     const workerAllocatedSum = getWorkerAdvanceAllocatedForYear(pYr);
 
+    const totalHieuYearDays = info.wRows.reduce((s, r) => s + r.hieuYearDays, 0);
+    const totalQuyenYearDays = info.wRows.reduce((s, r) => s + (r.quyenYearDays !== null ? r.quyenYearDays : 0), 0);
+    const totalYearNet = info.wRows.reduce((s, r) => s + r.yearNet, 0);
+
     body.innerHTML = `
       <div class="tgka-card p-3 space-y-2 bg-orange-50/60 border-orange-200">
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="text-[10.5px] font-extrabold uppercase text-orange-800">💰 Quỹ Ứng Công Thợ Chung (Quyển KA)</span>
-              <select onchange="state.payrollYearFilter=Number(this.value);renderActiveReport();" class="num-tab bg-white border border-orange-300 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold text-orange-700">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10.5px] font-extrabold uppercase text-orange-800">💰 Quỹ Ứng Công Thợ (Quyển KA)</span>
+              <select onchange="state.payrollYearFilter=Number(this.value);renderActiveReport();" class="num-tab bg-white border border-orange-300 rounded-full pl-2 pr-6 py-0.5 text-[10.5px] font-extrabold text-orange-700">
                 <option value="2026" ${pYr === 2026 ? 'selected' : ''}>Năm 2026</option>
                 <option value="2025" ${pYr === 2025 ? 'selected' : ''}>Năm 2025</option>
               </select>
@@ -2639,72 +2684,139 @@ function renderActiveReport() {
             <div class="num-tab text-[16px] font-extrabold text-orange-600 mt-0.5">${fmtExact(workerAdvancePool)}</div>
           </div>
           <button type="button" onclick="openWorkerAdvanceSplitModal()" class="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] shrink-0 whitespace-nowrap shadow-xs">
-            ⚖️ Tách vào từng thợ (${pYr})
+            ⚖️ Tách vào từng thợ
           </button>
         </div>
-        <div class="flex justify-between text-[11px] text-slate-600 pt-1 border-t border-orange-200/70">
-          <span>Đã tách cho thợ (${pYr}): <strong class="num-tab text-emerald-700">${fmtExact(workerAllocatedSum)}</strong></span>
-          <span>Còn lại chưa tách: <strong class="num-tab text-slate-900">${fmtExact(workerAdvancePool - workerAllocatedSum)}</strong></span>
+        <div class="flex justify-between text-[11px] text-slate-600 pt-1 border-t border-orange-200/70 gap-2">
+          <span class="truncate">Đã tách (${pYr}): <strong class="num-tab text-emerald-700">${fmtExact(workerAllocatedSum)}</strong></span>
+          <span class="truncate text-right">Còn lại: <strong class="num-tab text-slate-900">${fmtExact(workerAdvancePool - workerAllocatedSum)}</strong></span>
         </div>
       </div>
 
-      <div class="tgka-card p-3 space-y-2.5 bg-amber-50/50 border-amber-200">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[12px] font-extrabold text-slate-800">Kỳ chốt lương & BHXH:</span>
-          <input type="month" value="${state.payrollMonth}" onchange="state.payrollMonth=this.value;renderActiveReport()" class="num-tab bg-white border border-orange-300 rounded-xl px-2.5 py-1 text-[12.5px] font-extrabold text-orange-600" />
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          ${info.isSalaryPaid
-            ? `<div class="py-2 px-3 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 font-extrabold text-[11.5px] text-center">✓ Đã lưu giao dịch trả lương tháng ${state.payrollMonth}</div>`
-            : `<button type="button" onclick="saveMonthlySalaryTransaction()" class="py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[11.5px] shadow-xs">💾 Lưu Giao Dịch Trả Lương (${fmtExact(info.vpSalaryTotal + info.workerNetTotal)})</button>`
-          }
-          ${info.isBhxhPaid
-            ? `<div class="py-2 px-3 rounded-xl bg-blue-100 border border-blue-300 text-blue-800 font-extrabold text-[11.5px] text-center">✓ Đã lưu giao dịch đóng BHXH tháng ${state.payrollMonth}</div>`
-            : `<button type="button" onclick="saveMonthlyBhxhTransaction()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-[11.5px] shadow-xs">🛡 Lưu Giao Dịch Đóng BHXH (${fmtExact(info.totalBhxhAll)})</button>`
-          }
-        </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" onclick="state.payrollSubTab='monthly';renderActiveReport();" class="py-2 px-2 rounded-full text-[11.5px] font-extrabold whitespace-nowrap ${state.payrollSubTab === 'monthly' ? 'bg-orange-600 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700'}">
+          📋 Bảng Lương &amp; BHXH Tháng
+        </button>
+        <button type="button" onclick="state.payrollSubTab='reconcile';renderActiveReport();" class="py-2 px-2 rounded-full text-[11.5px] font-extrabold whitespace-nowrap ${state.payrollSubTab === 'reconcile' ? 'bg-slate-800 text-white shadow-xs' : 'bg-white border border-slate-200 text-slate-700'}">
+          ⚖️ Đối Chiếu Công Năm ${pYr}
+        </button>
       </div>
 
-      <div class="tgka-card p-3 space-y-2">
-        <div class="font-extrabold text-[13px] text-orange-600">1. Bảng Lương Khối Văn Phòng & BHXH</div>
-        <div class="space-y-1.5">
-          ${info.vpStaff.map(v => `
-            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 text-[12px]">
-              <div class="min-w-0">
-                <div class="font-bold text-slate-900 whitespace-nowrap">${v.name} <span class="text-[10px] font-normal text-slate-500">(${v.role})</span></div>
-                <div class="num-tab font-extrabold text-emerald-600">${fmtExact(v.sal)}</div>
-              </div>
-              <div class="text-right shrink-0">
-                ${v.hasBhxh ? `<div class="text-[9.5px] text-slate-500 mb-0.5">BHXH CT đóng</div><input type="text" inputmode="numeric" value="${(state.vpBhxhMap[v.name] || 0) > 0 ? Number(state.vpBhxhMap[v.name]).toLocaleString('vi-VN') : ''}" placeholder="0" onchange="formatMoneyInput(this);state.vpBhxhMap['${v.name}']=parseMoneyVal(this);saveLocalState();renderActiveReport();" class="num-tab w-28 text-right border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold" />` : '<span class="text-slate-400 text-[11px]">Không đóng BH</span>'}
-              </div>
-            </div>
-          `).join('')}
+      ${state.payrollSubTab === 'monthly' ? `
+        <div class="tgka-card p-3 space-y-2.5 bg-amber-50/50 border-amber-200">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[12px] font-extrabold text-slate-800">Kỳ chốt lương VP &amp; BHXH:</span>
+            <input type="month" value="${state.payrollMonth}" onchange="state.payrollMonth=this.value;renderActiveReport()" class="num-tab bg-white border border-orange-300 rounded-xl px-2.5 py-1 text-[12px] font-extrabold text-orange-600" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            ${info.isSalaryPaid
+              ? `<div class="py-2 px-3 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 font-extrabold text-[11.5px] text-center">✓ Đã lưu trả lương VP tháng ${state.payrollMonth}</div>`
+              : `<button type="button" onclick="saveMonthlySalaryTransaction()" class="py-2.5 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[11.5px] shadow-xs">💾 Lưu Trả Lương VP (${fmtExact(info.vpSalaryTotal)})</button>`
+            }
+            ${info.isBhxhPaid
+              ? `<div class="py-2 px-3 rounded-xl bg-blue-100 border border-blue-300 text-blue-800 font-extrabold text-[11.5px] text-center">✓ Đã lưu đóng BHXH tháng ${state.payrollMonth}</div>`
+              : `<button type="button" onclick="saveMonthlyBhxhTransaction()" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-[11.5px] shadow-xs">🛡 Lưu Đóng BHXH (${fmtExact(info.totalBhxhAll)})</button>`
+            }
+          </div>
         </div>
-      </div>
 
-      <div class="tgka-card p-3 space-y-2">
-        <div class="font-extrabold text-[13px] text-orange-600">2. Bảng Lương Đội Thợ Năm ${pYr} (${info.wRows.length} người — Duẩn đóng BHXH)</div>
-        <div class="space-y-2">
-          ${info.wRows.map((r, idx) => `
-            <div class="border border-slate-100 rounded-xl p-2.5 bg-slate-50/50 text-[12px] space-y-1">
-              <div class="flex justify-between items-center gap-2">
-                <span class="font-extrabold text-slate-900 whitespace-nowrap">${r.w.name} <span class="text-[10.5px] font-bold text-orange-600">• ${r.role}</span></span>
-                <span class="num-tab font-extrabold text-emerald-700 whitespace-nowrap">Lĩnh: ${r.net.toLocaleString('vi-VN')} ₫</span>
-              </div>
-              <div class="flex justify-between items-center gap-2 text-[11px] text-slate-600">
-                <span class="num-tab whitespace-nowrap">Giá ${pYr}: ${r.rate.toLocaleString('vi-VN')} đ × ${r.days}c</span>
-                <span class="num-tab whitespace-nowrap">Ứng ${pYr}: ${r.adv.toLocaleString('vi-VN')} đ</span>
-              </div>
-              ${r.isDuan ? `
-                <div class="flex items-center justify-between pt-1 border-t border-slate-200/70 text-[11px]">
-                  <span class="font-bold text-blue-700">BHXH công ty đóng 100% (Duẩn):</span>
-                  <input type="text" inputmode="numeric" value="${r.bhxh > 0 ? r.bhxh.toLocaleString('vi-VN') : ''}" placeholder="0" onchange="formatMoneyInput(this);state.workers[${idx}].bhxh=parseMoneyVal(this);saveLocalState();renderActiveReport();" class="num-tab w-28 text-right border border-blue-300 bg-white rounded-lg px-2 py-0.5 font-extrabold text-blue-700" />
+        <div class="tgka-card p-3 space-y-2">
+          <div class="font-extrabold text-[13px] text-orange-600">1. Lương Văn Phòng &amp; BHXH 100% (Gồm Duẩn)</div>
+          <div class="space-y-1.5">
+            ${info.vpStaff.map(v => `
+              <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 text-[12px]">
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 whitespace-nowrap">${v.name} <span class="text-[10px] font-normal text-slate-500">(${v.role})</span></div>
+                  <div class="num-tab font-extrabold text-emerald-600">${fmtExact(v.sal)}</div>
                 </div>
-              ` : ''}
-            </div>
-          `).join('')}
+                <div class="text-right shrink-0">
+                  ${v.hasBhxh ? `<div class="text-[9.5px] text-slate-500 mb-0.5">BHXH CT đóng</div><input type="text" inputmode="numeric" value="${(state.vpBhxhMap[v.name] || 0) > 0 ? Number(state.vpBhxhMap[v.name]).toLocaleString('vi-VN') : ''}" placeholder="0" onchange="formatMoneyInput(this);state.vpBhxhMap['${v.name}']=parseMoneyVal(this);saveLocalState();renderActiveReport();" class="num-tab w-28 text-right border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold" />` : '<span class="text-slate-400 text-[11px]">Không đóng BH</span>'}
+                </div>
+              </div>
+            `).join('')}
+
+            ${info.duanIdx >= 0 ? `
+              <div class="flex items-center justify-between gap-2 py-2 px-2.5 rounded-xl bg-blue-50/70 border border-blue-200 text-[12px]">
+                <div class="min-w-0">
+                  <div class="font-extrabold text-blue-900 whitespace-nowrap">Duẩn <span class="text-[10px] font-bold text-blue-600">(Thợ chủ chốt — Đóng BHXH)</span></div>
+                  <div class="text-[10.5px] text-slate-600">Công ty đóng 100% BHXH hàng tháng</div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-[9.5px] text-blue-700 font-bold mb-0.5">BHXH Duẩn</div>
+                  <input type="text" inputmode="numeric" value="${info.duanBhxh > 0 ? info.duanBhxh.toLocaleString('vi-VN') : ''}" placeholder="0" onchange="formatMoneyInput(this);state.workers[${info.duanIdx}].bhxh=parseMoneyVal(this);saveLocalState();renderActiveReport();" class="num-tab w-28 text-right border border-blue-300 bg-white rounded-lg px-2 py-1 text-[11px] font-extrabold text-blue-700" />
+                </div>
+              </div>
+            ` : ''}
+          </div>
         </div>
-      </div>
+
+        <div class="tgka-card p-3 space-y-2">
+          <div class="font-extrabold text-[13px] text-orange-600">2. Bảng Công &amp; Lương Đội Thợ (${pYr === 2025 ? 'Cả năm 2025' : 'Tháng ' + state.payrollMonth})</div>
+          <div class="space-y-2">
+            ${info.wRows.map(r => `
+              <div class="border border-slate-100 rounded-xl p-2.5 bg-slate-50/50 text-[12px] space-y-1">
+                <div class="flex justify-between items-center gap-2">
+                  <span class="font-extrabold text-slate-900 whitespace-nowrap">${r.w.name} <span class="text-[10.5px] font-bold text-orange-600">• ${r.role}</span></span>
+                  <span class="num-tab font-extrabold text-emerald-700 whitespace-nowrap">Lĩnh: ${r.net.toLocaleString('vi-VN')} ₫</span>
+                </div>
+                <div class="flex justify-between items-center gap-2 text-[11px] text-slate-600">
+                  <span class="num-tab whitespace-nowrap">Giá ${pYr}: ${r.rate.toLocaleString('vi-VN')} đ × ${r.days}c</span>
+                  <span class="num-tab whitespace-nowrap">Ứng ${pYr}: ${r.adv.toLocaleString('vi-VN')} đ</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : `
+        <div class="tgka-card p-3 space-y-2.5 bg-blue-50/40 border-blue-200">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-[13px] text-slate-900">Đối Chiếu Công Cả Năm ${pYr}</div>
+              <div class="text-[10.5px] text-slate-600">Nhật ký (Hiếu KA) vs Sổ ghi tay (Quyển KA)</div>
+            </div>
+            <button type="button" onclick="syncAllQuyenDaysFromHieu(${pYr})" class="px-2.5 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[10.5px] shrink-0 whitespace-nowrap">
+              ✓ Lấy theo Nhật ký
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-[11px] pt-1 border-t border-blue-200/70">
+            <div class="bg-white p-2 rounded-xl border border-slate-200"><div class="text-slate-500">Công Nhật ký</div><div class="num-tab font-extrabold text-blue-700">${totalHieuYearDays} công</div></div>
+            <div class="bg-white p-2 rounded-xl border border-slate-200"><div class="text-slate-500">Công Sổ Quyển</div><div class="num-tab font-extrabold text-orange-600">${totalQuyenYearDays} công</div></div>
+            <div class="bg-white p-2 rounded-xl border border-slate-200"><div class="text-slate-500">Còn phải trả thợ</div><div class="num-tab font-extrabold text-emerald-700">${fmtExact(totalYearNet)}</div></div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          ${info.wRows.map(r => {
+            const diff = r.quyenYearDays !== null ? Number((r.hieuYearDays - r.quyenYearDays).toFixed(1)) : 0;
+            const hasDiff = r.quyenYearDays !== null && diff !== 0;
+            return `
+              <div class="tgka-card p-3 text-[12px] space-y-1.5 ${hasDiff ? 'border-rose-300 bg-rose-50/30' : ''}">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="font-extrabold text-slate-900">${r.w.name}</span>
+                    <span class="text-[10.5px] font-bold text-orange-600 ml-1">• ${(r.rate).toLocaleString('vi-VN')} đ/c</span>
+                  </div>
+                  ${hasDiff
+                    ? `<span class="num-tab px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-extrabold text-[10px] shrink-0">Lệch: ${diff > 0 ? '+' + diff : diff}c</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px] shrink-0">Khớp công</span>`
+                  }
+                </div>
+                <div class="grid grid-cols-2 gap-2 items-center pt-1 border-t border-slate-100 text-[11px]">
+                  <div>Nhật ký (Hiếu KA): <strong class="num-tab text-blue-700">${r.hieuYearDays} công</strong></div>
+                  <div class="flex items-center justify-end gap-1.5">
+                    <span>Sổ Quyển:</span>
+                    <input type="number" step="0.5" value="${r.quyenYearDays !== null ? r.quyenYearDays : ''}" placeholder="${r.hieuYearDays}" onchange="state.workers[${r.idx}].quyenDays=(this.value===''?null:Number(this.value));saveLocalState();renderActiveReport();pushAllToSheets(true);" class="num-tab w-20 text-right border border-slate-300 bg-white rounded-lg px-2 py-0.5 font-extrabold text-orange-600" />
+                  </div>
+                </div>
+                <div class="flex justify-between items-center text-[11px] text-slate-600 pt-1">
+                  <span>Thành tiền: <strong class="num-tab text-slate-900">${r.yearGross.toLocaleString('vi-VN')} ₫</strong> (Ứng: ${r.adv.toLocaleString('vi-VN')})</span>
+                  <span class="num-tab font-extrabold text-emerald-700">Lĩnh cuối năm: ${r.yearNet.toLocaleString('vi-VN')} ₫</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
     `;
     return;
   }
@@ -2757,10 +2869,21 @@ function renderActiveReport() {
     const exp = list.filter(t => t.type === 'Chi').reduce((s, t) => s + (Number(t.amount) || 0), 0);
 
     body.innerHTML = `
-      <div class="grid grid-cols-3 gap-1.5 tgka-card p-2.5">
-        <div class="min-w-0"><div class="text-[9.5px] text-slate-500 font-bold uppercase truncate">Tổng Thu (+)</div><div class="num-tab kpi-fluid-num font-extrabold text-emerald-600 mt-0.5">${fmtExact(inc)}</div></div>
-        <div class="min-w-0"><div class="text-[9.5px] text-slate-500 font-bold uppercase truncate">Tổng Chi (-)</div><div class="num-tab kpi-fluid-num font-extrabold text-rose-600 mt-0.5">${fmtExact(exp)}</div></div>
-        <div class="min-w-0"><div class="text-[9.5px] text-slate-500 font-bold uppercase truncate">Chênh lệch</div><div class="num-tab kpi-fluid-num font-extrabold text-slate-900 mt-0.5">${fmtExact(inc - exp)}</div></div>
+      <div class="tgka-card p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+          <span class="text-[10px] text-slate-500 font-bold uppercase">Chênh Lệch Thu − Chi Kỳ Lọc</span>
+          <span class="num-tab text-[15px] font-extrabold text-slate-900">${fmtExact(inc - exp)}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-emerald-50/60 border border-emerald-100 rounded-xl p-2 min-w-0">
+            <div class="text-[9.5px] text-slate-500 font-bold uppercase">Tổng Thu (+)</div>
+            <div class="num-tab kpi-fluid-num font-extrabold text-emerald-600 mt-0.5">${fmtExact(inc)}</div>
+          </div>
+          <div class="bg-rose-50/60 border border-rose-100 rounded-xl p-2 min-w-0">
+            <div class="text-[9.5px] text-slate-500 font-bold uppercase">Tổng Chi (-)</div>
+            <div class="num-tab kpi-fluid-num font-extrabold text-rose-600 mt-0.5">${fmtExact(exp)}</div>
+          </div>
+        </div>
       </div>
 
       <div class="grid grid-cols-3 gap-1.5">
@@ -3113,23 +3236,45 @@ function getStructuredReportData(reportType) {
   } else if (reportType === 'payroll') {
     const pYr = state.payrollYearFilter || selYr;
     code = 'LT-A4';
-    title = `BẢNG TỔNG HỢP TIỀN LƯƠNG & BHXH (NĂM ${pYr} — THÁNG ${state.payrollMonth})`;
     const info = computeMonthlyPayrollData(state.payrollMonth);
-    kpis = [
-      { label: 'LƯƠNG KHỐI VĂN PHÒNG', value: fmt(info.vpSalaryTotal), color: '#0F172A' },
-      { label: 'THỰC LĨNH ĐỘI THỢ', value: fmt(info.workerNetTotal), color: '#059669' },
-      { label: 'BHXH CÔNG TY ĐÓNG 100%', value: fmt(info.totalBhxhAll), color: '#2563EB' }
-    ];
-    headers = ['STT', 'Họ và tên', 'Vai trò', 'Đơn giá/Lương', 'Công', 'Đã ứng', 'BHXH CT đóng', 'Thực lĩnh'];
-    const vpExport = info.vpStaff.map((v, i) => [
-      i + 1, v.name, v.role, fmt(v.sal), 'Tháng', '0 ₫',
-      v.hasBhxh ? fmt(state.vpBhxhMap[v.name] || 0) : '0 ₫', fmt(v.sal)
-    ]);
-    const wkExport = info.wRows.map((r, idx) => [
-      vpExport.length + idx + 1, r.w.name, r.role, fmt(r.rate), r.days, fmt(r.adv),
-      r.isDuan ? fmt(r.bhxh) : '0 ₫', fmt(r.net)
-    ]);
-    rows = vpExport.concat(wkExport);
+    if (state.payrollSubTab === 'reconcile') {
+      title = `BẢNG ĐỐI CHIẾU CÔNG CẢ NĂM ${pYr} (NHẬT KÝ HIẾU KA VS SỔ QUYỂN KA)`;
+      const hDays = info.wRows.reduce((s, r) => s + r.hieuYearDays, 0);
+      const qDays = info.wRows.reduce((s, r) => s + (r.quyenYearDays !== null ? r.quyenYearDays : 0), 0);
+      const yNet = info.wRows.reduce((s, r) => s + r.yearNet, 0);
+      kpis = [
+        { label: 'TỔNG CÔNG NHẬT KÝ (HIẾU KA)', value: `${hDays} công`, color: '#2563EB' },
+        { label: 'TỔNG CÔNG SỔ TAY (QUYỂN KA)', value: `${qDays} công`, color: '#EA580C' },
+        { label: 'LƯƠNG THỢ CÒN PHẢI TRẢ', value: fmt(yNet), color: '#059669' }
+      ];
+      headers = ['STT', 'Họ và tên', 'Vai trò', 'Đơn giá', 'Công Hiếu KA', 'Công Quyển KA', 'Chênh lệch', 'Đã ứng', 'Lĩnh cuối năm'];
+      rows = info.wRows.map((r, i) => {
+        const diff = r.quyenYearDays !== null ? Number((r.hieuYearDays - r.quyenYearDays).toFixed(1)) : 0;
+        return [
+          i + 1, r.w.name, r.role, fmt(r.rate), r.hieuYearDays,
+          r.quyenYearDays !== null ? r.quyenYearDays : '-',
+          r.quyenYearDays !== null ? diff : '0',
+          fmt(r.adv), fmt(r.yearNet)
+        ];
+      });
+    } else {
+      title = `BẢNG TỔNG HỢP TIỀN LƯƠNG & BHXH (NĂM ${pYr} — THÁNG ${state.payrollMonth})`;
+      kpis = [
+        { label: 'LƯƠNG KHỐI VĂN PHÒNG', value: fmt(info.vpSalaryTotal), color: '#0F172A' },
+        { label: 'THỰC LĨNH ĐỘI THỢ', value: fmt(info.workerNetTotal), color: '#059669' },
+        { label: 'BHXH CÔNG TY ĐÓNG 100%', value: fmt(info.totalBhxhAll), color: '#2563EB' }
+      ];
+      headers = ['STT', 'Họ và tên', 'Vai trò', 'Đơn giá/Lương', 'Công', 'Đã ứng', 'BHXH CT đóng', 'Thực lĩnh'];
+      const vpExport = info.vpStaff.map((v, i) => [
+        i + 1, v.name, v.role, fmt(v.sal), 'Tháng', '0 ₫',
+        v.hasBhxh ? fmt(state.vpBhxhMap[v.name] || 0) : '0 ₫', fmt(v.sal)
+      ]);
+      const wkExport = info.wRows.map((r, idx) => [
+        vpExport.length + idx + 1, r.w.name, r.role, fmt(r.rate), r.days, fmt(r.adv),
+        r.isDuan ? fmt(r.bhxh) : '0 ₫', fmt(r.net)
+      ]);
+      rows = vpExport.concat(wkExport);
+    }
   } else if (reportType === 'cashfund') {
     code = 'SQ-A4';
     title = 'BÁO CÁO SỔ QUỸ & TỒN QUỸ THỰC CẦM NHÂN SỰ';
@@ -3438,7 +3583,7 @@ function handleTxTypeChange() {
     projLabel.innerHTML = 'Công trình <span class="text-rose-600 font-extrabold">* (Bắt buộc)</span>';
     projSel.required = true;
   } else {
-    projLabel.textContent = 'Công trình (Để trống = Chi nội bộ 4 nhóm)';
+    projLabel.textContent = 'Công trình (Trống = Chi nội bộ 4 nhóm)';
     projSel.required = false;
   }
   populateTxProjectSelect();
