@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v4.1 Enterprise)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v4.2 Enterprise)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -82,7 +82,7 @@
           </div>
           <div id="sync-status-line" class="text-[11px] text-orange-100 flex items-center gap-1.5 mt-0.5 truncate">
             <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0"></span>
-            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v4.1)</span>
+            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v4.2)</span>
           </div>
         </div>
       </div>
@@ -101,7 +101,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" fill="currentColor" fill-opacity="0.22"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span id="notif-badge-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-300 ring-2 ring-orange-600"></span>
         </button>
-        <button type="button" onclick="openSettingsModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center transition shrink-0" title="Cài đặt, Khóa sổ & Phân quyền">
+        <button type="button" onclick="openSettingsModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center transition shrink-0" title="Cài đặt, Thông báo & Phân quyền">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" fill="currentColor" fill-opacity="0.24"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
       </div>
@@ -633,7 +633,7 @@
     </div>
     <div class="tgka-sheet-body space-y-3">
       <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11.5px] text-emerald-900">
-        <strong>✓ Chế độ ghi từng dòng an toàn (v4.1):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
+        <strong>✓ Chế độ ghi từng dòng an toàn (v4.2):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-600 mb-1">Đường dẫn Web App Google Apps Script (/exec)</label>
@@ -651,18 +651,28 @@
 <div id="modal-settings" class="tgka-modal-overlay" onclick="if(event.target===this) closeModal('modal-settings')">
   <div class="tgka-bottom-sheet">
     <div class="bg-slate-800 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
-      <h3 class="font-extrabold text-[15px]">Tài Khoản, Khóa Sổ &amp; Phân Quyền</h3>
+      <h3 class="font-extrabold text-[15px]">Tài Khoản, Thông Báo &amp; Phân Quyền</h3>
       <button type="button" onclick="closeModal('modal-settings')" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
     </div>
     <div class="tgka-sheet-body space-y-3">
       <div>
         <div class="flex items-center justify-between mb-2 gap-2">
           <span class="text-[11px] font-bold text-slate-600">Chuyển tài khoản, Đổi PIN &amp; Ảnh đại diện:</span>
-          <button type="button" onclick="enableLockScreenNotifications()" class="px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 font-bold text-[10.5px] shrink-0">🔔 Bật thông báo màn hình khóa</button>
+          <button type="button" onclick="enableLockScreenNotifications()" class="px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 font-bold text-[10.5px] shrink-0">🔔 Bật thông báo PWA</button>
         </div>
         <input id="staff-avatar-file-input" type="file" accept="image/*" class="hidden" onchange="handleStaffAvatarUpload(event)" />
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="staff-switch-grid"></div>
       </div>
+
+      <div id="ceo-email-alert-box" class="border-t pt-3 space-y-1.5">
+        <div class="text-[12px] font-extrabold text-slate-800">📧 Nhận Thông Báo Màn Hình Khóa 24/7 Qua Gmail</div>
+        <div class="text-[10.5px] text-slate-500">Khi khóa màn hình điện thoại lâu, Google tự gửi tin nhắn biến động Thu/Chi/Sửa/Xóa về Gmail của Giám đốc ngay lập tức:</div>
+        <div class="flex gap-1.5">
+          <input id="ceo-alert-email-input" type="email" placeholder="Nhập Gmail nhận cảnh báo (để trống = tắt)..." class="flex-1 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-[12px]" />
+          <button type="button" onclick="saveCeoAlertEmail()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white font-bold text-[11px] shrink-0">Lưu Email</button>
+        </div>
+      </div>
+
       <div class="border-t pt-3 flex items-center justify-between gap-2">
         <div>
           <div class="text-[12px] font-extrabold text-slate-800">Khóa Sổ Niên Độ &amp; Nhật Ký Kiểm Toán</div>
@@ -673,6 +683,7 @@
           <button type="button" onclick="closeModal('modal-settings');openNotificationsModal();" class="px-3 py-1.5 rounded-full bg-slate-100 border border-slate-300 text-slate-800 font-bold text-[11px]">🛡 Kiểm toán</button>
         </div>
       </div>
+
       <div id="rbac-admin-panel" class="border-t pt-3 space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="text-[12px] font-extrabold text-slate-800">Phân Quyền Nhân Viên (Đồng bộ Sheets)</span>
@@ -707,6 +718,11 @@
 
 <div id="toast-banner" class="fixed top-4 left-1/2 -translate-x-1/2 z-[140] bg-slate-900/95 text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-xl hidden"></div><script>
 const COMPANY_ADDRESS_LINE = 'Quản Lý Xây Dựng Trọn Gói • Khu phố Hà An 3, Phường Hà An, tỉnh Quảng Ninh.';
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
 (function generateAppleTouchIcon() {
   try {
     const c = document.createElement('canvas'); c.width = 180; c.height = 180;
@@ -782,6 +798,8 @@ let state = {
   payrollYearFilter: Number(localStorage.getItem('tgka_selected_year')) || 2026,
   payrollSubTab: 'monthly',
   lastSyncToken: localStorage.getItem('tgka_sync_token_v4') || '0',
+  lastEventText: localStorage.getItem('tgka_last_event_text_v4') || '',
+  ceoAlertEmail: localStorage.getItem('tgka_ceo_alert_email_v4') || '',
   lockedYears: JSON.parse(localStorage.getItem('tgka_locked_years_v4') || '[]'),
   offlineQueue: JSON.parse(localStorage.getItem('tgka_offline_queue_v4') || '[]'),
   fiscalRanges: JSON.parse(localStorage.getItem('tgka_fiscal_ranges_v1') || JSON.stringify(DEFAULT_FISCAL_RANGES)),
@@ -807,30 +825,43 @@ let state = {
   vpBhxhMap: JSON.parse(localStorage.getItem('tgka_vp_bhxh_v3') || '{"Việt KA":0,"Quyển KA":0,"Hiếu KA":0}')
 };
 
-function enableLockScreenNotifications() {
-  if (!('Notification' in window)) { showToast('Trình duyệt này chưa hỗ trợ thông báo đẩy màn hình khóa'); return; }
-  Notification.requestPermission().then(perm => {
-    if (perm === 'granted') {
-      playVietinBankChime();
-      showToast('✓ Đã bật thông báo màn hình khóa thành công!');
-      sendLockScreenNotification('TGKA Khởi An', 'Hệ thống đã sẵn sàng gửi biến động Thu/Chi & Kiểm toán ra màn hình khóa.');
-    } else {
-      showToast('Bạn đã từ chối quyền thông báo. Hãy bật lại trong Cài đặt trình duyệt.');
-    }
-  });
+// === THÔNG BÁO ĐẨY QUA SERVICE WORKER (CHUẨN ANDROID & IPHONE PWA) ===
+async function enableLockScreenNotifications() {
+  if (!('Notification' in window)) { showToast('Trình duyệt này chưa hỗ trợ thông báo đẩy'); return; }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    playVietinBankChime();
+    showToast('✓ Đã bật thông báo PWA thành công!');
+    await sendLockScreenNotification('TGKA Khởi An', 'Đã kích hoạt thông báo biến động giao dịch & kiểm toán trên điện thoại.');
+  } else {
+    showToast('Bạn chưa cấp quyền thông báo. Hãy bật trong Cài đặt điện thoại.');
+  }
 }
 
-function sendLockScreenNotification(title, bodyText) {
+async function sendLockScreenNotification(title, bodyText) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const iconUrl = document.getElementById('dynamic-apple-icon').href || '';
+  const opts = { body: bodyText, icon: iconUrl, badge: iconUrl, vibrate: [200, 100, 200], tag: 'tgka-event-' + Date.now(), renotify: true };
   try {
-    new Notification(title, {
-      body: bodyText,
-      icon: document.getElementById('dynamic-apple-icon').href || '',
-      badge: document.getElementById('dynamic-apple-icon').href || '',
-      tag: 'tgka-realtime-' + Date.now(),
-      renotify: true
-    });
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.ready;
+      if (reg && reg.showNotification) {
+        await reg.showNotification(title, opts);
+        return;
+      }
+    }
+    new Notification(title, opts);
   } catch (e) {}
+}
+
+async function saveCeoAlertEmail() {
+  const emailVal = document.getElementById('ceo-alert-email-input').value.trim();
+  state.ceoAlertEmail = emailVal;
+  localStorage.setItem('tgka_ceo_alert_email_v4', emailVal);
+  if (!state.gasUrl) { showToast('Chưa gắn link Apps Script'); return; }
+  const r = await sendApiAction({ action: 'setCeoAlertEmail', email: emailVal }, false);
+  playVietinBankChime();
+  showToast(r && r.ok ? (emailVal ? `Đã bật cảnh báo Gmail: ${emailVal}` : 'Đã tắt cảnh báo Gmail') : 'Lỗi lưu email cảnh báo');
 }
 
 function getFiscalRangeForYear(yr) { const key = String(yr); if (state.fiscalRanges && state.fiscalRanges[key]) return state.fiscalRanges[key]; return { start: `${yr}-02-01`, end: `${Number(yr) + 1}-02-05`, label: `Niên độ ${yr} (${yr}-02-01 – ${Number(yr) + 1}-02-05)` }; }
@@ -876,8 +907,9 @@ async function sendApiAction(payloadObj, queueIfFailed = true) {
     const data = await res.json();
     if (data && data.ok) {
       if (data.token) { state.lastSyncToken = String(data.token); localStorage.setItem('tgka_sync_token_v4', state.lastSyncToken); }
+      if (data.eventText) { state.lastEventText = String(data.eventText); localStorage.setItem('tgka_last_event_text_v4', state.lastEventText); }
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v4.1)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v4.2)';
       return data;
     }
     throw new Error((data && data.error) || 'Server rejected');
@@ -905,7 +937,9 @@ async function pollRealtimeChanges() {
     const sep = state.gasUrl.includes('?') ? '&' : '?';
     const res = await fetch(`${state.gasUrl}${sep}action=ping&t=${Date.now()}`);
     const data = await res.json();
-    if (data && data.ok && data.token && String(data.token) !== String(state.lastSyncToken)) await syncFromSheets(true);
+    if (data && data.ok && data.token && String(data.token) !== String(state.lastSyncToken)) {
+      await syncFromSheets(true, data.eventText || '');
+    }
   } catch (e) {} finally { _isPolling = false; }
 }
 setInterval(pollRealtimeChanges, 15000);
@@ -938,7 +972,7 @@ function saveLocalState() {
 function autoClassifyWorkerRole(name, rate) { if (stripAccent(name) === 'QUYEN') return 'Chỉ huy trưởng'; const r = Number(rate) || 0; if (r >= 550000) return 'Thợ chủ chốt'; if (r >= 450000) return 'Thợ chính'; return 'Thợ phụ'; }
 function hasPerm(permKey) { if (state.currentUser === 'Việt KA') return true; const userMap = state.permissions[state.currentUser] || DEFAULT_PERMS[state.currentUser] || {}; return Boolean(userMap[permKey]); }
 function guardedAction(permKey, fn) { if (!hasPerm(permKey)) { const def = PERMISSION_DEFS.find(p => p.key === permKey); showToast(`Tài khoản ${state.currentUser} chưa được cấp quyền: ${def ? def.label : permKey}`); return; } fn(); }
-function showToast(msg) { const el = document.getElementById('toast-banner'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(window._toastTimer); window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800); }
+function showToast(msg) { const el = document.getElementById('toast-banner'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(window._toastTimer); window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3200); }
 function formatVNDHtml(num) { if (state.hideAmounts) return '*** *** <span class="vnd-unit">₫</span>'; return `${(Number(num) || 0).toLocaleString('vi-VN')} <span class="vnd-unit">₫</span>`; }
 function fmtExact(num) { return (Number(num) || 0).toLocaleString('vi-VN') + ' ₫'; }
 
@@ -977,19 +1011,9 @@ function openPhotoLightbox(url) { document.getElementById('lightbox-img').src = 
 
 function renderAuditLogList(serverLogs) {
   const body = document.getElementById('notif-list-body');
-  if (!Array.isArray(serverLogs)) {
-    body.innerHTML = '<div class="text-center text-[12px] text-slate-400 py-8">Đang tải dữ liệu kiểm toán thực tế từ Google Sheets...</div>';
-    return;
-  }
-  if (!serverLogs.length) {
-    body.innerHTML = '<div class="text-center text-[12px] text-slate-400 py-8">Chưa có bản ghi kiểm toán nào trên tab LichSuChinhSua</div>';
-    return;
-  }
-  body.innerHTML = serverLogs.map(n => `
-    <div class="bg-white border border-slate-200 rounded-xl p-2.5 text-[11.5px] space-y-0.5">
-      <div class="flex justify-between text-[10px] font-bold"><span class="text-orange-600">${n.user} • ${n.action} (${n.table})</span><span class="num-tab text-slate-400">${n.time}</span></div>
-      <div class="text-slate-800 font-medium">${n.detail}</div>
-    </div>`).join('');
+  if (!Array.isArray(serverLogs)) { body.innerHTML = '<div class="text-center text-[12px] text-slate-400 py-8">Đang tải dữ liệu kiểm toán thực tế từ Google Sheets...</div>'; return; }
+  if (!serverLogs.length) { body.innerHTML = '<div class="text-center text-[12px] text-slate-400 py-8">Chưa có bản ghi kiểm toán nào trên tab LichSuChinhSua</div>'; return; }
+  body.innerHTML = serverLogs.map(n => `<div class="bg-white border border-slate-200 rounded-xl p-2.5 text-[11.5px] space-y-0.5"><div class="flex justify-between text-[10px] font-bold"><span class="text-orange-600">${n.user} • ${n.action} (${n.table})</span><span class="num-tab text-slate-400">${n.time}</span></div><div class="text-slate-800 font-medium">${n.detail}</div></div>`).join('');
 }
 async function fetchServerAuditLogs() {
   if (!state.gasUrl) { document.getElementById('notif-list-body').innerHTML = '<div class="text-center text-[12px] text-slate-400 py-8">Chưa gắn link Google Apps Script</div>'; return; }
@@ -1005,21 +1029,20 @@ async function clearServerAuditLogs() {
   if (state.currentUser !== 'Việt KA') return;
   if (!confirm('Xóa toàn bộ lịch sử kiểm toán cũ trên tab LichSuChinhSua của Google Sheets?')) return;
   await sendApiAction({ action: 'clearAuditLogs' }, false);
-  renderAuditLogList([]);
-  showToast('Đã xóa sạch nhật ký kiểm toán cũ');
+  renderAuditLogList([]); showToast('Đã xóa sạch nhật ký kiểm toán cũ');
 }
 function openNotificationsModal() {
   document.getElementById('notif-badge-dot').classList.add('hidden');
   localStorage.removeItem('tgka_notifs_v3');
   const clearBtn = document.getElementById('btn-clear-audit');
   if (clearBtn) clearBtn.classList.toggle('hidden', state.currentUser !== 'Việt KA');
-  openModal('modal-notifications');
-  fetchServerAuditLogs();
+  openModal('modal-notifications'); fetchServerAuditLogs();
 }
 
 function openSyncModal() { document.getElementById('sync-gas-url').value = state.gasUrl; updateOfflineQueueBadge(); openModal('modal-sync'); }
 async function saveGasUrlAndSync() { state.gasUrl = document.getElementById('sync-gas-url').value.trim(); localStorage.setItem('tgka_gas_url_v3', state.gasUrl); closeModal('modal-sync'); if (state.offlineQueue.length > 0) await flushOfflineQueue(true); await syncFromSheets(false); }
-async function syncFromSheets(silent = false) {
+
+async function syncFromSheets(silent = false, pingEventText = '') {
   if (!state.gasUrl) { if (!silent) openSyncModal(); return; }
   if (!silent) document.getElementById('sync-text').textContent = 'Đang đồng bộ...';
   try {
@@ -1028,6 +1051,9 @@ async function syncFromSheets(silent = false) {
     const data = await res.json();
     if (data && data.ok) {
       if (data.token) { state.lastSyncToken = String(data.token); localStorage.setItem('tgka_sync_token_v4', state.lastSyncToken); }
+      const actualEventText = pingEventText || data.eventText || '';
+      if (actualEventText) { state.lastEventText = actualEventText; localStorage.setItem('tgka_last_event_text_v4', actualEventText); }
+      if (data.ceoAlertEmail !== undefined) { state.ceoAlertEmail = data.ceoAlertEmail; localStorage.setItem('tgka_ceo_alert_email_v4', data.ceoAlertEmail); }
       if (Array.isArray(data.lockedYears)) { state.lockedYears = data.lockedYears.map(Number); localStorage.setItem('tgka_locked_years_v4', JSON.stringify(state.lockedYears)); }
       if (Array.isArray(data.transactions)) state.transactions = data.transactions;
       if (Array.isArray(data.projects)) state.projects = data.projects;
@@ -1045,14 +1071,13 @@ async function syncFromSheets(silent = false) {
       if (data.permissions) state.permissions = Object.assign({}, DEFAULT_PERMS, data.permissions);
       saveLocalState(); renderDashboard(); if (state.activeReport) renderActiveReport();
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v4.1)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v4.2)';
       playVietinBankChime();
       if (!silent) showToast(`Đã đồng bộ ${state.transactions.length} giao dịch & ${state.projects.length} CT`);
-      else {
-        const latestTx = state.transactions[0];
-        const summary = latestTx ? `${latestTx.staff || ''} ${latestTx.type} ${fmtExact(latestTx.amount)} (${latestTx.note})` : 'Có cập nhật dữ liệu mới trên Google Sheets';
-        showToast('↻ Có biến động mới từ Sheets — Đã tự động cập nhật');
-        sendLockScreenNotification('TGKA Khởi An — Biến động mới', summary);
+      else if (actualEventText) {
+        showToast('🔔 ' + actualEventText);
+        document.getElementById('notif-badge-dot').classList.remove('hidden');
+        await sendLockScreenNotification('TGKA Khởi An — Biến động mới', actualEventText);
       }
     }
   } catch (err) { if (!silent) { document.getElementById('sync-text').textContent = 'Lỗi kết nối Sheets'; showToast('Không thể kết nối Sheets, đang dùng dữ liệu cục bộ'); } }
@@ -1512,7 +1537,14 @@ async function deletePartner(id) { if (!confirm('Xóa đối tác này?')) retur
 async function saveWorkerItem(e) { e.preventDefault(); const editId = document.getElementById('cat-worker-edit-id').value; const name = document.getElementById('cat-worker-name').value.trim(); const rate = parseMoneyVal('cat-worker-rate'); const adv = parseMoneyVal('cat-worker-advance'); const bhxh = parseMoneyVal('cat-worker-bhxh'); let wObj; if (editId) { const idx = state.workers.findIndex(x => x.id === editId); if (idx >= 0) { Object.assign(state.workers[idx], { name, dailyRate: rate, role: autoClassifyWorkerRole(name, rate), advance: adv, bhxh }); wObj = state.workers[idx]; } } else { wObj = { id: 'wk_' + Date.now(), name, role: autoClassifyWorkerRole(name, rate), baseRate2025: rate, dailyRate: rate, days2025: 0, advance: adv, bhxh, quyenDays: null, auditNote: '' }; state.workers.push(wObj); } resetWorkerForm(); saveLocalState(); renderCatalogLists(); await sendApiAction({ action: 'upsertWorker', worker: wObj }, true); playVietinBankChime(); showToast('Đã lưu nhân sự thợ lên Sheets'); }
 async function deleteWorker(id) { if (!confirm('Xóa thợ này?')) return; state.workers = state.workers.filter(w => w.id !== id); saveLocalState(); renderCatalogLists(); await sendApiAction({ action: 'deleteWorker', id }, true); }
 
-function openSettingsModal() { renderStaffGrid(); document.getElementById('rbac-admin-panel').classList.toggle('hidden', state.currentUser !== 'Việt KA'); if (state.currentUser === 'Việt KA') renderRbacEditor(); openModal('modal-settings'); }
+function openSettingsModal() {
+  renderStaffGrid();
+  document.getElementById('ceo-alert-email-input').value = state.ceoAlertEmail || '';
+  document.getElementById('ceo-email-alert-box').classList.toggle('hidden', state.currentUser !== 'Việt KA');
+  document.getElementById('rbac-admin-panel').classList.toggle('hidden', state.currentUser !== 'Việt KA');
+  if (state.currentUser === 'Việt KA') renderRbacEditor();
+  openModal('modal-settings');
+}
 function triggerAvatarUploadFor(staffId, ev) { if (ev) ev.stopPropagation(); state.avatarUploadTargetUser = staffId; document.getElementById('staff-avatar-file-input').click(); }
 function compressAvatarSquare(file) { return new Promise(resolve => { const reader = new FileReader(); reader.onload = ev => { const img = new Image(); img.onload = () => { const size = 160; const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size; const minSide = Math.min(img.width, img.height); canvas.getContext('2d').drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size); resolve(canvas.toDataURL('image/jpeg', 0.82)); }; img.src = ev.target.result; }; reader.readAsDataURL(file); }); }
 async function handleStaffAvatarUpload(e) { const file = e.target.files && e.target.files[0]; const uid = state.avatarUploadTargetUser; if (!file || !uid) return; const dataUrl = await compressAvatarSquare(file); state.avatarsMap[uid] = dataUrl; saveLocalState(); renderStaffGrid(); renderDashboard(); e.target.value = ''; await sendApiAction({ action: 'saveAvatar', userId: uid, avatar: dataUrl }, true); playVietinBankChime(); showToast(`Đã lưu ảnh đại diện ${uid}`); }
