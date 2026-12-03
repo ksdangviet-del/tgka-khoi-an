@@ -3863,9 +3863,12 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }, false);
 })();
 </script>
+
 <script id="v183-tx-partner-filter">
-(function installDirectDataTxPartnerFilter() {
+(function installIndexedDBTxPartnerFilter() {
   var selectedTxPartner = '';
+  var cachedTxs = [];
+  var cachedPartners = [];
 
   function escH(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -3882,69 +3885,103 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     return s;
   }
 
-  function getLiveTxAndPartners() {
-    var txArr = [], ptArr = [];
+  // Nạp dữ liệu trực tiếp từ IndexedDB + localStorage + biến toàn cục
+  function hydrateLiveStore(callback) {
     try {
       if (typeof state !== 'undefined' && state) {
-        if (Array.isArray(state.transactions) && state.transactions.length) txArr = state.transactions;
-        if (Array.isArray(state.partners) && state.partners.length) ptArr = state.partners;
+        if (Array.isArray(state.transactions) && state.transactions.length) cachedTxs = state.transactions;
+        if (Array.isArray(state.partners) && state.partners.length) cachedPartners = state.partners;
       }
-      if (!txArr.length && typeof transactions !== 'undefined' && Array.isArray(transactions)) txArr = transactions;
-      if (!ptArr.length && typeof partners !== 'undefined' && Array.isArray(partners)) ptArr = partners;
-
-      if (!txArr.length) {
-        for (var i = 0; i < localStorage.length; i++) {
-          var k = localStorage.key(i);
-          if (k === 'tgka_unified_partners_v8') continue;
-          var raw = localStorage.getItem(k);
-          if (!raw || raw[0] !== '{') continue;
-          var obj = JSON.parse(raw);
-          if (obj && Array.isArray(obj.transactions) && obj.transactions.length) {
-            txArr = obj.transactions;
-            if (!ptArr.length && Array.isArray(obj.partners)) ptArr = obj.partners;
-            break;
-          }
-        }
+      if (!cachedTxs.length && typeof transactions !== 'undefined' && Array.isArray(transactions) && transactions.length) {
+        cachedTxs = transactions;
       }
-      var cachedPt = localStorage.getItem('tgka_unified_partners_v8');
-      if (cachedPt) {
-        var parsedPt = JSON.parse(cachedPt);
-        if (Array.isArray(parsedPt) && parsedPt.length) ptArr = parsedPt;
+      if (!cachedPartners.length && typeof partners !== 'undefined' && Array.isArray(partners) && partners.length) {
+        cachedPartners = partners;
+      }
+      var uPt = localStorage.getItem('tgka_unified_partners_v8');
+      if (uPt) {
+        var parsedU = JSON.parse(uPt);
+        if (Array.isArray(parsedU) && parsedU.length) cachedPartners = parsedU;
       }
     } catch (e) {}
-    return { txArr: txArr, ptArr: ptArr };
+
+    if (cachedTxs.length) {
+      if (callback) callback();
+      return;
+    }
+
+    if (!window.indexedDB || !indexedDB.databases) {
+      if (callback) callback();
+      return;
+    }
+
+    indexedDB.databases().then(function(dbs) {
+      var dbInfo = dbs.find(function(d) { return d.name && /tgka/i.test(d.name); }) || dbs[0];
+      if (!dbInfo || !dbInfo.name) { if (callback) callback(); return; }
+      var req = indexedDB.open(dbInfo.name);
+      req.onsuccess = function(ev) {
+        var db = ev.target.result;
+        var stores = Array.from(db.objectStoreNames || []);
+        if (!stores.length) { if (callback) callback(); return; }
+        var tx = db.transaction(stores, 'readonly');
+        stores.forEach(function(stName) {
+          var getAll = tx.objectStore(stName).getAll();
+          getAll.onsuccess = function() {
+            var res = getAll.result || [];
+            res.forEach(function(item) {
+              if (!item || typeof item !== 'object') return;
+              if (Array.isArray(item.transactions) && item.transactions.length) cachedTxs = item.transactions;
+              if (Array.isArray(item.partners) && item.partners.length && !cachedPartners.length) cachedPartners = item.partners;
+              if (item.val && typeof item.val === 'object') {
+                if (Array.isArray(item.val.transactions) && item.val.transactions.length) cachedTxs = item.val.transactions;
+                if (Array.isArray(item.val.partners) && item.val.partners.length && !cachedPartners.length) cachedPartners = item.val.partners;
+              }
+            });
+            if (/trans/i.test(stName) && res.length && res[0].amount !== undefined) cachedTxs = res;
+          };
+        });
+        tx.oncomplete = function() { if (callback) callback(); };
+      };
+      req.onerror = function() { if (callback) callback(); };
+    }).catch(function() { if (callback) callback(); });
   }
 
   function collectAllPartnerNames() {
-    var data = getLiveTxAndPartners();
     var set = new Set();
-    data.ptArr.forEach(function(p) {
+    cachedPartners.forEach(function(p) {
       var nm = String((p && p.name) || '').trim().toUpperCase();
       if (nm) set.add(nm);
     });
-    data.txArr.forEach(function(t) {
+    cachedTxs.forEach(function(t) {
       var nm = String((t && t.partner) || '').trim().toUpperCase();
       if (nm) set.add(nm);
     });
     return Array.from(set).sort();
   }
 
-  function findTxListContainer() {
-    var byId = document.getElementById('tx-list');
-    if (byId) return byId;
-    var headings = Array.from(document.querySelectorAll('h1,h2,h3,div,span'));
-    var h = headings.find(function(el) {
-      return el.children.length === 0 && el.textContent && el.textContent.trim().indexOf('Lịch sử giao dịch') === 0;
+  // Tìm chính xác vùng chứa danh sách các thẻ giao dịch nằm bên dưới ô tìm kiếm
+  function locateOriginalTxCardsWrapper() {
+    var searchInput = Array.from(document.querySelectorAll('input')).find(function(inp) {
+      return inp.offsetParent !== null && (inp.placeholder || '').indexOf('Tìm nội dung') !== -1;
     });
-    if (!h) return null;
-    var section = h.closest('.bg-white, .rounded-2xl, .rounded-3xl') || h.parentElement.parentElement;
-    if (!section) return null;
-    return Array.from(section.querySelectorAll('div')).find(function(d) {
-      return d.id !== 'v183-partner-results-box' && d.children.length >= 2 && d.querySelectorAll('button').length >= 2;
-    });
+    if (!searchInput) return null;
+
+    var container = searchInput.parentElement;
+    while (container && container !== document.body) {
+      var kids = Array.from(container.children).filter(function(el) {
+        return el.id !== 'v183-partner-results-box' && !el.contains(searchInput);
+      });
+      // Khung danh sách giao dịch thực sự là phần tử chứa nhiều thẻ con (> 1 thẻ) và có nút "Sửa" hoặc "Xóa"
+      var listCandidate = kids.find(function(el) {
+        return el.children.length >= 1 && (el.textContent || '').indexOf('₫') !== -1;
+      });
+      if (listCandidate) return listCandidate;
+      container = container.parentElement;
+    }
+    return null;
   }
 
-  window.clearTxPartnerFilterV11 = function() {
+  window.clearTxPartnerFilterV12 = function() {
     selectedTxPartner = '';
     var sel = document.getElementById('v183-tx-partner-select');
     if (sel) sel.value = '';
@@ -3952,43 +3989,48 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   };
 
   function renderFilteredPartnerTransactions() {
-    var origList = findTxListContainer();
-    if (!origList || !origList.parentElement) return;
+    var origWrapper = locateOriginalTxCardsWrapper();
+    if (!origWrapper || !origWrapper.parentElement) return;
 
     var customBox = document.getElementById('v183-partner-results-box');
 
     if (!selectedTxPartner) {
       if (customBox) customBox.remove();
-      origList.style.display = '';
+      origWrapper.style.display = '';
       return;
     }
 
-    // Ẩn danh sách gốc và vẽ danh sách lọc trực tiếp từ dữ liệu tx.partner
-    origList.style.display = 'none';
+    if (!cachedTxs.length) {
+      hydrateLiveStore(function() { renderFilteredPartnerTransactions(); });
+      return;
+    }
+
+    origWrapper.style.display = 'none';
     if (!customBox) {
       customBox = document.createElement('div');
       customBox.id = 'v183-partner-results-box';
       customBox.className = 'space-y-2 mt-2';
-      origList.parentElement.insertBefore(customBox, origList);
+      origWrapper.parentElement.insertBefore(customBox, origWrapper);
     }
 
-    // Đọc thêm bộ lọc Loại, Nhân viên, Công trình hiện tại nếu người dùng đang chọn kết hợp
+    // Kết hợp thêm các bộ lọc Loại / Nhân viên / Công trình / Từ khóa nếu đang chọn
     var typeVal = '', staffVal = '', projVal = '', searchVal = '';
     try {
-      var sels = Array.from(origList.parentElement.querySelectorAll('select'));
-      sels.forEach(function(s) {
+      var section = origWrapper.parentElement;
+      Array.from(section.querySelectorAll('select')).forEach(function(s) {
         if (s.id === 'v183-tx-partner-select') return;
         var optsTxt = Array.from(s.options).map(function(o) { return o.textContent || ''; }).join('|');
         if (optsTxt.indexOf('Tất cả loại') !== -1) typeVal = s.value || '';
-        else if (optsTxt.indexOf('Tất cả NV') !== -1 || optsTxt.indexOf('Nhân viên') !== -1) staffVal = s.value || '';
-        else if (optsTxt.indexOf('Tất cả CT') !== -1 || optsTxt.indexOf('Công trình') !== -1) projVal = s.value || '';
+        else if (optsTxt.indexOf('Tất cả NV') !== -1) staffVal = s.value || '';
+        else if (optsTxt.indexOf('Tất cả CT') !== -1) projVal = s.value || '';
       });
-      var searchInp = origList.parentElement.querySelector('input[type="text"], input:not([type])');
-      if (searchInp) searchVal = String(searchInp.value || '').trim().toUpperCase();
+      var sInp = Array.from(section.querySelectorAll('input')).find(function(i) {
+        return (i.placeholder || '').indexOf('Tìm nội dung') !== -1;
+      });
+      if (sInp) searchVal = String(sInp.value || '').trim().toUpperCase();
     } catch (e) {}
 
-    var data = getLiveTxAndPartners();
-    var matched = data.txArr.filter(function(tx) {
+    var matched = cachedTxs.filter(function(tx) {
       if (!tx) return false;
       var pt = String(tx.partner || '').trim().toUpperCase();
       if (pt !== selectedTxPartner) return false;
@@ -4006,25 +4048,22 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       return true;
     });
 
-    // Sắp xếp mới nhất lên trên cùng
     matched.sort(function(a, b) {
       return toIsoDate(b.date).localeCompare(toIsoDate(a.date));
     });
 
-    var totalChi = 0, totalThu = 0;
+    var totalChi = 0;
     matched.forEach(function(t) {
-      var amt = Number(t.amount) || 0;
-      if (t.type === 'Thu') totalThu += amt;
-      else totalChi += amt;
+      if (t.type !== 'Thu') totalChi += (Number(t.amount) || 0);
     });
 
-    var rowsHtml = matched.slice(0, 150).map(function(tx) {
+    var rowsHtml = matched.slice(0, 200).map(function(tx) {
       var amt = Number(tx.amount) || 0;
       var isThu = tx.type === 'Thu';
       var prCode = String(tx.project || '').trim();
       var stName = String(tx.staff || '').trim() || 'Quyết toán cuối năm';
       var editBtn = tx.id ? '<button type="button" onclick="if(typeof openEditTx===\'function\')openEditTx(\'' + escH(tx.id) + '\')" class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10.5px] font-bold text-slate-600">Sửa</button>' : '';
-      var delBtn = tx.id ? '<button type="button" onclick="if(typeof deleteTx===\'function\'){deleteTx(\'' + escH(tx.id) + '\');setTimeout(function(){document.dispatchEvent(new Event(\'v183-refresh\'));},120);}" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-[10.5px] font-bold text-rose-600">Xóa</button>' : '';
+      var delBtn = tx.id ? '<button type="button" onclick="if(typeof deleteTx===\'function\'){deleteTx(\'' + escH(tx.id) + '\');setTimeout(function(){cachedTxs=[];hydrateLiveStore(renderFilteredPartnerTransactions);},180);}" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-[10.5px] font-bold text-rose-600">Xóa</button>' : '';
 
       return '<div class="bg-white rounded-2xl border border-slate-200/80 p-3 flex items-center justify-between gap-2 shadow-2xs">' +
         '<div class="min-w-0 flex-1">' +
@@ -4050,7 +4089,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
         '</div>' +
         '<div class="flex items-center gap-2">' +
           '<span class="text-[12.5px] font-extrabold text-rose-600 tabular-nums">Tổng chi: ' + fmtVND(totalChi) + '</span>' +
-          '<button type="button" onclick="window.clearTxPartnerFilterV11()" class="px-2 py-1 rounded-lg bg-white border border-orange-200 text-[11px] font-bold text-slate-700 hover:bg-orange-100">✕ Bỏ lọc</button>' +
+          '<button type="button" onclick="window.clearTxPartnerFilterV12()" class="px-2 py-1 rounded-lg bg-white border border-orange-200 text-[11px] font-bold text-slate-700 hover:bg-orange-100">✕ Bỏ lọc</button>' +
         '</div>' +
       '</div>' +
       rowsHtml;
@@ -4060,7 +4099,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     var allSelects = Array.from(document.querySelectorAll('select'));
     var projSel = allSelects.find(function(s) {
       return s.offsetParent !== null && Array.from(s.options).some(function(o) {
-        return (o.textContent || '').indexOf('Tất cả CT') !== -1 || (o.textContent || '').indexOf('Công trình') !== -1;
+        return (o.textContent || '').indexOf('Tất cả CT') !== -1;
       });
     });
     if (!projSel || !projSel.parentElement) return;
@@ -4069,6 +4108,8 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     bar.style.display = 'grid';
     bar.style.gridTemplateColumns = window.innerWidth >= 640 ? 'repeat(4, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))';
     bar.style.gap = '6px';
+
+    if (!cachedTxs.length) hydrateLiveStore();
 
     var ptSel = document.getElementById('v183-tx-partner-select');
     var names = collectAllPartnerNames();
@@ -4085,22 +4126,23 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       ptSel.innerHTML = optsHtml;
       ptSel.onchange = function() {
         selectedTxPartner = String(this.value || '').trim().toUpperCase();
-        renderFilteredPartnerTransactions();
+        hydrateLiveStore(function() { renderFilteredPartnerTransactions(); });
       };
       bar.appendChild(ptSel);
 
-      // Tự cập nhật lại khi đổi các bộ lọc bên cạnh hoặc gõ ô tìm kiếm
       Array.from(bar.querySelectorAll('select')).forEach(function(s) {
         if (s !== ptSel) s.addEventListener('change', function() { if (selectedTxPartner) renderFilteredPartnerTransactions(); });
       });
-      var searchInp = bar.parentElement && bar.parentElement.querySelector('input[type="text"], input:not([type])');
-      if (searchInp) searchInp.addEventListener('input', function() { if (selectedTxPartner) renderFilteredPartnerTransactions(); });
-    } else if (ptSel.options.length !== names.length + 1) {
+      var sInp = Array.from(document.querySelectorAll('input')).find(function(i) {
+        return (i.placeholder || '').indexOf('Tìm nội dung') !== -1;
+      });
+      if (sInp) sInp.addEventListener('input', function() { if (selectedTxPartner) renderFilteredPartnerTransactions(); });
+    } else if (ptSel.options.length !== names.length + 1 && names.length > 0) {
       ptSel.innerHTML = optsHtml;
     }
   }
 
-  document.addEventListener('v183-refresh', renderFilteredPartnerTransactions);
+  hydrateLiveStore();
   setInterval(injectTxPartnerSelectControl, 450);
 })();
 </script>
