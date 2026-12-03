@@ -1939,10 +1939,17 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 </script>
 
 
+
 <script id="v180-partner-multiyear">
-(function initMultiYearPartnerDebtSuiteV3() {
-  var ptState = { year: '', partner: '', project: '', expanded: {} };
-  var idbCache = { ptList: [], txList: [], prList: [], loaded: false };
+(function installCleanPartnerMultiYearReport() {
+  // 1. Tự động gỡ bỏ Service Worker cache cũ để luôn nhận bản mới nhất từ GitHub
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      regs.forEach(function(r) { r.unregister(); });
+    });
+  }
+
+  var ptFilter = { year: '', partner: '', project: '', expanded: {} };
 
   function escH(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1967,91 +1974,41 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     return 2026;
   }
 
-  function hydrateFromIndexedDB(cb) {
-    if (!window.indexedDB || !indexedDB.databases) { if (cb) cb(); return; }
-    indexedDB.databases().then(function(dbs) {
-      var target = dbs.find(function(d) { return d.name && /tgka/i.test(d.name); }) || dbs[0];
-      if (!target || !target.name) { if (cb) cb(); return; }
-      var req = indexedDB.open(target.name);
-      req.onsuccess = function(e) {
-        var db = e.target.result;
-        var stores = Array.from(db.objectStoreNames || []);
-        if (!stores.length) { if (cb) cb(); return; }
-        var tx = db.transaction(stores, 'readonly');
-        stores.forEach(function(stName) {
-          var getAllReq = tx.objectStore(stName).getAll();
-          getAllReq.onsuccess = function() {
-            var items = getAllReq.result || [];
-            items.forEach(function(item) {
-              if (!item || typeof item !== 'object') return;
-              if (Array.isArray(item.transactions)) idbCache.txList = item.transactions;
-              if (Array.isArray(item.partners)) idbCache.ptList = item.partners;
-              if (Array.isArray(item.projects)) idbCache.prList = item.projects;
-              if (item.val && typeof item.val === 'object') {
-                if (Array.isArray(item.val.transactions)) idbCache.txList = item.val.transactions;
-                if (Array.isArray(item.val.partners)) idbCache.ptList = item.val.partners;
-                if (Array.isArray(item.val.projects)) idbCache.prList = item.val.projects;
-              }
-            });
-            if (/trans/i.test(stName) && items.length && items[0].amount !== undefined) idbCache.txList = items;
-            if (/part/i.test(stName) && items.length && items[0].name !== undefined) idbCache.ptList = items;
-            if (/proj/i.test(stName) && items.length && items[0].code !== undefined) idbCache.prList = items;
-          };
-        });
-        tx.oncomplete = function() {
-          idbCache.loaded = true;
-          if (cb) cb();
-        };
-      };
-      req.onerror = function() { if (cb) cb(); };
-    }).catch(function() { if (cb) cb(); });
-  }
-
-  function resolveLiveAppArrays() {
+  function getAppData() {
     var ptList = [], txList = [], prList = [];
     try {
-      if (typeof partners !== 'undefined' && Array.isArray(partners) && partners.length) ptList = partners;
-      else if (window.state && Array.isArray(window.state.partners) && window.state.partners.length) ptList = window.state.partners;
-      else if (Array.isArray(window.partners) && window.partners.length) ptList = window.partners;
-
-      if (typeof transactions !== 'undefined' && Array.isArray(transactions) && transactions.length) txList = transactions;
-      else if (window.state && Array.isArray(window.state.transactions) && window.state.transactions.length) txList = window.state.transactions;
-      else if (Array.isArray(window.transactions) && window.transactions.length) txList = window.transactions;
-
-      if (typeof projects !== 'undefined' && Array.isArray(projects) && projects.length) prList = projects;
-      else if (window.state && Array.isArray(window.state.projects) && window.state.projects.length) prList = window.state.projects;
-      else if (Array.isArray(window.projects) && window.projects.length) prList = window.projects;
+      if (typeof state !== 'undefined' && state) {
+        if (Array.isArray(state.partners)) ptList = state.partners;
+        if (Array.isArray(state.transactions)) txList = state.transactions;
+        if (Array.isArray(state.projects)) prList = state.projects;
+      }
+      if (!ptList.length && typeof partners !== 'undefined' && Array.isArray(partners)) ptList = partners;
+      if (!txList.length && typeof transactions !== 'undefined' && Array.isArray(transactions)) txList = transactions;
+      if (!prList.length && typeof projects !== 'undefined' && Array.isArray(projects)) prList = projects;
     } catch (e) {}
 
-    if (!txList.length && !ptList.length) {
+    if (!txList.length) {
       try {
         for (var i = 0; i < localStorage.length; i++) {
           var raw = localStorage.getItem(localStorage.key(i));
-          if (!raw || (raw[0] !== '{' && raw[0] !== '[')) continue;
-          var parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.transactions) && parsed.transactions.length) {
-            txList = parsed.transactions;
-            ptList = parsed.partners || ptList;
-            prList = parsed.projects || prList;
+          if (!raw || raw[0] !== '{') continue;
+          var obj = JSON.parse(raw);
+          if (obj && Array.isArray(obj.transactions) && obj.transactions.length) {
+            txList = obj.transactions;
+            ptList = obj.partners || ptList;
+            prList = obj.projects || prList;
             break;
           }
         }
       } catch (e) {}
     }
-
-    if (!txList.length && idbCache.txList.length) txList = idbCache.txList;
-    if (!ptList.length && idbCache.ptList.length) ptList = idbCache.ptList;
-    if (!prList.length && idbCache.prList.length) prList = idbCache.prList;
-
     return { ptList: ptList, txList: txList, prList: prList };
   }
 
-  function buildMultiYearPartnerModel() {
-    var data = resolveLiveAppArrays();
-    var ptList = data.ptList, txList = data.txList, prList = data.prList;
-
+  function buildPartnerDataset() {
+    var d = getAppData();
     var projYearMap = {}, projNameMap = {};
-    prList.forEach(function(p) {
+    d.prList.forEach(function(p) {
       var code = String(p.code || '').trim().toUpperCase();
       if (!code) return;
       projYearMap[code] = Number(p.year) || 2026;
@@ -2059,19 +2016,19 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     });
 
     var catByPartner = {};
-    ptList.forEach(function(pt) {
+    d.ptList.forEach(function(pt) {
       var nm = String(pt.name || '').trim().toUpperCase();
       if (nm && !catByPartner[nm] && pt.category) catByPartner[nm] = pt.category;
     });
-    txList.forEach(function(tx) {
+    d.txList.forEach(function(tx) {
       var nm = String(tx.partner || '').trim().toUpperCase();
       if (nm && !catByPartner[nm] && tx.category) catByPartner[nm] = tx.category;
     });
 
-    var pairMap = {}, allYearsSet = new Set(), allPartnersSet = new Set(), allProjectsSet = new Set();
+    var pairMap = {}, yearsSet = new Set(), partnersSet = new Set(), projectsSet = new Set();
 
-    function ensurePair(ptName, projCode, yearVal, catHint) {
-      var yr = Number(yearVal) || 2026;
+    function ensurePair(ptName, projCode, yrVal, catHint) {
+      var yr = Number(yrVal) || 2026;
       var key = ptName + '||' + projCode + '||' + yr;
       if (!pairMap[key]) {
         pairMap[key] = {
@@ -2081,23 +2038,23 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
           contractVal: 0, openingPaid: 0, periodPaid: 0, txs: []
         };
       }
-      allYearsSet.add(yr);
-      allPartnersSet.add(ptName);
-      if (projCode) allProjectsSet.add(projCode);
+      yearsSet.add(yr);
+      partnersSet.add(ptName);
+      if (projCode) projectsSet.add(projCode);
       return pairMap[key];
     }
 
-    ptList.forEach(function(pt) {
+    d.ptList.forEach(function(pt) {
       var nm = String(pt.name || '').trim().toUpperCase();
       if (!nm) return;
       var pr = String(pt.project || '').trim().toUpperCase();
       var yr = pr ? (projYearMap[pr] || 2025) : 2025;
-      var row = ensurePair(nm, pr, yr, pt.category);
-      row.contractVal += (Number(pt.baseContract) || 0);
-      row.openingPaid += (Number(pt.openingPaidPartner) || 0);
+      var r = ensurePair(nm, pr, yr, pt.category);
+      r.contractVal += (Number(pt.baseContract) || 0);
+      r.openingPaid += (Number(pt.openingPaidPartner) || 0);
     });
 
-    txList.forEach(function(tx) {
+    d.txList.forEach(function(tx) {
       if (!tx || tx.type !== 'Chi') return;
       var nm = String(tx.partner || '').trim().toUpperCase();
       if (!nm) return;
@@ -2105,9 +2062,9 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       if (amt <= 0) return;
       var pr = String(tx.project || '').trim().toUpperCase();
       var yr = pr ? (projYearMap[pr] || getTxYear(tx)) : getTxYear(tx);
-      var row = ensurePair(nm, pr, yr, tx.category);
-      row.periodPaid += amt;
-      row.txs.push(tx);
+      var r = ensurePair(nm, pr, yr, tx.category);
+      r.periodPaid += amt;
+      r.txs.push(tx);
     });
 
     var rawRows = Object.keys(pairMap).map(function(k) {
@@ -2115,7 +2072,6 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       r.totalPaid = r.openingPaid + r.periodPaid;
       r.hasContract = r.contractVal > 0;
       r.debt = r.hasContract ? Math.max(0, r.contractVal - r.totalPaid) : 0;
-      r.unsettledGeneral = (r.project === '' && r.totalPaid > 0) ? r.totalPaid : 0;
       return r;
     });
 
@@ -2125,43 +2081,42 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       return true;
     });
 
-    var filteredRows = cleanRows.filter(function(r) {
-      if (ptState.year && String(r.year) !== String(ptState.year)) return false;
-      if (ptState.partner && r.name !== ptState.partner) return false;
-      if (ptState.project) {
-        if (ptState.project === '__GENERAL__') return r.project === '';
-        return r.project === ptState.project;
+    var filtered = cleanRows.filter(function(r) {
+      if (ptFilter.year && String(r.year) !== String(ptFilter.year)) return false;
+      if (ptFilter.partner && r.name !== ptFilter.partner) return false;
+      if (ptFilter.project) {
+        if (ptFilter.project === '__GENERAL__') return r.project === '';
+        return r.project === ptFilter.project;
       }
       return true;
     });
 
-    var partnerCardsMap = {};
-    filteredRows.forEach(function(r) {
-      if (!partnerCardsMap[r.name]) {
-        partnerCardsMap[r.name] = {
+    var cardsMap = {};
+    filtered.forEach(function(r) {
+      if (!cardsMap[r.name]) {
+        cardsMap[r.name] = {
           name: r.name, category: r.category,
           contractVal: 0, openingPaid: 0, periodPaid: 0, totalPaid: 0,
-          debt: 0, unsettledGeneral: 0, uncontractedCount: 0, byYear: {}, rows: []
+          debt: 0, uncontractedCount: 0, byYear: {}, rows: []
         };
       }
-      var card = partnerCardsMap[r.name];
-      card.contractVal += r.contractVal;
-      card.openingPaid += r.openingPaid;
-      card.periodPaid += r.periodPaid;
-      card.totalPaid += r.totalPaid;
-      card.debt += r.debt;
-      card.unsettledGeneral += r.unsettledGeneral;
-      if (!r.hasContract && r.project !== '' && r.totalPaid > 0) card.uncontractedCount++;
-      card.rows.push(r);
+      var c = cardsMap[r.name];
+      c.contractVal += r.contractVal;
+      c.openingPaid += r.openingPaid;
+      c.periodPaid += r.periodPaid;
+      c.totalPaid += r.totalPaid;
+      c.debt += r.debt;
+      if (!r.hasContract && r.project !== '' && r.totalPaid > 0) c.uncontractedCount++;
+      c.rows.push(r);
 
-      if (!card.byYear[r.year]) card.byYear[r.year] = { year: r.year, contractVal: 0, totalPaid: 0, debt: 0 };
-      card.byYear[r.year].contractVal += r.contractVal;
-      card.byYear[r.year].totalPaid += r.totalPaid;
-      card.byYear[r.year].debt += r.debt;
+      if (!c.byYear[r.year]) c.byYear[r.year] = { year: r.year, contractVal: 0, totalPaid: 0, debt: 0 };
+      c.byYear[r.year].contractVal += r.contractVal;
+      c.byYear[r.year].totalPaid += r.totalPaid;
+      c.byYear[r.year].debt += r.debt;
     });
 
-    var partnerCards = Object.keys(partnerCardsMap).map(function(nm) {
-      var c = partnerCardsMap[nm];
+    var cards = Object.keys(cardsMap).map(function(nm) {
+      var c = cardsMap[nm];
       c.rows.sort(function(a, b) {
         if (b.year !== a.year) return b.year - a.year;
         if (b.debt !== a.debt) return b.debt - a.debt;
@@ -2171,41 +2126,33 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       return c;
     });
 
-    partnerCards.sort(function(a, b) {
+    cards.sort(function(a, b) {
       if (b.debt !== a.debt) return b.debt - a.debt;
-      if (b.unsettledGeneral !== a.unsettledGeneral) return b.unsettledGeneral - a.unsettledGeneral;
       return b.totalPaid - a.totalPaid;
     });
 
     return {
-      cards: partnerCards, rows: filteredRows,
-      years: Array.from(allYearsSet).sort(function(a, b) { return b - a; }),
-      partners: Array.from(allPartnersSet).sort(),
-      projects: Array.from(allProjectsSet).sort(),
-      sumContract: filteredRows.reduce(function(s, r) { return s + r.contractVal; }, 0),
-      sumOpening: filteredRows.reduce(function(s, r) { return s + r.openingPaid; }, 0),
-      sumPaid: filteredRows.reduce(function(s, r) { return s + r.totalPaid; }, 0),
-      sumDebt: filteredRows.reduce(function(s, r) { return s + r.debt; }, 0)
+      cards: cards, rows: filtered,
+      years: Array.from(yearsSet).sort(function(a, b) { return b - a; }),
+      partners: Array.from(partnersSet).sort(),
+      projects: Array.from(projectsSet).sort(),
+      sumContract: filtered.reduce(function(s, r) { return s + r.contractVal; }, 0),
+      sumPaid: filtered.reduce(function(s, r) { return s + r.totalPaid; }, 0),
+      sumDebt: filtered.reduce(function(s, r) { return s + r.debt; }, 0)
     };
   }
 
-  window.setMultiYearPtFilter = function(key, val) {
-    ptState[key] = val;
-    renderMultiYearPartnerModal();
-  };
-  window.togglePartnerCardExpand = function(ptName) {
-    ptState.expanded[ptName] = !ptState.expanded[ptName];
-    renderMultiYearPartnerModal();
-  };
+  window.setPtFilterV4 = function(k, v) { ptFilter[k] = v; renderPartnerMultiYearUI(); };
+  window.togglePtCardV4 = function(nm) { ptFilter.expanded[nm] = !ptFilter.expanded[nm]; renderPartnerMultiYearUI(); };
 
-  window.exportMultiYearPartnerExcel = function() {
-    var m = buildMultiYearPartnerModel();
+  window.exportPtExcelV4 = function() {
+    var m = buildPartnerDataset();
     if (!m.rows.length) { alert('Không có dữ liệu đối tác!'); return; }
     var rowsHtml = m.rows.map(function(r, i) {
       return '<tr><td>' + (i + 1) + '</td><td>' + r.year + '</td><td><b>' + escH(r.name) + '</b></td><td>' + escH(r.category) + '</td><td>' + escH(r.project || 'Chi chung') + '</td><td>' + r.contractVal + '</td><td>' + r.openingPaid + '</td><td>' + r.periodPaid + '</td><td>' + r.totalPaid + '</td><td>' + (r.hasContract ? r.debt : 'Chưa chốt HĐ') + '</td></tr>';
     }).join('');
     var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"/></head><body>' +
-      '<h2>BÁO CÁO CÔNG NỢ ĐỐI TÁC THEO NĂM & CÔNG TRÌNH - TGKA KHỞI AN</h2>' +
+      '<h2>BÁO CÁO CÔNG NỢ ĐỐI TÁC ĐA NĂM & CÔNG TRÌNH - TGKA KHỞI AN</h2>' +
       '<table border="1" cellspacing="0" cellpadding="5"><tr style="background:#EA580C;color:#fff;font-weight:bold;"><th>STT</th><th>Năm</th><th>Đối Tác</th><th>Hạng Mục</th><th>Công Trình</th><th>Giá Trị HĐ</th><th>Đã Trả Năm Trước</th><th>Chi Trong Kỳ</th><th>Tổng Đã Trả</th><th>Công Nợ Còn Lại</th></tr>' +
       rowsHtml + '</table></body></html>';
     var a = document.createElement('a');
@@ -2214,8 +2161,8 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     a.click();
   };
 
-  window.exportMultiYearPartnerPrintA4 = function() {
-    var m = buildMultiYearPartnerModel();
+  window.exportPtPdfV4 = function() {
+    var m = buildPartnerDataset();
     if (!m.rows.length) { alert('Không có dữ liệu đối tác!'); return; }
     var rowsHtml = m.rows.map(function(r, i) {
       return '<tr><td style="text-align:center;">' + (i + 1) + '</td><td style="text-align:center;"><b>' + r.year + '</b></td><td><b>' + escH(r.name) + '</b></td><td>' + escH(r.project || 'Chi chung') + '</td><td style="text-align:right;">' + (r.hasContract ? fmtVND(r.contractVal) : 'Chưa chốt HĐ') + '</td><td style="text-align:right;">' + fmtVND(r.totalPaid) + '</td><td style="text-align:right;font-weight:bold;color:#EA580C;">' + (r.hasContract ? fmtVND(r.debt) : '—') + '</td></tr>';
@@ -2229,44 +2176,38 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     w.document.close();
   };
 
-  function findPartnerModalBody() {
-    var allEls = Array.from(document.querySelectorAll('h1,h2,h3,div,span'));
-    var titleEl = allEls.find(function(el) {
+  function renderPartnerMultiYearUI() {
+    // Tìm hộp thoại Báo Cáo Công Nợ Đối Tác đang hiển thị trên màn hình
+    var headers = Array.from(document.querySelectorAll('h1,h2,h3,div,span'));
+    var titleEl = headers.find(function(el) {
       return el.children.length === 0 && el.textContent && el.textContent.trim().indexOf('Báo Cáo Công Nợ Đối Tác') === 0 && el.offsetParent !== null;
     });
-    if (!titleEl) return null;
+    if (!titleEl) return;
+
     var modal = titleEl.closest('.fixed, [role="dialog"], .modal-sheet') || titleEl.parentElement.parentElement.parentElement;
-    if (!modal) return null;
-    var bodyEl = document.getElementById('reportModalBody');
-    if (bodyEl && modal.contains(bodyEl)) return bodyEl;
-    return Array.from(modal.querySelectorAll('div')).find(function(d) {
+    if (!modal) return;
+
+    var scrollContainer = Array.from(modal.querySelectorAll('div')).find(function(d) {
       var st = window.getComputedStyle(d);
-      return (st.overflowY === 'auto' || st.overflowY === 'scroll') && d.clientHeight > 180;
+      return (st.overflowY === 'auto' || st.overflowY === 'scroll') && d.clientHeight > 160;
     });
-  }
+    if (!scrollContainer) return;
 
-  function renderMultiYearPartnerModal() {
-    var bodyEl = findPartnerModalBody();
-    if (!bodyEl) return;
-
-    var m = buildMultiYearPartnerModel();
-    if (!m.cards.length && !idbCache.loaded) {
-      hydrateFromIndexedDB(function() { renderMultiYearPartnerModal(); });
-      return;
-    }
+    var m = buildPartnerDataset();
+    if (!m.cards.length) return; // Giữ nguyên nếu chưa tải dữ liệu
 
     var yearOpts = '<option value="">Tất cả năm (' + m.years.length + ')</option>' + m.years.map(function(y) {
-      return '<option value="' + y + '"' + (String(ptState.year) === String(y) ? ' selected' : '') + '>Năm ' + y + '</option>';
+      return '<option value="' + y + '"' + (String(ptFilter.year) === String(y) ? ' selected' : '') + '>Năm ' + y + '</option>';
     }).join('');
     var partnerOpts = '<option value="">Tất cả đối tác (' + m.partners.length + ')</option>' + m.partners.map(function(p) {
-      return '<option value="' + escH(p) + '"' + (ptState.partner === p ? ' selected' : '') + '>' + escH(p) + '</option>';
+      return '<option value="' + escH(p) + '"' + (ptFilter.partner === p ? ' selected' : '') + '>' + escH(p) + '</option>';
     }).join('');
-    var projOpts = '<option value="">Tất cả công trình</option><option value="__GENERAL__"' + (ptState.project === '__GENERAL__' ? ' selected' : '') + '>⏳ Chi chung chờ quyết toán</option>' + m.projects.map(function(pr) {
-      return '<option value="' + escH(pr) + '"' + (ptState.project === pr ? ' selected' : '') + '>' + escH(pr) + '</option>';
+    var projOpts = '<option value="">Tất cả công trình</option><option value="__GENERAL__"' + (ptFilter.project === '__GENERAL__' ? ' selected' : '') + '>⏳ Chi chung chờ quyết toán</option>' + m.projects.map(function(pr) {
+      return '<option value="' + escH(pr) + '"' + (ptFilter.project === pr ? ' selected' : '') + '>' + escH(pr) + '</option>';
     }).join('');
 
     var cardsHtml = m.cards.map(function(c) {
-      var isExp = Boolean(ptState.expanded[c.name]);
+      var isExp = Boolean(ptFilter.expanded[c.name]);
       var badges = c.yearBadges.map(function(yb) {
         var tone = yb.debt > 0 ? 'bg-orange-50 text-orange-700 border-orange-200' : 'bg-slate-50 text-slate-600 border-slate-200';
         var txt = yb.contractVal > 0 ? ('Nợ ' + fmtShortM(yb.debt)) : ('Chi ' + fmtShortM(yb.totalPaid));
@@ -2291,7 +2232,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       }
 
       return '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs">' +
-        '<div onclick="togglePartnerCardExpand(\'' + escH(c.name) + '\')" class="cursor-pointer">' +
+        '<div onclick="togglePtCardV4(\'' + escH(c.name) + '\')" class="cursor-pointer">' +
           '<div class="flex items-start justify-between gap-2">' +
             '<div><div class="flex items-center gap-1.5"><span class="font-extrabold text-[14px] text-slate-900">' + escH(c.name) + '</span><span class="text-[11px] text-orange-600 font-bold">' + (isExp ? '▲ Thu gọn' : '▼ Xem ' + c.rows.length + ' CT') + '</span></div><div class="text-[11.5px] text-slate-500">' + escH(c.category) + '</div></div>' +
             '<div class="text-right"><div class="text-[13px] font-extrabold ' + (c.debt > 0 ? 'text-orange-600' : 'text-slate-700') + '">Nợ: ' + fmtVND(c.debt) + '</div>' + (c.uncontractedCount > 0 ? '<div class="text-[10px] text-amber-600 font-semibold">' + c.uncontractedCount + ' CT chưa chốt HĐ</div>' : '') + '</div>' +
@@ -2299,18 +2240,18 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
           '<div class="flex flex-wrap gap-1 mt-2">' + badges + '</div>' +
           '<div class="flex items-center justify-between text-[12px] mt-2 pt-2 border-t border-dashed border-slate-100"><div>HĐ đã chốt: <b>' + fmtVND(c.contractVal) + '</b></div><div>Đã trả: <b class="text-emerald-700">' + fmtVND(c.totalPaid) + '</b></div></div>' +
         '</div>' + detailHtml + '</div>';
-    }).join('') || '<div class="text-center py-6 text-slate-500 text-xs">Chưa có dữ liệu đối tác. Hãy bấm <b>Đồng bộ → Tải Từ Sheets Về</b> rồi mở lại bảng này!</div>';
+    }).join('');
 
-    bodyEl.innerHTML =
-      '<div class="v180-pt-multiyear-root space-y-2.5">' +
+    scrollContainer.innerHTML =
+      '<div id="tgka-pt-v4-root" class="space-y-2.5">' +
         '<div class="grid grid-cols-2 gap-1.5">' +
-          '<button type="button" onclick="exportMultiYearPartnerExcel()" class="py-2 px-3 rounded-xl bg-emerald-600 text-white text-[11.5px] font-bold">📊 Xuất Excel (Đa năm)</button>' +
-          '<button type="button" onclick="exportMultiYearPartnerPrintA4()" class="py-2 px-3 rounded-xl bg-[#EA580C] text-white text-[11.5px] font-bold">📄 Xuất PDF / In A4</button>' +
+          '<button type="button" onclick="exportPtExcelV4()" class="py-2 px-3 rounded-xl bg-emerald-600 text-white text-[11.5px] font-bold">📊 Xuất Excel (Đa năm)</button>' +
+          '<button type="button" onclick="exportPtPdfV4()" class="py-2 px-3 rounded-xl bg-[#EA580C] text-white text-[11.5px] font-bold">📄 Xuất PDF / In A4</button>' +
         '</div>' +
         '<div class="grid grid-cols-3 gap-1.5">' +
-          '<select onchange="setMultiYearPtFilter(\'year\', this.value)" class="px-2 py-2 rounded-xl border border-slate-200 bg-white text-[11.5px] font-bold">' + yearOpts + '</select>' +
-          '<select onchange="setMultiYearPtFilter(\'partner\', this.value)" class="px-2 py-2 rounded-xl border border-slate-200 bg-white text-[11.5px] font-bold">' + partnerOpts + '</select>' +
-          '<select onchange="setMultiYearPtFilter(\'project\', this.value)" class="px-2 py-2 rounded-xl border border-slate-200 bg-white text-[11.5px] font-bold">' + projOpts + '</select>' +
+          '<select onchange="setPtFilterV4(\'year\', this.value)" class="px-2 py-2 rounded-xl border border-slate-200 bg-white text-[11.5px] font-bold">' + yearOpts + '</select>' +
+          '<select onchange="setPtFilterV4(\'partner\', this.value)" class="px-2 py-2 rounded-xl border border-slate-200 bg-white text-[11.5px] font-bold">' + partnerOpts + '</select>' +
+          '<select onchange="setPtFilterV4(\'project\', this.value)" class="px-2 py-2 rounded-xl border border-slate-200 bg-white text-[11.5px] font-bold">' + projOpts + '</select>' +
         '</div>' +
         '<div class="grid grid-cols-3 gap-1.5">' +
           '<div class="bg-slate-50 border border-slate-200 rounded-xl p-2"><div class="text-[10px] font-bold uppercase text-slate-400">Tổng HĐ Đã Chốt</div><div class="text-[12.5px] font-extrabold text-slate-800 mt-0.5">' + fmtVND(m.sumContract) + '</div></div>' +
@@ -2321,13 +2262,14 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       '</div>';
   }
 
-  hydrateFromIndexedDB();
-  setInterval(function() {
-    var bodyEl = findPartnerModalBody();
-    if (bodyEl && !bodyEl.querySelector('.v180-pt-multiyear-root')) {
-      renderMultiYearPartnerModal();
+  // Bắt trực tiếp sự kiện click vào nút "Đối tác" để vẽ ngay lập tức mà không bị ghi đè
+  document.addEventListener('click', function(e) {
+    var btn = e.target.closest('button');
+    if (btn && btn.textContent && btn.textContent.indexOf('Đối tác') !== -1) {
+      setTimeout(renderPartnerMultiYearUI, 80);
+      setTimeout(renderPartnerMultiYearUI, 250);
     }
-  }, 300);
+  }, true);
 })();
 </script>
 </body>
