@@ -1938,9 +1938,11 @@ renderDashboard();
 if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 </script>
 
+
 <script id="v180-partner-multiyear">
-(function initMultiYearPartnerDebtSuiteV2() {
+(function initMultiYearPartnerDebtSuiteV3() {
   var ptState = { year: '', partner: '', project: '', expanded: {} };
+  var idbCache = { ptList: [], txList: [], prList: [], loaded: false };
 
   function escH(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1965,30 +1967,69 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     return 2026;
   }
 
+  function hydrateFromIndexedDB(cb) {
+    if (!window.indexedDB || !indexedDB.databases) { if (cb) cb(); return; }
+    indexedDB.databases().then(function(dbs) {
+      var target = dbs.find(function(d) { return d.name && /tgka/i.test(d.name); }) || dbs[0];
+      if (!target || !target.name) { if (cb) cb(); return; }
+      var req = indexedDB.open(target.name);
+      req.onsuccess = function(e) {
+        var db = e.target.result;
+        var stores = Array.from(db.objectStoreNames || []);
+        if (!stores.length) { if (cb) cb(); return; }
+        var tx = db.transaction(stores, 'readonly');
+        stores.forEach(function(stName) {
+          var getAllReq = tx.objectStore(stName).getAll();
+          getAllReq.onsuccess = function() {
+            var items = getAllReq.result || [];
+            items.forEach(function(item) {
+              if (!item || typeof item !== 'object') return;
+              if (Array.isArray(item.transactions)) idbCache.txList = item.transactions;
+              if (Array.isArray(item.partners)) idbCache.ptList = item.partners;
+              if (Array.isArray(item.projects)) idbCache.prList = item.projects;
+              if (item.val && typeof item.val === 'object') {
+                if (Array.isArray(item.val.transactions)) idbCache.txList = item.val.transactions;
+                if (Array.isArray(item.val.partners)) idbCache.ptList = item.val.partners;
+                if (Array.isArray(item.val.projects)) idbCache.prList = item.val.projects;
+              }
+            });
+            if (/trans/i.test(stName) && items.length && items[0].amount !== undefined) idbCache.txList = items;
+            if (/part/i.test(stName) && items.length && items[0].name !== undefined) idbCache.ptList = items;
+            if (/proj/i.test(stName) && items.length && items[0].code !== undefined) idbCache.prList = items;
+          };
+        });
+        tx.oncomplete = function() {
+          idbCache.loaded = true;
+          if (cb) cb();
+        };
+      };
+      req.onerror = function() { if (cb) cb(); };
+    }).catch(function() { if (cb) cb(); });
+  }
+
   function resolveLiveAppArrays() {
     var ptList = [], txList = [], prList = [];
     try {
-      if (typeof partners !== 'undefined' && Array.isArray(partners)) ptList = partners;
-      else if (window.state && Array.isArray(window.state.partners)) ptList = window.state.partners;
-      else if (Array.isArray(window.partners)) ptList = window.partners;
+      if (typeof partners !== 'undefined' && Array.isArray(partners) && partners.length) ptList = partners;
+      else if (window.state && Array.isArray(window.state.partners) && window.state.partners.length) ptList = window.state.partners;
+      else if (Array.isArray(window.partners) && window.partners.length) ptList = window.partners;
 
-      if (typeof transactions !== 'undefined' && Array.isArray(transactions)) txList = transactions;
-      else if (window.state && Array.isArray(window.state.transactions)) txList = window.state.transactions;
-      else if (Array.isArray(window.transactions)) txList = window.transactions;
+      if (typeof transactions !== 'undefined' && Array.isArray(transactions) && transactions.length) txList = transactions;
+      else if (window.state && Array.isArray(window.state.transactions) && window.state.transactions.length) txList = window.state.transactions;
+      else if (Array.isArray(window.transactions) && window.transactions.length) txList = window.transactions;
 
-      if (typeof projects !== 'undefined' && Array.isArray(projects)) prList = projects;
-      else if (window.state && Array.isArray(window.state.projects)) prList = window.state.projects;
-      else if (Array.isArray(window.projects)) prList = window.projects;
+      if (typeof projects !== 'undefined' && Array.isArray(projects) && projects.length) prList = projects;
+      else if (window.state && Array.isArray(window.state.projects) && window.state.projects.length) prList = window.state.projects;
+      else if (Array.isArray(window.projects) && window.projects.length) prList = window.projects;
     } catch (e) {}
 
-    if (!txList.length) {
+    if (!txList.length && !ptList.length) {
       try {
         for (var i = 0; i < localStorage.length; i++) {
-          var k = localStorage.key(i);
-          var raw = localStorage.getItem(k);
-          if (!raw || raw[0] !== '{' && raw[0] !== '[') continue;
+          var raw = localStorage.getItem(localStorage.key(i));
+          if (!raw || (raw[0] !== '{' && raw[0] !== '[')) continue;
           var parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.transactions)) {
+          if (parsed && Array.isArray(parsed.transactions) && parsed.transactions.length) {
             txList = parsed.transactions;
             ptList = parsed.partners || ptList;
             prList = parsed.projects || prList;
@@ -1997,6 +2038,11 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
         }
       } catch (e) {}
     }
+
+    if (!txList.length && idbCache.txList.length) txList = idbCache.txList;
+    if (!ptList.length && idbCache.ptList.length) ptList = idbCache.ptList;
+    if (!prList.length && idbCache.prList.length) prList = idbCache.prList;
+
     return { ptList: ptList, txList: txList, prList: prList };
   }
 
@@ -2204,6 +2250,11 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     if (!bodyEl) return;
 
     var m = buildMultiYearPartnerModel();
+    if (!m.cards.length && !idbCache.loaded) {
+      hydrateFromIndexedDB(function() { renderMultiYearPartnerModal(); });
+      return;
+    }
+
     var yearOpts = '<option value="">Tất cả năm (' + m.years.length + ')</option>' + m.years.map(function(y) {
       return '<option value="' + y + '"' + (String(ptState.year) === String(y) ? ' selected' : '') + '>Năm ' + y + '</option>';
     }).join('');
@@ -2248,7 +2299,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
           '<div class="flex flex-wrap gap-1 mt-2">' + badges + '</div>' +
           '<div class="flex items-center justify-between text-[12px] mt-2 pt-2 border-t border-dashed border-slate-100"><div>HĐ đã chốt: <b>' + fmtVND(c.contractVal) + '</b></div><div>Đã trả: <b class="text-emerald-700">' + fmtVND(c.totalPaid) + '</b></div></div>' +
         '</div>' + detailHtml + '</div>';
-    }).join('');
+    }).join('') || '<div class="text-center py-6 text-slate-500 text-xs">Chưa có dữ liệu đối tác. Hãy bấm <b>Đồng bộ → Tải Từ Sheets Về</b> rồi mở lại bảng này!</div>';
 
     bodyEl.innerHTML =
       '<div class="v180-pt-multiyear-root space-y-2.5">' +
@@ -2270,6 +2321,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       '</div>';
   }
 
+  hydrateFromIndexedDB();
   setInterval(function() {
     var bodyEl = findPartnerModalBody();
     if (bodyEl && !bodyEl.querySelector('.v180-pt-multiyear-root')) {
