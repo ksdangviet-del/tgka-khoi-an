@@ -1937,5 +1937,461 @@ async function savePermissionsToSheets() { saveLocalState(); await sendApiAction
 renderDashboard();
 if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 </script>
+<script id="v180-partner-multiyear">
+(function initMultiYearPartnerDebtSuite() {
+  var ptState = {
+    year: '',
+    partner: '',
+    project: '',
+    onlyGeneral: false,
+    expanded: {}
+  };
+
+  function escH(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmtVND(n) {
+    return Number(n || 0).toLocaleString('vi-VN') + ' ₫';
+  }
+  function fmtShortM(n) {
+    var v = Number(n || 0);
+    if (Math.abs(v) >= 1000000000) return (v / 1000000000).toFixed(2).replace(/\.00$/, '') + ' tỷ';
+    if (Math.abs(v) >= 1000000) return Math.round(v / 1000000) + ' tr';
+    return v.toLocaleString('vi-VN') + ' ₫';
+  }
+  function getTxYear(tx) {
+    var s = String((tx && tx.date) || '').trim();
+    var iso = s.match(/^(\d{4})-/);
+    if (iso) return Number(iso[1]);
+    var dmy = s.match(/\/(\d{4})$/);
+    if (dmy) return Number(dmy[1]);
+    return 2026;
+  }
+  function dateScore(raw) {
+    var s = String(raw || '').trim();
+    var iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (iso) return Number(iso[1]) * 10000 + Number(iso[2]) * 100 + Number(iso[3]);
+    var dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (dmy) return Number(dmy[3]) * 10000 + Number(dmy[2]) * 100 + Number(dmy[1]);
+    return 0;
+  }
+  function displayVNDate(raw) {
+    var s = String(raw || '').trim();
+    var iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (iso) return iso[3].padStart(2, '0') + '/' + iso[2].padStart(2, '0') + '/' + iso[1];
+    return s;
+  }
+
+  function buildMultiYearPartnerModel() {
+    var ptList = (typeof partners !== 'undefined' && Array.isArray(partners)) ? partners : (Array.isArray(window.partners) ? window.partners : []);
+    var txList = (typeof transactions !== 'undefined' && Array.isArray(transactions)) ? transactions : (Array.isArray(window.transactions) ? window.transactions : []);
+    var prList = (typeof projects !== 'undefined' && Array.isArray(projects)) ? projects : (Array.isArray(window.projects) ? window.projects : []);
+
+    var projYearMap = {};
+    var projNameMap = {};
+    prList.forEach(function(p) {
+      var code = String(p.code || '').trim().toUpperCase();
+      if (!code) return;
+      projYearMap[code] = Number(p.year) || 2026;
+      projNameMap[code] = p.customer || '';
+    });
+
+    var catByPartner = {};
+    ptList.forEach(function(pt) {
+      var nm = String(pt.name || '').trim().toUpperCase();
+      if (nm && !catByPartner[nm] && pt.category) catByPartner[nm] = pt.category;
+    });
+    txList.forEach(function(tx) {
+      var nm = String(tx.partner || '').trim().toUpperCase();
+      if (nm && !catByPartner[nm] && tx.category) catByPartner[nm] = tx.category;
+    });
+
+    var pairMap = {};
+    var allYearsSet = new Set();
+    var allPartnersSet = new Set();
+    var allProjectsSet = new Set();
+
+    function ensurePair(ptName, projCode, yearVal, catHint) {
+      var yr = Number(yearVal) || 2026;
+      var key = ptName + '||' + projCode + '||' + yr;
+      if (!pairMap[key]) {
+        pairMap[key] = {
+          key: key,
+          name: ptName,
+          project: projCode,
+          customer: projCode ? (projNameMap[projCode] || '') : '',
+          year: yr,
+          category: catHint || catByPartner[ptName] || 'Đối tác / Thầu phụ',
+          contractVal: 0,
+          openingPaid: 0,
+          periodPaid: 0,
+          txs: []
+        };
+      }
+      allYearsSet.add(yr);
+      allPartnersSet.add(ptName);
+      if (projCode) allProjectsSet.add(projCode);
+      return pairMap[key];
+    }
+
+    // 1. Nạp danh mục hợp đồng đối tác & nợ cũ đầu kỳ
+    ptList.forEach(function(pt) {
+      var nm = String(pt.name || '').trim().toUpperCase();
+      if (!nm) return;
+      var pr = String(pt.project || '').trim().toUpperCase();
+      var yr = pr ? (projYearMap[pr] || 2025) : 2025;
+      var row = ensurePair(nm, pr, yr, pt.category);
+      row.contractVal += (Number(pt.baseContract) || 0);
+      row.openingPaid += (Number(pt.openingPaidPartner) || 0);
+    });
+
+    // 2. Nạp toàn bộ phiếu Chi thanh toán đối tác
+    txList.forEach(function(tx) {
+      if (!tx || tx.type !== 'Chi') return;
+      var nm = String(tx.partner || '').trim().toUpperCase();
+      if (!nm) return;
+      var amt = Number(tx.amount) || 0;
+      if (amt <= 0) return;
+      var pr = String(tx.project || '').trim().toUpperCase();
+      var yr = pr ? (projYearMap[pr] || getTxYear(tx)) : getTxYear(tx);
+      var row = ensurePair(nm, pr, yr, tx.category);
+      row.periodPaid += amt;
+      row.txs.push(tx);
+    });
+
+    var rawRows = Object.keys(pairMap).map(function(k) {
+      var r = pairMap[k];
+      r.totalPaid = r.openingPaid + r.periodPaid;
+      r.hasContract = r.contractVal > 0;
+      r.debt = r.hasContract ? Math.max(0, r.contractVal - r.totalPaid) : 0;
+      r.unsettledGeneral = (r.project === '' && r.totalPaid > 0) ? r.totalPaid : 0;
+      return r;
+    });
+
+    var hasSpecific = new Set(rawRows.filter(function(r) { return r.project !== ''; }).map(function(r) { return r.name; }));
+    var cleanRows = rawRows.filter(function(r) {
+      if (r.project === '' && r.contractVal === 0 && r.totalPaid === 0 && hasSpecific.has(r.name)) return false;
+      return true;
+    });
+
+    // Bộ lọc 3 chiều
+    var filteredRows = cleanRows.filter(function(r) {
+      if (ptState.year && String(r.year) !== String(ptState.year)) return false;
+      if (ptState.partner && r.name !== ptState.partner) return false;
+      if (ptState.onlyGeneral && r.project !== '') return false;
+      if (ptState.project) {
+        if (ptState.project === '__GENERAL__') return r.project === '';
+        return r.project === ptState.project;
+      }
+      return true;
+    });
+
+    // Gom nhóm theo từng Đối tác cho Thẻ 2 Tầng
+    var partnerCardsMap = {};
+    filteredRows.forEach(function(r) {
+      if (!partnerCardsMap[r.name]) {
+        partnerCardsMap[r.name] = {
+          name: r.name,
+          category: r.category,
+          contractVal: 0,
+          openingPaid: 0,
+          periodPaid: 0,
+          totalPaid: 0,
+          debt: 0,
+          unsettledGeneral: 0,
+          uncontractedCount: 0,
+          byYear: {},
+          rows: []
+        };
+      }
+      var card = partnerCardsMap[r.name];
+      card.contractVal += r.contractVal;
+      card.openingPaid += r.openingPaid;
+      card.periodPaid += r.periodPaid;
+      card.totalPaid += r.totalPaid;
+      card.debt += r.debt;
+      card.unsettledGeneral += r.unsettledGeneral;
+      if (!r.hasContract && r.project !== '' && r.totalPaid > 0) card.uncontractedCount++;
+      card.rows.push(r);
+
+      if (!card.byYear[r.year]) {
+        card.byYear[r.year] = { year: r.year, contractVal: 0, totalPaid: 0, debt: 0, count: 0 };
+      }
+      card.byYear[r.year].contractVal += r.contractVal;
+      card.byYear[r.year].totalPaid += r.totalPaid;
+      card.byYear[r.year].debt += r.debt;
+      card.byYear[r.year].count++;
+    });
+
+    var partnerCards = Object.keys(partnerCardsMap).map(function(nm) {
+      var c = partnerCardsMap[nm];
+      c.rows.sort(function(a, b) {
+        if (b.year !== a.year) return b.year - a.year;
+        if (b.debt !== a.debt) return b.debt - a.debt;
+        return b.totalPaid - a.totalPaid;
+      });
+      c.yearBadges = Object.keys(c.byYear).map(Number).sort(function(a, b) { return b - a; }).map(function(y) {
+        return c.byYear[y];
+      });
+      return c;
+    });
+
+    partnerCards.sort(function(a, b) {
+      if (b.debt !== a.debt) return b.debt - a.debt;
+      if (b.unsettledGeneral !== a.unsettledGeneral) return b.unsettledGeneral - a.unsettledGeneral;
+      return b.totalPaid - a.totalPaid;
+    });
+
+    return {
+      cards: partnerCards,
+      rows: filteredRows,
+      years: Array.from(allYearsSet).sort(function(a, b) { return b - a; }),
+      partners: Array.from(allPartnersSet).sort(),
+      projects: Array.from(allProjectsSet).sort(),
+      sumContract: filteredRows.reduce(function(s, r) { return s + r.contractVal; }, 0),
+      sumOpening: filteredRows.reduce(function(s, r) { return s + r.openingPaid; }, 0),
+      sumPeriod: filteredRows.reduce(function(s, r) { return s + r.periodPaid; }, 0),
+      sumPaid: filteredRows.reduce(function(s, r) { return s + r.totalPaid; }, 0),
+      sumDebt: filteredRows.reduce(function(s, r) { return s + r.debt; }, 0)
+    };
+  }
+
+  window.setMultiYearPtFilter = function(key, val) {
+    ptState[key] = val;
+    renderMultiYearPartnerModal();
+  };
+
+  window.togglePartnerCardExpand = function(ptName) {
+    ptState.expanded[ptName] = !ptState.expanded[ptName];
+    renderMultiYearPartnerModal();
+  };
+
+  window.exportMultiYearPartnerExcel = function() {
+    var m = buildMultiYearPartnerModel();
+    if (!m.rows.length) { alert('Không có dữ liệu đối tác theo bộ lọc đang chọn!'); return; }
+
+    var rowsHtml = m.rows.map(function(r, i) {
+      return '<tr>' +
+        '<td style="text-align:center;">' + (i + 1) + '</td>' +
+        '<td style="text-align:center;font-weight:bold;">' + r.year + '</td>' +
+        '<td style="font-weight:bold;">' + escH(r.name) + '</td>' +
+        '<td>' + escH(r.category) + '</td>' +
+        '<td>' + escH(r.project || 'Chi chung chờ quyết toán') + '</td>' +
+        '<td style="text-align:right;">' + r.contractVal + '</td>' +
+        '<td style="text-align:right;">' + r.openingPaid + '</td>' +
+        '<td style="text-align:right;">' + r.periodPaid + '</td>' +
+        '<td style="text-align:right;font-weight:bold;">' + r.totalPaid + '</td>' +
+        '<td style="text-align:right;font-weight:bold;color:#EA580C;">' + (r.hasContract ? r.debt : 'Chưa chốt HĐ') + '</td>' +
+      '</tr>';
+    }).join('');
+
+    var txs = [];
+    m.rows.forEach(function(r) { (r.txs || []).forEach(function(t) { txs.push(t); }); });
+    txs.sort(function(a, b) { return dateScore(b.date) - dateScore(a.date); });
+
+    var txHtml = txs.map(function(t, i) {
+      return '<tr>' +
+        '<td style="text-align:center;">' + (i + 1) + '</td>' +
+        '<td style="text-align:center;">' + escH(displayVNDate(t.date)) + '</td>' +
+        '<td style="font-weight:bold;">' + escH(t.partner || '') + '</td>' +
+        '<td>' + escH(t.project || 'Chi chung') + '</td>' +
+        '<td>' + escH(t.note || t.category || '') + '</td>' +
+        '<td>' + escH(t.staff || 'Quyết toán cuối năm') + '</td>' +
+        '<td style="text-align:right;font-weight:bold;">' + (Number(t.amount) || 0) + '</td>' +
+      '</tr>';
+    }).join('');
+
+    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"/></head><body>' +
+      '<h2>BÁO CÁO ĐỐI CHIẾU CÔNG NỢ ĐỐI TÁC THEO NĂM & CÔNG TRÌNH - TGKA KHỞI AN</h2>' +
+      '<p><b>Năm:</b> ' + (ptState.year || 'Tất cả các năm') + ' | <b>Đối tác:</b> ' + (ptState.partner || 'Tất cả đối tác') + ' | <b>Ngày xuất:</b> ' + new Date().toLocaleDateString('vi-VN') + '</p>' +
+      '<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px;">' +
+        '<tr style="background:#EA580C;color:#fff;font-weight:bold;"><th>STT</th><th>Năm</th><th>Đối Tác</th><th>Hạng Mục</th><th>Công Trình</th><th>Giá Trị HĐ</th><th>Đã Trả Năm Trước</th><th>Chi Trong Kỳ</th><th>Tổng Đã Trả</th><th>Công Nợ Còn Lại</th></tr>' +
+        rowsHtml +
+        '<tr style="background:#FFF7ED;font-weight:bold;"><td colspan="5" style="text-align:right;">TỔNG CỘNG:</td><td style="text-align:right;">' + m.sumContract + '</td><td style="text-align:right;">' + m.sumOpening + '</td><td style="text-align:right;">' + m.sumPeriod + '</td><td style="text-align:right;">' + m.sumPaid + '</td><td style="text-align:right;color:#EA580C;">' + m.sumDebt + '</td></tr>' +
+      '</table><br/>' +
+      '<h3>BẢNG KÊ CHI TIẾT PHIẾU CHI THANH TOÁN (' + txs.length + ' PHIẾU)</h3>' +
+      '<table border="1" cellspacing="0" cellpadding="5" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px;">' +
+        '<tr style="background:#1E293B;color:#fff;font-weight:bold;"><th>STT</th><th>Ngày</th><th>Đối Tác</th><th>Công Trình</th><th>Nội Dung</th><th>Người Chi</th><th>Số Tiền</th></tr>' +
+        (txHtml || '<tr><td colspan="7" style="text-align:center;">Không có phiếu chi phát sinh</td></tr>') +
+      '</table></body></html>';
+
+    var blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'CongNo_DoiTac_' + (ptState.partner || 'TatCa') + '_' + (ptState.year || 'DaNam') + '.xls';
+    a.click();
+    if (typeof showToast === 'function') showToast('📊 Đã xuất file Excel công nợ đối tác!');
+  };
+
+  window.exportMultiYearPartnerPrintA4 = function() {
+    var m = buildMultiYearPartnerModel();
+    if (!m.rows.length) { alert('Không có dữ liệu đối tác theo bộ lọc đang chọn!'); return; }
+
+    var rowsHtml = m.rows.map(function(r, i) {
+      return '<tr>' +
+        '<td style="text-align:center;">' + (i + 1) + '</td>' +
+        '<td style="text-align:center;font-weight:bold;">' + r.year + '</td>' +
+        '<td><b>' + escH(r.name) + '</b><br/><small style="color:#64748b;">' + escH(r.category) + '</small></td>' +
+        '<td>' + escH(r.project || 'Chi chung chờ quyết toán') + '</td>' +
+        '<td style="text-align:right;">' + (r.hasContract ? fmtVND(r.contractVal) : '<span style="color:#94a3b8;font-style:italic;">Chưa chốt HĐ</span>') + '</td>' +
+        '<td style="text-align:right;color:#047857;">' + fmtVND(r.totalPaid) + (r.openingPaid > 0 ? '<br/><small style="color:#64748b;">(Cũ: ' + fmtVND(r.openingPaid) + ')</small>' : '') + '</td>' +
+        '<td style="text-align:right;font-weight:bold;color:#EA580C;">' + (r.hasContract ? fmtVND(r.debt) : '—') + '</td>' +
+      '</tr>';
+    }).join('');
+
+    var w = window.open('', '_blank');
+    if (!w) { alert('Vui lòng cho phép mở cửa sổ in PDF A4!'); return; }
+    w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Báo Cáo Công Nợ Đối Tác - TGKA Khởi An</title>' +
+      '<style>@page{size:A4 portrait;margin:14mm;}body{font-family:"Segoe UI",Arial,sans-serif;color:#1e293b;font-size:12px;}' +
+      'table{width:100%;border-collapse:collapse;margin-top:8px;}th,td{border:1px solid #cbd5e1;padding:6px 8px;vertical-align:top;}' +
+      'th{background:#f8fafc;font-weight:700;text-align:left;}@media print{.no-print{display:none;}}</style></head><body>' +
+      '<div class="no-print" style="background:#FFF7ED;border:1px solid #FDBA74;padding:8px 12px;border-radius:8px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">' +
+        '<span>Bản đối chiếu công nợ đối tác phân tách theo <b>Năm & Công trình</b></span>' +
+        '<button onclick="window.print()" style="background:#EA580C;color:#fff;border:none;padding:7px 14px;border-radius:6px;font-weight:bold;cursor:pointer;">🖨️ In / Lưu PDF A4</button>' +
+      '</div>' +
+      '<div style="border-bottom:2px solid #EA580C;padding-bottom:6px;margin-bottom:10px;display:flex;justify-content:space-between;">' +
+        '<div><div style="font-size:16px;font-weight:800;color:#EA580C;">CÔNG TY XÂY DỰNG TRỌN GÓI KHỞI AN</div><div style="font-size:11px;color:#64748b;">Báo Cáo Đối Chiếu Công Nợ Đối Tác Qua Các Năm</div></div>' +
+        '<div style="text-align:right;font-size:11px;">Năm lọc: <b>' + (ptState.year || 'Tất cả') + '</b><br/>Ngày xuất: <b>' + new Date().toLocaleDateString('vi-VN') + '</b></div>' +
+      '</div>' +
+      '<table><thead><tr><th style="width:30px;text-align:center;">STT</th><th style="width:45px;text-align:center;">Năm</th><th>Đối Tác</th><th>Công Trình</th><th style="text-align:right;">Giá Trị HĐ</th><th style="text-align:right;">Đã Thanh Toán</th><th style="text-align:right;">Công Nợ Còn Lại</th></tr></thead><tbody>' +
+        rowsHtml +
+        '<tr style="background:#FFF7ED;font-weight:800;"><td colspan="4" style="text-align:right;">TỔNG CỘNG:</td><td style="text-align:right;">' + fmtVND(m.sumContract) + '</td><td style="text-align:right;color:#047857;">' + fmtVND(m.sumPaid) + '</td><td style="text-align:right;color:#EA580C;">' + fmtVND(m.sumDebt) + '</td></tr>' +
+      '</tbody></table>' +
+      '<div style="margin-top:28px;display:flex;justify-content:space-between;text-align:center;">' +
+        '<div><b>KẾ TOÁN LẬP BIỂU</b><br/><small>(Ký, ghi rõ họ tên)</small></div>' +
+        '<div><b>ĐẠI DIỆN ĐỐI TÁC</b><br/><small>(Ký xác nhận)</small></div>' +
+        '<div><b>GIÁM ĐỐC CÔNG TY</b><br/><small>(Ký, đóng dấu)</small></div>' +
+      '</div></body></html>');
+    w.document.close();
+  };
+
+  function renderMultiYearPartnerModal() {
+    var titleEl = document.getElementById('reportModalTitle');
+    var bodyEl = document.getElementById('reportModalBody');
+    if (!titleEl || !bodyEl) return;
+    if (titleEl.textContent.indexOf('Công Nợ Đối Tác') === -1) return;
+
+    var m = buildMultiYearPartnerModel();
+
+    var yearOpts = '<option value="">Tất cả năm (' + m.years.length + ')</option>' +
+      m.years.map(function(y) {
+        return '<option value="' + y + '"' + (String(ptState.year) === String(y) ? ' selected' : '') + '>Năm ' + y + '</option>';
+      }).join('');
+
+    var partnerOpts = '<option value="">Tất cả đối tác (' + m.partners.length + ')</option>' +
+      m.partners.map(function(p) {
+        return '<option value="' + escH(p) + '"' + (ptState.partner === p ? ' selected' : '') + '>' + escH(p) + '</option>';
+      }).join('');
+
+    var projOpts = '<option value="">Tất cả công trình</option>' +
+      '<option value="__GENERAL__"' + (ptState.project === '__GENERAL__' ? ' selected' : '') + '>⏳ Chi chung chờ quyết toán</option>' +
+      m.projects.map(function(pr) {
+        return '<option value="' + escH(pr) + '"' + (ptState.project === pr ? ' selected' : '') + '>' + escH(pr) + '</option>';
+      }).join('');
+
+    var cardsHtml = m.cards.map(function(c) {
+      var isExp = Boolean(ptState.expanded[c.name]);
+      var yearBadgesHtml = c.yearBadges.map(function(yb) {
+        var badgeTone = yb.debt > 0
+          ? 'bg-orange-50 text-orange-700 border-orange-200'
+          : 'bg-slate-50 text-slate-600 border-slate-200';
+        var debtTxt = yb.contractVal > 0 ? ('Nợ ' + fmtShortM(yb.debt)) : ('Chi ' + fmtShortM(yb.totalPaid));
+        return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border ' + badgeTone + '">Năm ' + yb.year + ': ' + debtTxt + '</span>';
+      }).join('');
+
+      var detailTableHtml = '';
+      if (isExp) {
+        var subRows = c.rows.map(function(r) {
+          var settleBtn = (r.project === '' && r.totalPaid > 0 && typeof openPartnerSettlementModal === 'function')
+            ? '<button type="button" onclick="event.stopPropagation();openPartnerSettlementModal(\'' + escH(c.name) + '\')" class="mt-1 px-2 py-0.5 rounded-md bg-orange-600 text-white text-[10px] font-bold">⚖️ Quyết toán tách CT</button>'
+            : '';
+          return '<tr class="border-t border-slate-100 hover:bg-orange-50/40">' +
+            '<td class="py-2 px-2"><span class="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-extrabold text-[10.5px]">' + r.year + '</span></td>' +
+            '<td class="py-2 px-2"><div class="font-bold text-slate-800 text-[11.5px]">' + escH(r.project || 'Chi chung chờ quyết toán') + '</div>' + (r.customer ? '<div class="text-[10px] text-slate-400">' + escH(r.customer) + '</div>' : '') + settleBtn + '</td>' +
+            '<td class="py-2 px-2 text-right text-[11px] tabular-nums">' + (r.hasContract ? fmtVND(r.contractVal) : '<span class="text-slate-400 italic">Chưa chốt HĐ</span>') + '</td>' +
+            '<td class="py-2 px-2 text-right text-[11px] text-emerald-700 font-semibold tabular-nums">' + fmtVND(r.totalPaid) + (r.openingPaid > 0 ? '<div class="text-[9.5px] text-slate-400">Cũ: ' + fmtVND(r.openingPaid) + '</div>' : '') + '</td>' +
+            '<td class="py-2 px-2 text-right text-[11.5px] font-extrabold tabular-nums ' + (r.debt > 0 ? 'text-orange-600' : 'text-slate-500') + '">' + (r.hasContract ? fmtVND(r.debt) : '—') + '</td>' +
+          '</tr>';
+        }).join('');
+
+        detailTableHtml =
+          '<div class="mt-2.5 pt-2.5 border-t border-slate-100 overflow-x-auto">' +
+            '<table class="w-full text-left border-collapse">' +
+              '<thead><tr class="bg-slate-50 text-slate-500 text-[10px] uppercase font-bold">' +
+                '<th class="py-1.5 px-2">Năm</th><th class="py-1.5 px-2">Công Trình</th><th class="py-1.5 px-2 text-right">Giá Trị HĐ</th><th class="py-1.5 px-2 text-right">Đã Thanh Toán</th><th class="py-1.5 px-2 text-right">Còn Nợ</th>' +
+              '</tr></thead>' +
+              '<tbody>' + subRows + '</tbody>' +
+            '</table>' +
+          '</div>';
+      }
+
+      return '<div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 shadow-2xs transition">' +
+        '<div onclick="togglePartnerCardExpand(\'' + escH(c.name) + '\')" class="cursor-pointer">' +
+          '<div class="flex items-start justify-between gap-2">' +
+            '<div>' +
+              '<div class="flex items-center gap-1.5">' +
+                '<span class="font-extrabold text-[14px] text-slate-900">' + escH(c.name) + '</span>' +
+                '<span class="text-[11px] text-slate-400 font-semibold">' + (isExp ? '▲ Thu gọn' : '▼ Xem ' + c.rows.length + ' CT') + '</span>' +
+              '</div>' +
+              '<div class="text-[11.5px] text-slate-500 mt-0.5">' + escH(c.category) + '</div>' +
+            '</div>' +
+            '<div class="text-right">' +
+              '<div class="text-[13px] font-extrabold tabular-nums ' + (c.debt > 0 ? 'text-orange-600' : 'text-slate-700') + '">Nợ: ' + fmtVND(c.debt) + '</div>' +
+              (c.uncontractedCount > 0 ? '<div class="text-[10px] text-amber-600 font-semibold">' + c.uncontractedCount + ' CT chưa chốt HĐ</div>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="flex flex-wrap gap-1 mt-2">' + yearBadgesHtml + '</div>' +
+          '<div class="flex items-center justify-between text-[12px] mt-2.5 pt-2 border-t border-dashed border-slate-100 tabular-nums">' +
+            '<div>HĐ đã chốt: <b class="text-slate-800">' + fmtVND(c.contractVal) + '</b></div>' +
+            '<div>Đã trả: <b class="text-emerald-700">' + fmtVND(c.totalPaid) + '</b></div>' +
+          '</div>' +
+        '</div>' +
+        detailTableHtml +
+      '</div>';
+    }).join('') || '<div class="text-center py-8 text-slate-400 text-xs">Không có dữ liệu đối tác phù hợp bộ lọc</div>';
+
+    bodyEl.innerHTML =
+      '<div class="v180-pt-multiyear-root space-y-2.5">' +
+        '<div class="grid grid-cols-2 gap-1.5">' +
+          '<button type="button" onclick="exportMultiYearPartnerExcel()" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11.5px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">📊 Xuất Excel (Đa năm)</button>' +
+          '<button type="button" onclick="exportMultiYearPartnerPrintA4()" class="py-2 px-3 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white text-[11.5px] font-bold flex items-center justify-center gap-1.5 shadow-2xs">📄 Xuất PDF / In A4</button>' +
+        '</div>' +
+        '<div class="grid grid-cols-3 gap-1.5">' +
+          '<select onchange="setMultiYearPtFilter(\'year\', this.value)" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-[11.5px] font-bold text-slate-700">' + yearOpts + '</select>' +
+          '<select onchange="setMultiYearPtFilter(\'partner\', this.value)" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-[11.5px] font-bold text-slate-700">' + partnerOpts + '</select>' +
+          '<select onchange="setMultiYearPtFilter(\'project\', this.value)" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-[11.5px] font-bold text-slate-700">' + projOpts + '</select>' +
+        '</div>' +
+        '<div class="grid grid-cols-3 gap-1.5">' +
+          '<div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">' +
+            '<div class="text-[10px] font-bold uppercase text-slate-400">Tổng HĐ Đã Chốt</div>' +
+            '<div class="text-[13px] font-extrabold text-slate-800 mt-0.5 tabular-nums">' + fmtVND(m.sumContract) + '</div>' +
+          '</div>' +
+          '<div class="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-2.5">' +
+            '<div class="text-[10px] font-bold uppercase text-emerald-700">Tổng Đã Trả</div>' +
+            '<div class="text-[13px] font-extrabold text-emerald-700 mt-0.5 tabular-nums">' + fmtVND(m.sumPaid) + '</div>' +
+            (m.sumOpening > 0 ? '<div class="text-[9.5px] text-emerald-600">Năm cũ: ' + fmtShortM(m.sumOpening) + '</div>' : '') +
+          '</div>' +
+          '<div class="bg-orange-50/80 border border-orange-200 rounded-xl p-2.5">' +
+            '<div class="text-[10px] font-bold uppercase text-orange-700">Công Nợ Còn Lại</div>' +
+            '<div class="text-[13px] font-extrabold text-orange-600 mt-0.5 tabular-nums">' + fmtVND(m.sumDebt) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="space-y-2">' + cardsHtml + '</div>' +
+      '</div>';
+  }
+
+  var _ptObs = new MutationObserver(function() {
+    var titleEl = document.getElementById('reportModalTitle');
+    var bodyEl = document.getElementById('reportModalBody');
+    if (titleEl && bodyEl && titleEl.textContent.indexOf('Công Nợ Đối Tác') !== -1 && !bodyEl.querySelector('.v180-pt-multiyear-root')) {
+      renderMultiYearPartnerModal();
+    }
+  });
+
+  setTimeout(function() {
+    _ptObs.observe(document.body, { childList: true, subtree: true });
+  }, 200);
+})();
+</script>
 </body>
 </html>
