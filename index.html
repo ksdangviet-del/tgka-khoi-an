@@ -3583,12 +3583,13 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     return { txList: txList, prList: prList, ptList: ptList };
   }
 
-  // ==================== 1. THANH CHỌN NGÀY / THÁNG TRƯỢT SIÊU GỌN (v2.6) ====================
+  // ==================== 1. BỘ LỌC THỜI GIAN ĐỘC LẬP CHO LỊCH SỬ GIAO DỊCH (v2.7) ====================
   var todayIso = new Date().toISOString().slice(0, 10);
-  var periodPickerState = {
-    mode: '', // 'DAY' | 'MONTH' | ''
+  var lsgdPeriodState = {
+    mode: 'MONTH', // Mặc định mở app là THÁNG HIỆN TẠI ('MONTH' | 'DAY' | 'ALL')
     day: todayIso,
-    month: todayIso.slice(0, 7)
+    month: todayIso.slice(0, 7),
+    initialized: false
   };
 
   function shiftDayIso(isoStr, deltaDays) {
@@ -3603,53 +3604,129 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
   }
 
-  function isButtonPillSelected(btn) {
-    if (!btn) return false;
-    var bg = window.getComputedStyle(btn).backgroundColor || '';
-    // Nút đang được chọn trên thanh cam có nền trắng rgb(255, 255, 255)
-    return bg === 'rgb(255, 255, 255)' || bg === '#ffffff' || btn.classList.contains('bg-white');
+  // Lấy toàn bộ dữ liệu giao dịch từ mọi nguồn (biến toàn cục + localStorage + IndexedDB + DOM dự phòng)
+  var cachedIdbTxs = [];
+  function loadTransactionsFromAllSources(cb) {
+    var d = getLiveArrays();
+    if (d.txList && d.txList.length) {
+      if (cb) cb(d.txList);
+      return d.txList;
+    }
+    if (cachedIdbTxs.length) {
+      if (cb) cb(cachedIdbTxs);
+      return cachedIdbTxs;
+    }
+    if (window.indexedDB && indexedDB.databases) {
+      indexedDB.databases().then(function(dbs) {
+        var dbInfo = dbs.find(function(x) { return x.name && /tgka/i.test(x.name); }) || dbs[0];
+        if (!dbInfo || !dbInfo.name) { if (cb) cb([]); return; }
+        var req = indexedDB.open(dbInfo.name);
+        req.onsuccess = function(ev) {
+          var db = ev.target.result;
+          var stores = Array.from(db.objectStoreNames || []);
+          if (!stores.length) { if (cb) cb([]); return; }
+          var tx = db.transaction(stores, 'readonly');
+          stores.forEach(function(st) {
+            var r = tx.objectStore(st).getAll();
+            r.onsuccess = function() {
+              (r.result || []).forEach(function(item) {
+                if (item && Array.isArray(item.transactions) && item.transactions.length) cachedIdbTxs = item.transactions;
+                if (item && item.val && Array.isArray(item.val.transactions) && item.val.transactions.length) cachedIdbTxs = item.val.transactions;
+              });
+            };
+          });
+          tx.oncomplete = function() { if (cb) cb(cachedIdbTxs); };
+        };
+      }).catch(function() { if (cb) cb([]); });
+    }
+    return [];
   }
 
-  function applyDirectPeriodFilterToHistory() {
-    var mode = periodPickerState.mode;
-    var targetPrefix = mode === 'DAY' ? periodPickerState.day : (mode === 'MONTH' ? periodPickerState.month : '');
+  // Đảm bảo trên thanh cam phía trên luôn bật "Tất cả" để lõi gốc không tự cắt bớt danh sách giao dịch bên dưới
+  function ensureTopHeaderAllTimeForFullLsgdPool() {
+    if (lsgdPeriodState.initialized) return;
+    var btns = Array.from(document.querySelectorAll('button'));
+    var allBtn = btns.find(function(b) { return b.offsetParent !== null && (b.textContent || '').trim() === 'Tất cả'; });
+    if (allBtn) {
+      lsgdPeriodState.initialized = true;
+      var bg = window.getComputedStyle(allBtn).backgroundColor || '';
+      if (bg !== 'rgb(255, 255, 255)' && !allBtn.classList.contains('bg-white')) {
+        allBtn.click();
+      }
+    }
+  }
 
-    // Tìm khung danh sách thẻ giao dịch dưới ô tìm kiếm
+  function findLsgdSectionAndOrigList() {
     var searchInp = Array.from(document.querySelectorAll('input')).find(function(inp) {
       return inp.offsetParent !== null && (inp.placeholder || '').indexOf('Tìm nội dung') !== -1;
     });
-    if (!searchInp) return;
+    if (!searchInp) return null;
 
     var section = searchInp.closest('.bg-white, .rounded-2xl, .rounded-3xl') || searchInp.parentElement.parentElement;
-    if (!section) return;
+    if (!section) return null;
 
-    var customBox = document.getElementById('tgka-v26-filtered-history');
-    // Khung danh sách gốc của app
+    // Tìm thẻ danh sách giao dịch gốc của ứng dụng (chứa các thẻ có ký tự ₫)
     var origList = Array.from(section.children).find(function(el) {
-      return el.id !== 'tgka-v26-filtered-history' && el.id !== 'tgka-v24-period-subbar' &&
-             !el.contains(searchInp) && (el.textContent || '').indexOf('₫') !== -1;
+      return el.id !== 'tgka-v27-lsgd-period-bar' &&
+             el.id !== 'tgka-v27-lsgd-custom-list' &&
+             !el.contains(searchInp) &&
+             (el.querySelectorAll('button').length >= 1 || (el.textContent || '').indexOf('₫') !== -1);
     });
 
-    // Nếu không ở chế độ Ngày/Tháng hoặc đang chọn đúng hôm nay/tháng hiện tại mặc định của app -> trả lại nguyên bản
-    if (!mode) {
+    return { searchInp: searchInp, section: section, origList: origList };
+  }
+
+  function applyIndependentLsgdFilter() {
+    var dom = findLsgdSectionAndOrigList();
+    if (!dom || !dom.origList) return;
+
+    var customBox = document.getElementById('tgka-v27-lsgd-custom-list');
+    var mode = lsgdPeriodState.mode;
+
+    // Nếu người dùng chọn "Tất cả" -> trả lại nguyên bản danh sách của app
+    if (mode === 'ALL') {
       if (customBox) customBox.remove();
-      if (origList) origList.style.display = '';
+      dom.origList.style.display = '';
       return;
     }
 
-    var data = getLiveArrays();
-    if (!data.txList.length || !origList) return;
+    var targetPrefix = (mode === 'DAY') ? lsgdPeriodState.day : lsgdPeriodState.month;
+    var labelPeriod = (mode === 'DAY')
+      ? ('Ngày ' + toVNDate(lsgdPeriodState.day))
+      : ('Tháng ' + lsgdPeriodState.month.split('-')[1] + '/' + lsgdPeriodState.month.split('-')[0]);
 
-    // Lọc trực tiếp toàn bộ giao dịch khớp đúng Ngày hoặc Tháng đang chọn + các bộ lọc hiện có
-    var typeVal = '', staffVal = '', projVal = '', kw = String(searchInp.value || '').trim().toLowerCase();
-    Array.from(section.querySelectorAll('select')).forEach(function(s) {
+    // Lấy dữ liệu từ kho live; nếu chưa nạp xong IndexedDB thì nạp bất đồng bộ rồi vẽ lại
+    var allTxs = loadTransactionsFromAllSources(function(loaded) {
+      if (loaded && loaded.length) renderMatchedLsgdCards(dom, loaded, targetPrefix, labelPeriod);
+    });
+    if (allTxs && allTxs.length) {
+      renderMatchedLsgdCards(dom, allTxs, targetPrefix, labelPeriod);
+    }
+  }
+
+  function renderMatchedLsgdCards(dom, allTxs, targetPrefix, labelPeriod) {
+    var customBox = document.getElementById('tgka-v27-lsgd-custom-list');
+    dom.origList.style.display = 'none';
+
+    if (!customBox) {
+      customBox = document.createElement('div');
+      customBox.id = 'tgka-v27-lsgd-custom-list';
+      customBox.className = 'space-y-2 mt-2';
+      dom.origList.parentElement.insertBefore(customBox, dom.origList);
+    }
+
+    // Kết hợp thêm 3 ô lọc (Loại, NV, CT) và ô tìm kiếm kính lúp
+    var typeVal = '', staffVal = '', projVal = '';
+    Array.from(dom.section.querySelectorAll('select')).forEach(function(s) {
+      if (s.closest('#tgka-v27-lsgd-period-bar')) return;
       var opts = Array.from(s.options).map(function(o) { return o.textContent || ''; }).join('|');
       if (opts.indexOf('Tất cả loại') !== -1) typeVal = s.value || '';
       else if (opts.indexOf('Tất cả NV') !== -1) staffVal = s.value || '';
       else if (opts.indexOf('Tất cả CT') !== -1) projVal = s.value || '';
     });
+    var kw = String(dom.searchInp.value || '').trim().toLowerCase();
 
-    var matched = data.txList.filter(function(tx) {
+    var matched = allTxs.filter(function(tx) {
       if (!tx) return false;
       var dIso = toIsoDate(tx.date);
       if (dIso.indexOf(targetPrefix) !== 0) return false;
@@ -3661,7 +3738,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
         if (projVal !== '__NONE__' && pr !== projVal.toUpperCase()) return false;
       }
       if (kw) {
-        var blob = (String(tx.note || '') + ' ' + String(tx.category || '') + ' ' + String(tx.partner || '') + ' ' + String(tx.project || '')).toLowerCase();
+        var blob = (String(tx.note || '') + ' ' + String(tx.category || '') + ' ' + String(tx.partner || '') + ' ' + String(tx.project || '') + ' ' + String(tx.staff || '')).toLowerCase();
         if (blob.indexOf(kw) === -1) return false;
       }
       return true;
@@ -3669,13 +3746,11 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
     matched.sort(function(a, b) { return toIsoDate(b.date).localeCompare(toIsoDate(a.date)); });
 
-    origList.style.display = 'none';
-    if (!customBox) {
-      customBox = document.createElement('div');
-      customBox.id = 'tgka-v26-filtered-history';
-      customBox.className = 'space-y-2 mt-2';
-      origList.parentElement.insertBefore(customBox, origList);
-    }
+    // Cập nhật số đếm màu cam ngay cạnh chữ "Lịch sử giao dịch"
+    var countBadge = Array.from(dom.section.querySelectorAll('span')).find(function(sp) {
+      return sp.parentElement && (sp.parentElement.textContent || '').indexOf('Lịch sử giao dịch') !== -1 && /^\d+$/.test(sp.textContent.trim());
+    });
+    if (countBadge) countBadge.textContent = String(matched.length);
 
     var sumThu = 0, sumChi = 0;
     matched.forEach(function(t) {
@@ -3684,20 +3759,20 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       else if (t.type === 'Chi') sumChi += amt;
     });
 
-    var labelPeriod = mode === 'DAY' ? ('Ngày ' + toVNDate(periodPickerState.day)) : ('Tháng ' + periodPickerState.month.split('-')[1] + '/' + periodPickerState.month.split('-')[0]);
-
-    var cardsHtml = matched.slice(0, 200).map(function(tx) {
+    var cardsHtml = matched.slice(0, 250).map(function(tx) {
       var amt = Number(tx.amount) || 0;
       var isThu = tx.type === 'Thu';
       var isUng = tx.type === 'Ứng';
       var prCode = String(tx.project || '').trim();
       var ptName = String(tx.partner || '').trim();
       var stName = String(tx.staff || '').trim() || 'Quyết toán';
-      var headTag = isUng ? (stName + ' → ' + (tx.recipient || '') + ' • ' + (tx.category || 'Ứng quỹ')) : (stName + (prCode ? ' • ' + prCode : (tx.category ? ' • ' + tx.category : '')));
+      var headTag = isUng
+        ? (stName + ' → ' + (tx.recipient || '') + ' • ' + (tx.category || 'Ứng quỹ'))
+        : (stName + (prCode ? ' • ' + prCode : (tx.category ? ' • ' + tx.category : '')));
       var amtCls = isThu ? 'text-emerald-600' : (isUng ? 'text-sky-600' : 'text-rose-600');
       var signStr = isThu ? '+' : (isUng ? '⇄ ' : '-');
 
-      return '<div class="bg-white rounded-2xl border border-slate-200/80 p-3 flex items-center justify-between gap-2 shadow-2xs">' +
+      return '<div class="bg-white rounded-2xl border border-slate-200/85 p-3 flex items-center justify-between gap-2 shadow-2xs">' +
         '<div class="min-w-0 flex-1">' +
           '<div class="inline-flex items-center px-2 py-0.5 rounded-full bg-orange-50 text-amber-900 text-[10.5px] font-bold max-w-full truncate">' + escH(headTag) + '</div>' +
           '<div class="font-bold text-[13px] text-slate-900 mt-1 truncate">' + escH(tx.note || tx.category || tx.type) + '</div>' +
@@ -3707,15 +3782,15 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
           '<div class="font-extrabold text-[13.5px] tabular-nums ' + amtCls + '">' + signStr + fmtVND(amt) + '</div>' +
           '<div class="flex items-center justify-end gap-1 mt-1">' +
             (tx.id ? '<button type="button" onclick="if(typeof openEditTx===\'function\')openEditTx(\'' + escH(tx.id) + '\')" class="px-2 py-0.5 rounded-full border border-slate-200 text-[10.5px] font-bold text-slate-600">Sửa</button>' : '') +
-            (tx.id ? '<button type="button" onclick="if(typeof deleteTx===\'function\'){deleteTx(\'' + escH(tx.id) + '\');setTimeout(applyDirectPeriodFilterToHistory,150);}" class="px-2 py-0.5 rounded-full border border-rose-200 bg-rose-50 text-[10.5px] font-bold text-rose-600">Xóa</button>' : '') +
+            (tx.id ? '<button type="button" onclick="if(typeof deleteTx===\'function\'){deleteTx(\'' + escH(tx.id) + '\');setTimeout(applyIndependentLsgdFilter,150);}" class="px-2 py-0.5 rounded-full border border-rose-200 bg-rose-50 text-[10.5px] font-bold text-rose-600">Xóa</button>' : '') +
           '</div>' +
         '</div>' +
       '</div>';
-    }).join('') || '<div class="text-center py-6 text-slate-400 text-xs bg-white rounded-2xl border border-slate-200">Không có giao dịch phát sinh trong ' + escH(labelPeriod) + '</div>';
+    }).join('') || '<div class="text-center py-6 text-slate-400 text-xs bg-white rounded-2xl border border-slate-200">Không có giao dịch nào trong ' + escH(labelPeriod) + '</div>';
 
     customBox.innerHTML =
-      '<div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/90 flex flex-wrap items-center justify-between gap-1 text-[11px]">' +
-        '<span class="font-bold text-slate-700">' + escH(labelPeriod) + ' • <b>' + matched.length + '</b> giao dịch</span>' +
+      '<div class="px-3 py-2 rounded-xl bg-orange-50/60 border border-orange-200/70 flex flex-wrap items-center justify-between gap-1 text-[11px]">' +
+        '<span class="font-bold text-slate-700">' + escH(labelPeriod) + ' • <b>' + matched.length + '</b> phiếu</span>' +
         '<div class="flex items-center gap-2 tabular-nums">' +
           '<span class="text-emerald-700 font-bold">Thu: +' + fmtVND(sumThu) + '</span>' +
           '<span class="text-rose-600 font-bold">Chi: -' + fmtVND(sumChi) + '</span>' +
@@ -3724,20 +3799,25 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       cardsHtml;
   }
 
-  window.stepPeriodDayV24 = function(delta) {
-    periodPickerState.day = shiftDayIso(periodPickerState.day, delta);
-    renderCompactPeriodSubBar(true);
-    applyDirectPeriodFilterToHistory();
+  window.setLsgdModeV27 = function(newMode) {
+    lsgdPeriodState.mode = newMode;
+    renderIndependentLsgdPeriodBar(true);
+    applyIndependentLsgdFilter();
   };
-  window.setPeriodDayV24 = function(val) {
+  window.stepLsgdDayV27 = function(delta) {
+    lsgdPeriodState.day = shiftDayIso(lsgdPeriodState.day, delta);
+    renderIndependentLsgdPeriodBar(true);
+    applyIndependentLsgdFilter();
+  };
+  window.setLsgdDayV27 = function(val) {
     if (!val) return;
-    periodPickerState.day = val;
-    var lbl = document.getElementById('v26-day-text');
+    lsgdPeriodState.day = val;
+    var lbl = document.getElementById('v27-day-label');
     if (lbl) lbl.textContent = '📅 ' + toVNDate(val);
-    applyDirectPeriodFilterToHistory();
+    applyIndependentLsgdFilter();
   };
-  window.openNativeDatePickerV26 = function() {
-    var inp = document.getElementById('v26-native-date-inp');
+  window.openLsgdDatePickerV27 = function() {
+    var inp = document.getElementById('v27-date-input');
     if (!inp) return;
     if (typeof inp.showPicker === 'function') {
       try { inp.showPicker(); return; } catch (e) {}
@@ -3745,88 +3825,93 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     inp.focus();
     inp.click();
   };
-  window.stepPeriodMonthV24 = function(delta) {
-    periodPickerState.month = shiftMonthIso(periodPickerState.month, delta);
-    renderCompactPeriodSubBar(true);
-    applyDirectPeriodFilterToHistory();
+  window.stepLsgdMonthV27 = function(delta) {
+    lsgdPeriodState.month = shiftMonthIso(lsgdPeriodState.month, delta);
+    renderIndependentLsgdPeriodBar(true);
+    applyIndependentLsgdFilter();
   };
-  window.setPeriodMonthV24 = function(val) {
+  window.setLsgdMonthV27 = function(val) {
     if (!val) return;
-    periodPickerState.month = val;
-    applyDirectPeriodFilterToHistory();
+    lsgdPeriodState.month = val;
+    applyIndependentLsgdFilter();
   };
 
-  function renderCompactPeriodSubBar(forceRebuild) {
-    var btns = Array.from(document.querySelectorAll('button'));
-    var dayBtn = btns.find(function(b) { return b.offsetParent !== null && (b.textContent || '').trim() === 'Ngày'; });
-    var monthBtn = btns.find(function(b) { return b.offsetParent !== null && (b.textContent || '').trim() === 'Tháng'; });
-    if (!dayBtn || !monthBtn) return;
+  function renderIndependentLsgdPeriodBar(forceRebuild) {
+    ensureTopHeaderAllTimeForFullLsgdPool();
 
-    var isDayActive = isButtonPillSelected(dayBtn);
-    var isMonthActive = !isDayActive && isButtonPillSelected(monthBtn);
-    var nextMode = isDayActive ? 'DAY' : (isMonthActive ? 'MONTH' : '');
+    var dom = findLsgdSectionAndOrigList();
+    if (!dom || !dom.searchInp || !dom.searchInp.parentElement) return;
 
-    var oldBar = document.getElementById('tgka-v24-period-subbar');
-    var modeChanged = (periodPickerState.mode !== nextMode);
-    periodPickerState.mode = nextMode;
+    var existing = document.getElementById('tgka-v27-lsgd-period-bar');
+    if (existing && !forceRebuild) return;
 
-    if (!nextMode) {
-      if (oldBar) {
-        oldBar.remove();
-        applyDirectPeriodFilterToHistory();
-      }
-      return;
-    }
-
-    // Chỉ dựng lại HTML khi đổi chế độ (Ngày <-> Tháng) hoặc bấm nút lùi/tiến; KHÔNG vẽ lại mỗi 160ms làm tắt bảng lịch!
-    if (oldBar && !modeChanged && !forceRebuild) return;
-
-    var searchInp = Array.from(document.querySelectorAll('input')).find(function(inp) {
-      return inp.offsetParent !== null && (inp.placeholder || '').indexOf('Tìm nội dung') !== -1;
-    });
-    if (!searchInp || !searchInp.parentElement) return;
-
-    var searchBox = searchInp.parentElement;
+    var searchBox = dom.searchInp.parentElement;
     searchBox.style.borderRadius = '12px';
     searchBox.style.borderColor = '#e2e8f0';
 
-    if (!oldBar) {
-      oldBar = document.createElement('div');
-      oldBar.id = 'tgka-v24-period-subbar';
-      searchBox.parentElement.insertBefore(oldBar, searchBox);
+    if (!existing) {
+      existing = document.createElement('div');
+      existing.id = 'tgka-v27-lsgd-period-bar';
+      searchBox.parentElement.insertBefore(existing, searchBox);
+
+      // Lắng nghe thay đổi từ 3 ô lọc và ô tìm kiếm kính lúp để lọc đồng bộ tức thì
+      Array.from(dom.section.querySelectorAll('select')).forEach(function(s) {
+        s.addEventListener('change', function() { applyIndependentLsgdFilter(); });
+      });
+      dom.searchInp.addEventListener('input', function() { applyIndependentLsgdFilter(); });
     }
 
-    oldBar.className = 'mb-2 grid grid-cols-3 items-center bg-white border border-slate-200 rounded-xl h-9 px-1 text-[12px] text-slate-700 shadow-2xs';
+    var mode = lsgdPeriodState.mode;
+    existing.className = 'mb-2 bg-white border border-slate-200 rounded-xl p-1.5 shadow-2xs space-y-1.5';
 
-    if (nextMode === 'DAY') {
-      oldBar.innerHTML =
-        '<button type="button" onclick="stepPeriodDayV24(-1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-left transition flex items-center gap-1"><span>◀</span><span>Ngày trước</span></button>' +
-        '<div onclick="openNativeDatePickerV26()" class="relative h-7 flex items-center justify-center font-extrabold text-[#EA580C] bg-orange-50/80 border border-orange-200/80 rounded-lg cursor-pointer px-2">' +
-          '<span id="v26-day-text" class="pointer-events-none">📅 ' + toVNDate(periodPickerState.day) + '</span>' +
-          '<input id="v26-native-date-inp" type="date" value="' + escH(periodPickerState.day) + '" onchange="setPeriodDayV24(this.value)" onclick="event.stopPropagation()" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer"/>' +
-        '</div>' +
-        '<button type="button" onclick="stepPeriodDayV24(1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-right transition flex items-center justify-end gap-1"><span>Ngày sau</span><span>▶</span></button>';
-    } else if (nextMode === 'MONTH') {
-      var data = getLiveArrays();
-      var mSet = new Set([periodPickerState.month, todayIso.slice(0, 7)]);
-      data.txList.forEach(function(t) {
+    // Hàng 1: 3 nút chuyển chế độ độc lập cho Lịch sử giao dịch (Tháng | Ngày | Tất cả)
+    var modeTabsHtml =
+      '<div class="grid grid-cols-3 gap-1 bg-slate-100 p-0.5 rounded-lg text-[11px] font-extrabold">' +
+        '<button type="button" onclick="setLsgdModeV27(\'MONTH\')" class="py-1 rounded-md transition ' + (mode === 'MONTH' ? 'bg-[#EA580C] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900') + '">🗓️ Theo Tháng</button>' +
+        '<button type="button" onclick="setLsgdModeV27(\'DAY\')" class="py-1 rounded-md transition ' + (mode === 'DAY' ? 'bg-[#EA580C] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900') + '">📅 Theo Ngày</button>' +
+        '<button type="button" onclick="setLsgdModeV27(\'ALL\')" class="py-1 rounded-md transition ' + (mode === 'ALL' ? 'bg-[#EA580C] text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900') + '">📋 Tất cả</button>' +
+      '</div>';
+
+    // Hàng 2: Thanh điều hướng lùi / tiến tương ứng (ẩn khi chọn Tất cả)
+    var navRowHtml = '';
+    if (mode === 'MONTH') {
+      var allTxs = loadTransactionsFromAllSources();
+      var mSet = new Set([lsgdPeriodState.month, todayIso.slice(0, 7)]);
+      allTxs.forEach(function(t) {
         var iso = toIsoDate(t && t.date);
         if (/^\d{4}-\d{2}/.test(iso)) mSet.add(iso.slice(0, 7));
       });
       var mOpts = Array.from(mSet).sort().reverse().map(function(ym) {
         var p = ym.split('-');
-        return '<option value="' + ym + '"' + (ym === periodPickerState.month ? ' selected' : '') + '>Tháng ' + p[1] + '/' + p[0] + '</option>';
+        return '<option value="' + ym + '"' + (ym === lsgdPeriodState.month ? ' selected' : '') + '>Tháng ' + p[1] + '/' + p[0] + '</option>';
       }).join('');
 
-      oldBar.innerHTML =
-        '<button type="button" onclick="stepPeriodMonthV24(-1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-left transition flex items-center gap-1"><span>◀</span><span>Tháng trước</span></button>' +
-        '<div class="h-7 flex items-center justify-center bg-orange-50/80 border border-orange-200/80 rounded-lg px-1">' +
-          '<select onchange="setPeriodMonthV24(this.value)" class="w-full bg-transparent font-extrabold text-[#EA580C] text-center focus:outline-none cursor-pointer text-[12px]">' + mOpts + '</select>' +
-        '</div>' +
-        '<button type="button" onclick="stepPeriodMonthV24(1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-right transition flex items-center justify-end gap-1"><span>Tháng sau</span><span>▶</span></button>';
+      navRowHtml =
+        '<div class="grid grid-cols-3 items-center gap-1 h-7 text-[11.5px]">' +
+          '<button type="button" onclick="stepLsgdMonthV27(-1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 text-slate-700 hover:text-[#EA580C] font-bold text-left flex items-center gap-1"><span>◀</span><span>Tháng trước</span></button>' +
+          '<div class="h-7 flex items-center justify-center bg-orange-50/80 border border-orange-200/80 rounded-lg px-1">' +
+            '<select onchange="setLsgdMonthV27(this.value)" class="w-full bg-transparent font-extrabold text-[#EA580C] text-center focus:outline-none cursor-pointer text-[11.5px]">' + mOpts + '</select>' +
+          '</div>' +
+          '<button type="button" onclick="stepLsgdMonthV27(1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 text-slate-700 hover:text-[#EA580C] font-bold text-right flex items-center justify-end gap-1"><span>Tháng sau</span><span>▶</span></button>' +
+        '</div>';
+    } else if (mode === 'DAY') {
+      navRowHtml =
+        '<div class="grid grid-cols-3 items-center gap-1 h-7 text-[11.5px]">' +
+          '<button type="button" onclick="stepLsgdDayV27(-1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 text-slate-700 hover:text-[#EA580C] font-bold text-left flex items-center gap-1"><span>◀</span><span>Ngày trước</span></button>' +
+          '<div onclick="openLsgdDatePickerV27()" class="relative h-7 flex items-center justify-center bg-orange-50/80 border border-orange-200/80 rounded-lg px-1.5 cursor-pointer font-extrabold text-[#EA580C]">' +
+            '<span id="v27-day-label" class="pointer-events-none">📅 ' + toVNDate(lsgdPeriodState.day) + '</span>' +
+            '<input id="v27-date-input" type="date" value="' + escH(lsgdPeriodState.day) + '" onchange="setLsgdDayV27(this.value)" onclick="event.stopPropagation()" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer"/>' +
+          '</div>' +
+          '<button type="button" onclick="stepLsgdDayV27(1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 text-slate-700 hover:text-[#EA580C] font-bold text-right flex items-center justify-end gap-1"><span>Ngày sau</span><span>▶</span></button>' +
+        '</div>';
     }
 
-    if (modeChanged) applyDirectPeriodFilterToHistory();
+    existing.innerHTML = modeTabsHtml + navRowHtml;
+    applyIndependentLsgdFilter();
+  }
+
+  function renderCompactPeriodSubBar() {
+    renderIndependentLsgdPeriodBar(false);
   }
 
   // ==================== 2. HỘP THOẠI QUYẾT TOÁN ĐỐI TÁC (1 NÚT DUY NHẤT GỌN ĐẸP) ====================
