@@ -3526,5 +3526,385 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }, false);
 })();
 </script>
+<script id="tgka-patch-v23-settlement">
+(function installPartnerSettlementAndLsgdFixV23() {
+  var UNIFIED_PT_KEY = 'tgka_unified_partners_v8';
+  var settleState = {
+    open: false,
+    partner: '',
+    year: 2026,
+    category: '',
+    totalGeneral: 0,
+    sourceTxIds: [],
+    allocations: {} // { projCode: amount }
+  };
+
+  function escH(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmtVND(n) {
+    return Number(n || 0).toLocaleString('vi-VN') + ' ₫';
+  }
+  function fmtNumDots(val) {
+    var digits = String(val || '').replace(/[^\d]/g, '');
+    return digits ? Number(digits).toLocaleString('vi-VN') : '';
+  }
+  function parseNumDots(val) {
+    var digits = String(val || '').replace(/[^\d]/g, '');
+    return digits ? Number(digits) : 0;
+  }
+  function getTxYear(tx) {
+    var s = String((tx && tx.date) || '').trim();
+    var iso = s.match(/^(\d{4})-/);
+    if (iso) return Number(iso[1]);
+    var dmy = s.match(/\/(\d{4})$/);
+    if (dmy) return Number(dmy[1]);
+    var eng = s.match(/\b(20\d{2})\b/);
+    if (eng) return Number(eng[1]);
+    return 2026;
+  }
+
+  function getLiveArrays() {
+    var txList = [], prList = [], ptList = [];
+    try {
+      if (typeof state !== 'undefined' && state) {
+        if (Array.isArray(state.transactions)) txList = state.transactions;
+        if (Array.isArray(state.projects)) prList = state.projects;
+        if (Array.isArray(state.partners)) ptList = state.partners;
+      }
+      if (!txList.length && typeof transactions !== 'undefined' && Array.isArray(transactions)) txList = transactions;
+      if (!prList.length && typeof projects !== 'undefined' && Array.isArray(projects)) prList = projects;
+      if (!ptList.length && typeof partners !== 'undefined' && Array.isArray(partners)) ptList = partners;
+    } catch (e) {}
+    return { txList: txList, prList: prList, ptList: ptList };
+  }
+
+  // 1. Cung cấp hàm mở hộp thoại Quyết toán & Tách Chi Chung Đối Tác toàn cục
+  window.openPartnerSettlementModal = function(ptName, yearHint) {
+    var nm = String(ptName || '').trim().toUpperCase();
+    if (!nm) return;
+
+    var data = getLiveArrays();
+    var targetYear = Number(yearHint) || 0;
+
+    // Gom tất cả phiếu Chi chung (chưa gắn công trình) của đối tác này
+    var generalTxs = data.txList.filter(function(tx) {
+      if (!tx || tx.type !== 'Chi') return false;
+      var p = String(tx.partner || '').trim().toUpperCase();
+      var pr = String(tx.project || '').trim();
+      if (p !== nm || pr !== '') return false;
+      if (targetYear && getTxYear(tx) !== targetYear) return false;
+      return (Number(tx.amount) || 0) > 0;
+    });
+
+    // Nếu không truyền năm cụ thể, ưu tiên năm mới nhất có chi chung
+    if (!targetYear && generalTxs.length) {
+      targetYear = Math.max.apply(null, generalTxs.map(getTxYear));
+      generalTxs = generalTxs.filter(function(tx) { return getTxYear(tx) === targetYear; });
+    }
+
+    var totalGen = generalTxs.reduce(function(s, t) { return s + (Number(t.amount) || 0); }, 0);
+    if (totalGen <= 0) {
+      alert('Đối tác ' + nm + ' hiện không có khoản chi chung nào đang chờ quyết toán!');
+      return;
+    }
+
+    var catHint = (generalTxs[0] && generalTxs[0].category) || 'Thanh toán đối tác';
+    settleState = {
+      open: true,
+      partner: nm,
+      year: targetYear || 2026,
+      category: catHint,
+      totalGeneral: totalGen,
+      sourceTxIds: generalTxs.map(function(t) { return t.id; }),
+      allocations: {}
+    };
+
+    renderSettlementOverlayModal();
+  };
+
+  window.closePartnerSettlementModalV23 = function() {
+    settleState.open = false;
+    var el = document.getElementById('tgka-settlement-overlay-v23');
+    if (el) el.remove();
+  };
+
+  window.onSettlementAllocInputV23 = function(inp) {
+    inp.value = fmtNumDots(inp.value);
+    var code = String(inp.getAttribute('data-proj') || '').trim().toUpperCase();
+    settleState.allocations[code] = parseNumDots(inp.value);
+
+    var allocatedSum = Object.keys(settleState.allocations).reduce(function(s, k) {
+      return s + (Number(settleState.allocations[k]) || 0);
+    }, 0);
+    var remain = settleState.totalGeneral - allocatedSum;
+
+    var allocEl = document.getElementById('v23-settle-allocated');
+    var remEl = document.getElementById('v23-settle-remain');
+    if (allocEl) allocEl.textContent = fmtVND(allocatedSum);
+    if (remEl) {
+      remEl.textContent = fmtVND(remain);
+      remEl.className = 'font-extrabold tabular-nums ' + (remain < 0 ? 'text-rose-600' : (remain === 0 ? 'text-emerald-700' : 'text-amber-600'));
+    }
+  };
+
+  window.confirmPartnerSettlementV23 = function() {
+    var allocatedEntries = Object.keys(settleState.allocations)
+      .map(function(code) { return { code: code, amount: Number(settleState.allocations[code]) || 0 }; })
+      .filter(function(item) { return item.amount > 0; });
+
+    if (!allocatedEntries.length) {
+      alert('Vui lòng nhập số tiền phân bổ cho ít nhất 1 công trình!');
+      return;
+    }
+
+    var allocatedSum = allocatedEntries.reduce(function(s, it) { return s + it.amount; }, 0);
+    if (allocatedSum > settleState.totalGeneral) {
+      alert('Tổng tiền phân bổ (' + fmtVND(allocatedSum) + ') đang vượt quá tổng tiền chi chung (' + fmtVND(settleState.totalGeneral) + ')!');
+      return;
+    }
+
+    var remain = settleState.totalGeneral - allocatedSum;
+    var msg = 'Xác nhận quyết toán tách ' + fmtVND(allocatedSum) + ' của đối tác ' + settleState.partner + ' vào ' + allocatedEntries.length + ' công trình?' +
+              (remain > 0 ? '\n(Phần còn lại ' + fmtVND(remain) + ' sẽ giữ lại ở mục Chi chung chờ quyết toán)' : '\n(Đã quyết toán hết 100% khoản chi chung năm ' + settleState.year + ')');
+    if (!confirm(msg)) return;
+
+    var data = getLiveArrays();
+    var txList = data.txList;
+    var todayStr = new Date().toISOString().slice(0, 10);
+
+    // 1. Giảm trừ hoặc xóa các phiếu Chi chung gốc (tránh cộng trùng chi phí công ty và giữ nguyên Sổ Quỹ Việt KA)
+    var toDeduct = allocatedSum;
+    for (var i = 0; i < txList.length && toDeduct > 0; i++) {
+      var tx = txList[i];
+      if (!tx || tx.type !== 'Chi') continue;
+      if (String(tx.partner || '').trim().toUpperCase() !== settleState.partner) continue;
+      if (String(tx.project || '').trim() !== '') continue;
+      if (getTxYear(tx) !== settleState.year) continue;
+
+      var curAmt = Number(tx.amount) || 0;
+      if (curAmt <= 0) continue;
+
+      if (curAmt <= toDeduct) {
+        toDeduct -= curAmt;
+        txList.splice(i, 1);
+        i--;
+      } else {
+        tx.amount = curAmt - toDeduct;
+        tx.note = (tx.note ? tx.note + ' ' : '') + '(Còn lại sau QT ' + settleState.year + ')';
+        toDeduct = 0;
+      }
+    }
+
+    // 2. Tạo các bút toán quyết toán tách cho từng công trình (để trống staff để không trừ trùng quỹ tiền mặt)
+    allocatedEntries.forEach(function(item, idx) {
+      txList.unshift({
+        id: 'tx_qt_' + Date.now() + '_' + idx,
+        date: todayStr,
+        type: 'Chi',
+        staff: '', // Để trống Nhân viên -> Cộng vào Chi CT & Thanh toán ĐT, KHÔNG trừ trùng Sổ Quỹ
+        recipient: '',
+        amount: item.amount,
+        project: item.code,
+        partner: settleState.partner,
+        category: settleState.category,
+        note: 'Quyết toán tách chi chung ' + settleState.year + ' — ' + item.code
+      });
+    });
+
+    // Lưu cục bộ & đồng bộ lên Google Sheets
+    try {
+      for (var kIdx = 0; kIdx < localStorage.length; kIdx++) {
+        var k = localStorage.key(kIdx);
+        if (k === UNIFIED_PT_KEY) continue;
+        var raw = localStorage.getItem(k);
+        if (!raw || raw[0] !== '{') continue;
+        var obj = JSON.parse(raw);
+        if (obj && Array.isArray(obj.transactions)) {
+          obj.transactions = txList;
+          localStorage.setItem(k, JSON.stringify(obj));
+        }
+      }
+      if (typeof saveToLocal === 'function') saveToLocal();
+      if (typeof renderAll === 'function') renderAll();
+      else if (typeof renderDashboard === 'function') renderDashboard();
+
+      if (typeof pushDataToSheets === 'function') pushDataToSheets(true);
+      else if (typeof syncWithGoogleSheets === 'function') syncWithGoogleSheets('push');
+    } catch (e) {}
+
+    closePartnerSettlementModalV23();
+    if (typeof showToast === 'function') showToast('✅ Đã quyết toán tách chi chung ' + settleState.partner + ' & đồng bộ Sheets!');
+
+    // Bấm lại nút làm mới giao diện Báo Cáo Công Nợ Đối Tác ngay lập tức
+    var ptSelect = document.querySelector('#tgka-pt-v4-root select');
+    if (ptSelect) ptSelect.dispatchEvent(new Event('change'));
+  };
+
+  function renderSettlementOverlayModal() {
+    var old = document.getElementById('tgka-settlement-overlay-v23');
+    if (old) old.remove();
+
+    var data = getLiveArrays();
+    // Tính sẵn số tiền đã chi riêng cho đối tác tại từng công trình
+    var directPaidByProj = {};
+    data.txList.forEach(function(tx) {
+      if (!tx || tx.type !== 'Chi') return;
+      if (String(tx.partner || '').trim().toUpperCase() !== settleState.partner) return;
+      var pr = String(tx.project || '').trim().toUpperCase();
+      if (!pr) return;
+      directPaidByProj[pr] = (directPaidByProj[pr] || 0) + (Number(tx.amount) || 0);
+    });
+
+    var sortedProjects = data.prList.slice().sort(function(a, b) {
+      var aMatch = Number(a.year) === settleState.year ? 0 : 1;
+      var bMatch = Number(b.year) === settleState.year ? 0 : 1;
+      if (aMatch !== bMatch) return aMatch - bMatch;
+      return (Number(b.year) || 2026) - (Number(a.year) || 2026);
+    });
+
+    var rowsHtml = sortedProjects.map(function(p) {
+      var code = String(p.code || '').trim().toUpperCase();
+      var alreadyPaid = directPaidByProj[code] || 0;
+      return '<div class="flex items-center justify-between gap-2 py-2 px-2.5 border-b border-slate-100">' +
+        '<div class="min-w-0">' +
+          '<div class="font-extrabold text-[12.5px] text-slate-900">' + escH(code) + ' <span class="text-[10.5px] font-semibold text-slate-400">(' + (p.year || 2026) + ')</span></div>' +
+          '<div class="text-[11px] text-slate-500">Chủ nhà: <b>' + escH(p.customer || '') + '</b>' + (alreadyPaid > 0 ? ' • <span class="text-emerald-700 font-bold">Đã chi riêng CT này: ' + fmtVND(alreadyPaid) + '</span>' : '') + '</div>' +
+        '</div>' +
+        '<input type="text" inputmode="numeric" data-proj="' + escH(code) + '" onkeyup="onSettlementAllocInputV23(this)" placeholder="Số tiền QT..." class="w-36 px-2.5 py-1.5 rounded-xl border border-orange-200 bg-white text-right font-bold text-[12.5px] tabular-nums focus:outline-none focus:border-[#EA580C]"/>' +
+      '</div>';
+    }).join('');
+
+    var overlay = document.createElement('div');
+    overlay.id = 'tgka-settlement-overlay-v23';
+    overlay.className = 'fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-2xs flex items-center justify-center p-3';
+    overlay.innerHTML =
+      '<div class="bg-white w-full max-w-xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">' +
+        '<div class="px-4 py-3 bg-[#EA580C] text-white flex items-center justify-between">' +
+          '<div>' +
+            '<div class="font-extrabold text-[14.5px]">⚖️ Quyết Toán & Tách Chi Chung Đối Tác</div>' +
+            '<div class="text-[11px] text-orange-100">Đối tác: <b>' + escH(settleState.partner) + '</b> • Niên độ <b>' + settleState.year + '</b></div>' +
+          '</div>' +
+          '<button type="button" onclick="closePartnerSettlementModalV23()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold">✕</button>' +
+        '</div>' +
+        '<div class="p-3.5 bg-orange-50/70 border-b border-orange-100 grid grid-cols-3 gap-2 text-[11.5px]">' +
+          '<div class="bg-white rounded-xl p-2 border border-orange-200/70"><span class="text-[10px] text-slate-400 block font-bold uppercase">Chi chung chờ QT</span><b class="text-slate-900 text-[13px] tabular-nums">' + fmtVND(settleState.totalGeneral) + '</b></div>' +
+          '<div class="bg-white rounded-xl p-2 border border-orange-200/70"><span class="text-[10px] text-slate-400 block font-bold uppercase">Đã phân bổ CT</span><b id="v23-settle-allocated" class="text-[#EA580C] text-[13px] tabular-nums">0 ₫</b></div>' +
+          '<div class="bg-white rounded-xl p-2 border border-orange-200/70"><span class="text-[10px] text-slate-400 block font-bold uppercase">Còn lại chưa tách</span><b id="v23-settle-remain" class="text-amber-600 text-[13px] tabular-nums">' + fmtVND(settleState.totalGeneral) + '</b></div>' +
+        '</div>' +
+        '<div class="flex-1 overflow-y-auto px-2 py-1">' + rowsHtml + '</div>' +
+        '<div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">' +
+          '<div class="text-[10.5px] text-slate-500">💡 Sổ Quỹ tiền mặt không bị trừ trùng khi tách</div>' +
+          '<button type="button" onclick="confirmPartnerSettlementV23()" class="px-4 py-2.5 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white font-extrabold text-[12px] shrink-0">✅ Xác Nhận Quyết Toán & Lưu</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+  }
+
+  // 2. Vá hiển thị nút "⚖️ Quyết toán" trên bảng Công nợ Đối tác & ẩn 3 nút xuất cũ bị thừa
+  function enhancePartnerModalButtonsAndCleanup() {
+    var ptRoot = document.getElementById('tgka-pt-v4-root');
+    if (!ptRoot) return;
+
+    // Ẩn thanh 3 nút xuất cũ (Lưu Ảnh A4 | Xuất Excel | Xuất PDF) nằm ngay phía trên hộp thoại
+    var modal = ptRoot.closest('.fixed, [role="dialog"], .modal-sheet') || ptRoot.parentElement.parentElement;
+    if (modal) {
+      Array.from(modal.querySelectorAll('button')).forEach(function(b) {
+        var t = (b.textContent || '').trim();
+        if (t === 'Lưu Ảnh A4' || t === 'Xuất Excel' || t === 'Xuất PDF') {
+          if (b.parentElement) b.parentElement.style.display = 'none';
+        }
+      });
+    }
+
+    // Gắn nút "⚖️ Quyết toán" cho mọi dòng "Chi chung chờ quyết toán" đang mở
+    Array.from(ptRoot.querySelectorAll('tr')).forEach(function(tr) {
+      if (tr.querySelector('.v23-settle-trigger')) return;
+      var txt = tr.textContent || '';
+      if (txt.indexOf('Chi chung chờ quyết toán') === -1) return;
+
+      var yearBadge = tr.querySelector('span.bg-slate-100');
+      var yrVal = yearBadge ? Number(yearBadge.textContent.trim()) : 2026;
+      var cardEl = tr.closest('.rounded-2xl');
+      var ptNameEl = cardEl ? cardEl.querySelector('span.font-extrabold') : null;
+      var ptName = ptNameEl ? ptNameEl.textContent.trim() : '';
+
+      var targetDiv = tr.querySelector('td:nth-child(2) > div');
+      if (targetDiv && ptName) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'v23-settle-trigger mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#EA580C] hover:bg-orange-700 text-white text-[10.5px] font-bold shadow-2xs';
+        btn.textContent = '⚖️ Quyết toán / Tách CT';
+        btn.onclick = function(e) {
+          e.stopPropagation();
+          window.openPartnerSettlementModal(ptName, yrVal);
+        };
+        targetDiv.appendChild(btn);
+      }
+    });
+  }
+
+  // 3. Sửa lỗi ô tìm kiếm trong Báo Cáo Lịch Sử Giao Dịch bị ngắt con trỏ sau mỗi ký tự
+  function fixLsgdSearchInputFocusLoss() {
+    var headers = Array.from(document.querySelectorAll('h1,h2,h3,div,span'));
+    var titleEl = headers.find(function(el) {
+      return el.children.length === 0 && el.textContent && el.textContent.trim().indexOf('Báo Cáo Lịch Sử Giao Dịch') === 0 && el.offsetParent !== null;
+    });
+    if (!titleEl) return;
+
+    var modal = titleEl.closest('.fixed, [role="dialog"], .modal-sheet') || titleEl.parentElement.parentElement.parentElement;
+    if (!modal) return;
+
+    var inp = modal.querySelector('input[type="text"], input:not([type])');
+    if (!inp || inp.getAttribute('data-v23-fixed') === '1') return;
+
+    inp.setAttribute('data-v23-fixed', '1');
+    inp.placeholder = '🔍 Nhập từ khóa tìm kiếm (nội dung, đối tác, công trình, số tiền)...';
+
+    // Thay thế hàm oninput mặc định gây vẽ lại toàn hộp thoại bằng bộ lọc trực tiếp trên các dòng giao dịch bên dưới
+    var origOnInput = inp.oninput;
+    inp.oninput = null;
+
+    inp.addEventListener('input', function(e) {
+      e.stopImmediatePropagation();
+      var q = String(inp.value || '').trim().toLowerCase();
+
+      // Tìm tất cả các dòng giao dịch bên dưới ô tìm kiếm
+      var scrollArea = Array.from(modal.querySelectorAll('div')).find(function(d) {
+        var st = window.getComputedStyle(d);
+        return (st.overflowY === 'auto' || st.overflowY === 'scroll') && d.clientHeight > 160;
+      });
+      if (!scrollArea) return;
+
+      var allRows = Array.from(scrollArea.querySelectorAll('div')).filter(function(d) {
+        if (d.contains(inp)) return false;
+        var t = d.textContent || '';
+        return /\d{4}-\d{2}-\d{2}/.test(t) && t.indexOf('₫') !== -1 && d.children.length >= 2 && d.children.length <= 5;
+      });
+
+      var matchedCount = 0;
+      allRows.forEach(function(row) {
+        var match = !q || (row.textContent || '').toLowerCase().indexOf(q) !== -1;
+        row.style.display = match ? '' : 'none';
+        if (match) matchedCount++;
+      });
+
+      var badge = document.getElementById('v23-lsgd-match-badge');
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.id = 'v23-lsgd-match-badge';
+        badge.className = 'text-[11px] text-slate-500 font-semibold mt-1 px-1';
+        inp.parentElement.appendChild(badge);
+      }
+      badge.textContent = q ? ('Đang lọc theo "' + inp.value + '": hiển thị ' + matchedCount + ' giao dịch') : '';
+    }, true);
+  }
+
+  setInterval(function() {
+    enhancePartnerModalButtonsAndCleanup();
+    fixLsgdSearchInputFocusLoss();
+  }, 180);
+})();
+</script>
 </body>
 </html>
