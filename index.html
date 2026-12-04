@@ -5173,8 +5173,11 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 </script>
 
 
-<script id="tgka-bctc-exclude-yearend-settlement-v38">
-(function installBctcExcludeYearEndSettlementV38() {
+
+<script id="tgka-bctc-exclude-yearend-settlement-v39">
+(function installBctcExcludeYearEndSettlementV39() {
+  var cachedExcluded2025 = 0;
+
   function parseVND(txt) {
     var clean = String(txt || '').replace(/[^\d-]/g, '');
     return clean ? Number(clean) : 0;
@@ -5191,14 +5194,83 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
            low.indexOf('quyet toan luong cong tho') !== -1;
   }
 
-  function getTxYearSafe(tx) {
-    var s = String((tx && tx.date) || '').trim();
-    var iso = s.match(/^(\d{4})-/);
-    if (iso) return Number(iso[1]);
-    var dmy = s.match(/\/(\d{4})$/);
-    if (dmy) return Number(dmy[1]);
-    var eng = s.match(/\b(20\d{2})\b/);
-    return eng ? Number(eng[1]) : 2026;
+  function sumExcludedFromList(txList, reportYear, isAllYears) {
+    if (!Array.isArray(txList)) return 0;
+    return txList.reduce(function(sum, tx) {
+      if (!tx || tx.type !== 'Chi') return sum;
+      if (String(tx.project || '').trim() !== '') return sum;
+      if (!isYearEndWorkerSettlementNote(tx.note) && !isYearEndWorkerSettlementNote(tx.category)) return sum;
+      if (!isAllYears && reportYear) {
+        var d = String(tx.date || '').trim();
+        var m = d.match(/^(\d{4})-/);
+        var y = m ? Number(m[1]) : 2025;
+        if (reportYear === 2025 && !(y === 2025 || (d >= '2026-01-01' && d <= '2026-02-22'))) return sum;
+        if (reportYear !== 2025 && y !== reportYear) return sum;
+      }
+      return sum + (Number(tx.amount) || 0);
+    }, 0);
+  }
+
+  // Quét từ biến bộ nhớ, localStorage và IndexedDB
+  function refreshExcludedCache(reportYear, isAllYears) {
+    var found = 0;
+    try {
+      if (typeof state !== 'undefined' && state && Array.isArray(state.transactions)) {
+        found = sumExcludedFromList(state.transactions, reportYear, isAllYears);
+      }
+      if (!found && typeof transactions !== 'undefined' && Array.isArray(transactions)) {
+        found = sumExcludedFromList(transactions, reportYear, isAllYears);
+      }
+    } catch (e) {}
+
+    if (!found) {
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var raw = localStorage.getItem(localStorage.key(i));
+          if (!raw || raw[0] !== '{') continue;
+          var obj = JSON.parse(raw);
+          if (obj && Array.isArray(obj.transactions)) {
+            var s = sumExcludedFromList(obj.transactions, reportYear, isAllYears);
+            if (s > found) found = s;
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (found > 0) {
+      cachedExcluded2025 = found;
+      return found;
+    }
+
+    if (window.indexedDB && indexedDB.databases) {
+      indexedDB.databases().then(function(dbs) {
+        dbs.forEach(function(dbInfo) {
+          if (!dbInfo || !dbInfo.name) return;
+          var req = indexedDB.open(dbInfo.name);
+          req.onsuccess = function(ev) {
+            var db = ev.target.result;
+            var stores = Array.from(db.objectStoreNames || []);
+            if (!stores.length) return;
+            var tx = db.transaction(stores, 'readonly');
+            stores.forEach(function(st) {
+              var g = tx.objectStore(st).getAll();
+              g.onsuccess = function() {
+                (g.result || []).forEach(function(rec) {
+                  var arr = (rec && Array.isArray(rec.transactions)) ? rec.transactions :
+                            (rec && rec.val && Array.isArray(rec.val.transactions)) ? rec.val.transactions : null;
+                  if (arr) {
+                    var s = sumExcludedFromList(arr, reportYear, isAllYears);
+                    if (s > 0) cachedExcluded2025 = s;
+                  }
+                });
+              };
+            });
+          };
+        });
+      }).catch(function() {});
+    }
+
+    return cachedExcluded2025;
   }
 
   function findAmountLeafInRow(rowEl) {
@@ -5209,45 +5281,20 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     return leaves.length ? leaves[leaves.length - 1] : null;
   }
 
-  // Tính trực tiếp tổng bút toán tất toán lương thợ từ state.transactions theo niên độ đang mở
-  function getExcludedSettlementAmountForReport(reportYear, isAllYears) {
-    var txList = [];
-    try {
-      if (typeof state !== 'undefined' && state && Array.isArray(state.transactions)) txList = state.transactions;
-      else if (typeof transactions !== 'undefined' && Array.isArray(transactions)) txList = transactions;
-    } catch (e) {}
-
-    if (!txList.length) return 0;
-
-    return txList.reduce(function(sum, tx) {
-      if (!tx || tx.type !== 'Chi') return sum;
-      if (String(tx.project || '').trim() !== '') return sum;
-      if (!isYearEndWorkerSettlementNote(tx.note) && !isYearEndWorkerSettlementNote(tx.category)) return sum;
-      if (!isAllYears && reportYear) {
-        // Bút toán cuối năm 2025 có thể ghi ngày cuối 2025 hoặc đầu 2026 trước ngày mở sổ mới
-        var d = String(tx.date || '').trim();
-        var y = getTxYearSafe(tx);
-        if (reportYear === 2025 && !(y === 2025 || (d >= '2026-01-01' && d <= '2026-02-22'))) return sum;
-        if (reportYear !== 2025 && y !== reportYear) return sum;
-      }
-      return sum + (Number(tx.amount) || 0);
-    }, 0);
-  }
-
   function adjustRowByPrefix(root, prefixRegex, delta) {
     var row = Array.from(root.querySelectorAll('div, li, tr')).find(function(el) {
       if (el.offsetParent === null) return false;
       var t = (el.textContent || '').trim();
-      return prefixRegex.test(t) && /^-?[\d\.]{4,}\s*₫/.test(t) && t.length < 140;
+      return prefixRegex.test(t) && /^-?[\d\.]{4,}\s*₫/.test(t) && t.length < 150;
     });
     if (!row) return null;
     var leaf = findAmountLeafInRow(row);
     if (!leaf) return null;
-    if (!leaf.getAttribute('data-v38-adjusted')) {
+    if (!leaf.getAttribute('data-v39-adjusted')) {
       var cur = parseVND(leaf.textContent);
       var next = cur + delta;
       leaf.textContent = formatVND(next);
-      leaf.setAttribute('data-v38-adjusted', '1');
+      leaf.setAttribute('data-v39-adjusted', '1');
       return { row: row, value: next };
     }
     return { row: row, value: parseVND(leaf.textContent) };
@@ -5273,10 +5320,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     var reportYear = yearMatch ? Number(yearMatch[0]) : 2025;
     var isAllYears = titleTxt.indexOf('Tất cả') !== -1;
 
-    var excludedAmt = getExcludedSettlementAmountForReport(reportYear, isAllYears);
+    var excludedAmt = refreshExcludedCache(reportYear, isAllYears);
     if (excludedAmt <= 0) return;
 
-    // 1. Ẩn dòng con nếu mục 5.4 đang mở rộng
+    // Ẩn dòng bút toán tất toán lương thợ nếu đang mở rộng mục 5.4
     Array.from(reportRoot.querySelectorAll('div, li, tr')).forEach(function(row) {
       var txt = (row.textContent || '').trim();
       if (isYearEndWorkerSettlementNote(txt) && /[\d\.]{5,}\s*₫/.test(txt) && txt.length < 160) {
@@ -5284,14 +5331,14 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       }
     });
 
-    // 2. Giảm trừ đồng bộ các chỉ tiêu: 5.4, 5, 6 (chi phí giảm), và tăng tương ứng ở 8, 9 (lãi ròng tăng)
-    var res54 = adjustRowByPrefix(reportRoot, /^5\.4\.\s*Nhà thợ/, -excludedAmt);
-    var res5  = adjustRowByPrefix(reportRoot, /^5\.\s*Chi phí nội bộ 4 nhóm/, -excludedAmt);
+    // Giảm trừ đồng bộ các dòng 5.4, 5, 6 và cộng lại vào 8, 9
+    adjustRowByPrefix(reportRoot, /^5\.4\.\s*Nhà thợ/, -excludedAmt);
+    var res5 = adjustRowByPrefix(reportRoot, /^5\.\s*Chi phí nội bộ 4 nhóm/, -excludedAmt);
     adjustRowByPrefix(reportRoot, /^6\.\s*Tổng chi thực tế công ty/, -excludedAmt);
     adjustRowByPrefix(reportRoot, /^8\.\s*Lãi ròng hợp đồng năm/, +excludedAmt);
     adjustRowByPrefix(reportRoot, /^9\.\s*Lãi ròng công ty/, +excludedAmt);
 
-    // 3. Cập nhật lại % của 4 nhóm (5.1, 5.2, 5.3, 5.4) theo tổng mới của mục 5
+    // Cập nhật lại tỷ lệ % của 4 nhóm (5.1, 5.2, 5.3, 5.4)
     if (res5 && res5.value > 0) {
       var newSec5Total = res5.value;
       [/^5\.1\.\s*Văn phòng/, /^5\.2\.\s*Dụng cụ xây dựng/, /^5\.3\.\s*Xe bán tải/, /^5\.4\.\s*Nhà thợ/].forEach(function(rx) {
