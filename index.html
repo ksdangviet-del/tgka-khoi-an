@@ -4847,9 +4847,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 })();
 </script>
 
-<script id="tgka-persistent-settlement-v33">
-(function installPersistentSettlementV33() {
-  var SETTLE_LEDGER_KEY = 'tgka_settlement_ledger_v1';
+
+<script id="tgka-persistent-settlement-v35">
+(function installPersistentSettlementV35() {
+  var SETTLE_LEDGER_KEY = 'tgka_settlement_ledger_v2';
   var UNIFIED_PT_KEY = 'tgka_unified_partners_v8';
 
   function getScriptUrlSafe() {
@@ -4917,7 +4918,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
               var store = tx.objectStore(st);
               var getAllReq = store.getAll();
               getAllReq.onsuccess = function() {
-                (getAllReq.result || []).forEach(function(rec, idx) {
+                (getAllReq.result || []).forEach(function(rec) {
                   if (rec && Array.isArray(rec.transactions)) {
                     rec.transactions = txList;
                     try { store.put(rec); } catch (e) {}
@@ -4934,16 +4935,13 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     }
   }
 
-  // Áp dụng sổ cái quyết toán vào danh sách giao dịch (chống mất quyết toán khi Sheets chưa kịp đồng bộ hoặc tải lại trang)
   function applySettlementRecordToTxList(txList, record) {
     if (!Array.isArray(txList) || !record) return false;
-    // Nếu các bút toán quyết toán của lần này đã tồn tại trong txList rồi thì bỏ qua để không nhân đôi
     var alreadyApplied = record.createdTxs.some(function(ct) {
       return txList.some(function(existing) { return existing && String(existing.id) === String(ct.id); });
     });
     if (alreadyApplied) return false;
 
-    // 1. Giảm trừ / xóa các phiếu chi chung gốc khớp với lần quyết toán này
     var toDeduct = Number(record.allocatedSum) || 0;
     for (var i = 0; i < txList.length && toDeduct > 0; i++) {
       var tx = txList[i];
@@ -4965,7 +4963,6 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       }
     }
 
-    // 2. Chèn các bút toán đã tách theo từng công trình vào đầu danh sách
     for (var j = record.createdTxs.length - 1; j >= 0; j--) {
       txList.unshift(Object.assign({}, record.createdTxs[j]));
     }
@@ -4998,11 +4995,11 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     }
   }
 
-  function pushSettlementToGoogleSheets(txList, record) {
+  function pushSettlementSilentlyToSheets(txList, record) {
     var scriptUrl = getScriptUrlSafe();
     if (!scriptUrl) return;
 
-    // Gửi đồng thời cả action chuẩn của GAS và action đồng bộ toàn bộ giao dịch để tương thích 100% với Web App
+    // Đồng bộ ngầm hoàn toàn qua API (không gọi deleteTransaction và không mở popup cấu hình)
     var payloads = [
       { action: 'syncTransactions', transactions: txList },
       { action: 'saveAll', transactions: txList }
@@ -5010,10 +5007,6 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
     record.createdTxs.forEach(function(newTx) {
       payloads.push({ action: 'addTransaction', transaction: newTx, data: newTx });
-    });
-
-    (record.deletedIds || []).forEach(function(delId) {
-      payloads.push({ action: 'deleteTransaction', id: delId });
     });
 
     (record.updatedTxs || []).forEach(function(updTx) {
@@ -5028,11 +5021,9 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
         body: JSON.stringify(pl)
       }).catch(function() {});
     });
-
-    // Đồng bộ ngầm hoàn toàn qua API, không mở popup cấu hình
   }
 
-  // Ghi đè hàm xác nhận quyết toán v24 bằng phiên bản lưu bền vững 3 lớp
+  // Ghi đè hàm xác nhận quyết toán: kế thừa đúng Nhân viên (staff) & Ngày của phiếu chi gốc để Sổ Quỹ luôn cân bằng 100%
   window.confirmPartnerSettlementV24 = function() {
     var inputs = Array.from(document.querySelectorAll('#tgka-settlement-overlay-v24 input[data-proj]'));
     var allocatedEntries = inputs.map(function(inp) {
@@ -5082,11 +5073,44 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     var remain = totalGeneral - allocatedSum;
     if (!confirm('Xác nhận quyết toán tách ' + allocatedSum.toLocaleString('vi-VN') + ' ₫ của ' + partnerName + ' vào ' + allocatedEntries.length + ' công trình?' + (remain > 0 ? '\n(Còn lại ' + remain.toLocaleString('vi-VN') + ' ₫ ở mục Chi chung)' : ''))) return;
 
-    var catHint = (generalTxs[0] && generalTxs[0].category) || 'Thanh toán đối tác';
-    var todayStr = new Date().toISOString().slice(0, 10);
-    var deletedIds = [];
-    var updatedTxs = [];
+    // Tạo hàng đợi nguồn tiền theo đúng Nhân viên & Ngày của các phiếu chi chung gốc
+    var sourceSlices = generalTxs.map(function(t) {
+      return {
+        staff: String(t.staff || '').trim(),
+        date: String(t.date || '').trim() || new Date().toISOString().slice(0, 10),
+        category: String(t.category || '').trim() || 'Thanh toán đối tác',
+        avail: Number(t.amount) || 0
+      };
+    });
 
+    var createdTxs = [];
+    var sliceIdx = 0;
+    allocatedEntries.forEach(function(item, idx) {
+      var need = item.amount;
+      while (need > 0 && sliceIdx < sourceSlices.length) {
+        var src = sourceSlices[sliceIdx];
+        if (src.avail <= 0) { sliceIdx++; continue; }
+        var take = Math.min(need, src.avail);
+        src.avail -= take;
+        need -= take;
+
+        createdTxs.push({
+          id: 'tx_qt_' + Date.now() + '_' + idx + '_' + sliceIdx,
+          date: src.date,
+          type: 'Chi',
+          staff: src.staff, // Giữ nguyên tên Nhân viên đã chi quỹ để Sổ Quỹ luôn cân bằng 100%
+          recipient: '',
+          amount: take,
+          project: item.code,
+          partner: partnerName,
+          category: src.category,
+          note: 'Quyết toán tách chi chung ' + targetYear + ' — ' + item.code
+        });
+      }
+    });
+
+    // Giảm trừ các phiếu chi chung gốc trong bộ nhớ hiện tại (cập nhật về 0 hoặc phần dư còn lại, không gửi lệnh deleteTransaction)
+    var updatedTxs = [];
     var toDeduct = allocatedSum;
     for (var i = 0; i < txList.length && toDeduct > 0; i++) {
       var tx = txList[i];
@@ -5100,7 +5124,9 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
       if (curAmt <= toDeduct) {
         toDeduct -= curAmt;
-        if (tx.id) deletedIds.push(tx.id);
+        tx.amount = 0;
+        tx.note = '[Đã quyết toán] ' + String(tx.note || '');
+        updatedTxs.push(Object.assign({}, tx));
         txList.splice(i, 1);
         i--;
       } else {
@@ -5110,29 +5136,15 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       }
     }
 
-    var createdTxs = allocatedEntries.map(function(item, idx) {
-      var newObj = {
-        id: 'tx_qt_' + Date.now() + '_' + idx,
-        date: todayStr,
-        type: 'Chi',
-        staff: '',
-        recipient: '',
-        amount: item.amount,
-        project: item.code,
-        partner: partnerName,
-        category: catHint,
-        note: 'Quyết toán tách chi chung ' + targetYear + ' — ' + item.code
-      };
-      txList.unshift(newObj);
-      return newObj;
-    });
+    for (var k = createdTxs.length - 1; k >= 0; k--) {
+      txList.unshift(createdTxs[k]);
+    }
 
     var record = {
       id: 'settle_' + Date.now(),
       partner: partnerName,
       year: targetYear,
       allocatedSum: allocatedSum,
-      deletedIds: deletedIds,
       updatedTxs: updatedTxs,
       createdTxs: createdTxs
     };
@@ -5141,7 +5153,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     ledger.push(record);
     saveLedger(ledger);
     persistTransactionsToAllLocalStores(txList);
-    pushSettlementToGoogleSheets(txList, record);
+    pushSettlementSilentlyToSheets(txList, record);
 
     try {
       if (typeof saveToLocal === 'function') saveToLocal();
@@ -5152,11 +5164,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     var ov = document.getElementById('tgka-settlement-overlay-v24');
     if (ov) ov.remove();
 
-    if (typeof showToast === 'function') showToast('✅ Đã lưu quyết toán ' + partnerName + ' & đồng bộ Google Sheets!');
-    else alert('✅ Đã lưu quyết toán ' + partnerName + ' & đồng bộ Google Sheets!');
+    if (typeof showToast === 'function') showToast('✅ Đã quyết toán ' + partnerName + ' & giữ nguyên cân bằng Sổ Quỹ!');
+    else alert('✅ Đã quyết toán ' + partnerName + ' & giữ nguyên cân bằng Sổ Quỹ!');
   };
 
-  // Tự động đối soát lại sổ cái quyết toán mỗi khi ứng dụng mở lên hoặc vừa kéo dữ liệu từ Google Sheets
   setInterval(reconcileAllPendingSettlements, 400);
 })();
 </script>
