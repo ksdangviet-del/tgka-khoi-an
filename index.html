@@ -1,45 +1,76 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<script id="tgka-bctc-core-filter-v40">
-(function installBctcCoreFilterV40() {
-  // Xóa Service Worker cache cũ để trình duyệt / app Windows luôn nạp bản mới nhất
+<script id="tgka-bctc-direct-v41">
+(function installDirectBctcPatchV41() {
+  // Xóa toàn bộ CacheStorage & ServiceWorker cũ ngay lập tức
+  if ('caches' in window) {
+    caches.keys().then(function(names) {
+      names.forEach(function(n) { caches.delete(n); });
+    }).catch(function() {});
+  }
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations().then(function(regs) {
       regs.forEach(function(r) { r.unregister(); });
     }).catch(function() {});
   }
 
+  window.__TGKA_IN_BCTC_CALC__ = false;
+
   function isYearEndSettlementTx(tx) {
-    if (!tx) return false;
-    var combined = (String(tx.note || '') + ' ' + String(tx.category || '') + ' ' + String(tx.partner || '')).toLowerCase();
-    return combined.indexOf('quyết toán lương công thợ') !== -1 ||
-           combined.indexOf('quyet toan luong cong tho') !== -1;
+    if (!tx || typeof tx !== 'object') return false;
+    var s = (String(tx.note || '') + ' ' + String(tx.category || '') + ' ' + String(tx.partner || '')).toLowerCase();
+    return s.indexOf('quyết toán lương công thợ') !== -1 ||
+           s.indexOf('quyet toan luong cong tho') !== -1;
   }
 
-  // Ghi đè Array.prototype.filter tạm thời CHỈ KHI modal Báo Cáo Tài Chính đang mở và tính toán
+  // Bọc các hàm render/tính toán Báo Cáo Tài Chính của ứng dụng
+  function wrapBctcFunctions() {
+    var fnNames = [
+      'renderFinancialReport',
+      'openFinancialReport',
+      'generateFinancialReport',
+      'renderBCTC',
+      'openBCTC',
+      'calculateFinancialReport'
+    ];
+    fnNames.forEach(function(fn) {
+      if (typeof window[fn] === 'function' && !window[fn].__v41Wrapped) {
+        var origFn = window[fn];
+        var wrapped = function() {
+          window.__TGKA_IN_BCTC_CALC__ = true;
+          try {
+            return origFn.apply(this, arguments);
+          } finally {
+            window.__TGKA_IN_BCTC_CALC__ = false;
+          }
+        };
+        wrapped.__v41Wrapped = true;
+        window[fn] = wrapped;
+      }
+    });
+  }
+
+  // Khi đang ở trong hàm tính BCTC (hoặc modal Báo Cáo Tài Chính đang hiển thị trên cùng),
+  // tự động bỏ qua bút toán tất toán lương thợ cuối năm khỏi mảng giao dịch được lọc
   var origFilter = Array.prototype.filter;
-  Array.prototype.filter = function(callback, thisArg) {
-    var res = origFilter.call(this, callback, thisArg);
+  Array.prototype.filter = function(cb, thisArg) {
+    var res = origFilter.call(this, cb, thisArg);
     try {
-      // Nhận diện mảng giao dịch (chứa các object có .type và .amount)
-      if (res.length > 0 && res[0] && typeof res[0] === 'object' && ('amount' in res[0]) && ('type' in res[0])) {
-        var bctcModalOpen = !!document.querySelector('[class*="fixed"], [role="dialog"]');
-        var isBctcContext = false;
-        if (bctcModalOpen) {
-          var headers = document.querySelectorAll('h2, h3, div, span');
-          for (var i = 0; i < headers.length; i++) {
-            var t = (headers[i].textContent || '').trim();
-            if (t.indexOf('Báo Cáo Tài Chính') === 0 && t.length < 50) {
-              isBctcContext = true;
+      if (res && res.length > 0 && res[0] && typeof res[0] === 'object' && ('amount' in res[0]) && ('type' in res[0])) {
+        var modalVisible = false;
+        var titles = document.querySelectorAll('h2, h3, div, span');
+        for (var i = 0; i < titles.length; i++) {
+          var el = titles[i];
+          if (el.offsetParent !== null && el.children.length === 0) {
+            var txt = (el.textContent || '').trim();
+            if (txt.indexOf('Báo Cáo Tài Chính Niên Độ') === 0 || txt === 'Báo Cáo Tài Chính') {
+              modalVisible = true;
               break;
             }
           }
         }
-        // Khi đang mở Báo Cáo Tài Chính, loại bỏ bút toán khóa sổ lương thợ cuối năm khỏi luồng tính chi phí
-        // (Không loại bỏ nếu mảng đang được lọc cho Sổ Quỹ)
-        var soQuyOpen = document.body.textContent.indexOf('Sổ Quỹ & Tồn Quỹ Nhân Sự') !== -1;
-        if (isBctcContext && !soQuyOpen) {
+        if (window.__TGKA_IN_BCTC_CALC__ || modalVisible) {
           return origFilter.call(res, function(item) {
             return !isYearEndSettlementTx(item);
           });
@@ -48,8 +79,12 @@
     } catch (e) {}
     return res;
   };
+
+  setInterval(wrapBctcFunctions, 300);
+  window.addEventListener('DOMContentLoaded', wrapBctcFunctions);
 })();
 </script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
