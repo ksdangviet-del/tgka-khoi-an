@@ -4847,5 +4847,324 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 })();
 </script>
 
+<script id="tgka-persistent-settlement-v33">
+(function installPersistentSettlementV33() {
+  var SETTLE_LEDGER_KEY = 'tgka_settlement_ledger_v1';
+  var UNIFIED_PT_KEY = 'tgka_unified_partners_v8';
+
+  function getScriptUrlSafe() {
+    var keys = ['tgka_script_url', 'scriptUrl', 'appsScriptUrl', 'googleScriptUrl', 'gasUrl'];
+    for (var i = 0; i < keys.length; i++) {
+      var v = localStorage.getItem(keys[i]);
+      if (v && v.indexOf('https://script.google.com/') === 0) return v.trim();
+    }
+    for (var j = 0; j < localStorage.length; j++) {
+      var raw = localStorage.getItem(localStorage.key(j)) || '';
+      var m = raw.match(/https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/);
+      if (m) return m[0];
+    }
+    var htmlMatch = document.documentElement.innerHTML.match(/https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/);
+    return htmlMatch ? htmlMatch[0] : '';
+  }
+
+  function loadLedger() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(SETTLE_LEDGER_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function saveLedger(arr) {
+    try { localStorage.setItem(SETTLE_LEDGER_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+
+  function getTxYearSafe(tx) {
+    var s = String((tx && tx.date) || '').trim();
+    var iso = s.match(/^(\d{4})-/);
+    if (iso) return Number(iso[1]);
+    var dmy = s.match(/\/(\d{4})$/);
+    if (dmy) return Number(dmy[1]);
+    var eng = s.match(/\b(20\d{2})\b/);
+    return eng ? Number(eng[1]) : 2026;
+  }
+
+  function persistTransactionsToAllLocalStores(txList) {
+    try {
+      for (var kIdx = 0; kIdx < localStorage.length; kIdx++) {
+        var k = localStorage.key(kIdx);
+        if (k === UNIFIED_PT_KEY || k === SETTLE_LEDGER_KEY) continue;
+        var raw = localStorage.getItem(k);
+        if (!raw || raw[0] !== '{') continue;
+        var obj = JSON.parse(raw);
+        if (obj && Array.isArray(obj.transactions)) {
+          obj.transactions = txList;
+          localStorage.setItem(k, JSON.stringify(obj));
+        }
+      }
+    } catch (e) {}
+
+    if (window.indexedDB && indexedDB.databases) {
+      indexedDB.databases().then(function(dbs) {
+        dbs.forEach(function(dbInfo) {
+          if (!dbInfo || !dbInfo.name) return;
+          var req = indexedDB.open(dbInfo.name);
+          req.onsuccess = function(ev) {
+            var db = ev.target.result;
+            var stores = Array.from(db.objectStoreNames || []);
+            if (!stores.length) return;
+            var tx = db.transaction(stores, 'readwrite');
+            stores.forEach(function(st) {
+              var store = tx.objectStore(st);
+              var getAllReq = store.getAll();
+              getAllReq.onsuccess = function() {
+                (getAllReq.result || []).forEach(function(rec, idx) {
+                  if (rec && Array.isArray(rec.transactions)) {
+                    rec.transactions = txList;
+                    try { store.put(rec); } catch (e) {}
+                  } else if (rec && rec.val && Array.isArray(rec.val.transactions)) {
+                    rec.val.transactions = txList;
+                    try { store.put(rec); } catch (e) {}
+                  }
+                });
+              };
+            });
+          };
+        });
+      }).catch(function() {});
+    }
+  }
+
+  // Áp dụng sổ cái quyết toán vào danh sách giao dịch (chống mất quyết toán khi Sheets chưa kịp đồng bộ hoặc tải lại trang)
+  function applySettlementRecordToTxList(txList, record) {
+    if (!Array.isArray(txList) || !record) return false;
+    // Nếu các bút toán quyết toán của lần này đã tồn tại trong txList rồi thì bỏ qua để không nhân đôi
+    var alreadyApplied = record.createdTxs.some(function(ct) {
+      return txList.some(function(existing) { return existing && String(existing.id) === String(ct.id); });
+    });
+    if (alreadyApplied) return false;
+
+    // 1. Giảm trừ / xóa các phiếu chi chung gốc khớp với lần quyết toán này
+    var toDeduct = Number(record.allocatedSum) || 0;
+    for (var i = 0; i < txList.length && toDeduct > 0; i++) {
+      var tx = txList[i];
+      if (!tx || tx.type !== 'Chi') continue;
+      if (String(tx.partner || '').trim().toUpperCase() !== record.partner) continue;
+      if (String(tx.project || '').trim() !== '') continue;
+      if (getTxYearSafe(tx) !== Number(record.year)) continue;
+
+      var curAmt = Number(tx.amount) || 0;
+      if (curAmt <= 0) continue;
+
+      if (curAmt <= toDeduct) {
+        toDeduct -= curAmt;
+        txList.splice(i, 1);
+        i--;
+      } else {
+        tx.amount = curAmt - toDeduct;
+        toDeduct = 0;
+      }
+    }
+
+    // 2. Chèn các bút toán đã tách theo từng công trình vào đầu danh sách
+    for (var j = record.createdTxs.length - 1; j >= 0; j--) {
+      txList.unshift(Object.assign({}, record.createdTxs[j]));
+    }
+    return true;
+  }
+
+  function reconcileAllPendingSettlements() {
+    var ledger = loadLedger();
+    if (!ledger.length) return;
+
+    var txList = null;
+    try {
+      if (typeof state !== 'undefined' && state && Array.isArray(state.transactions)) txList = state.transactions;
+      else if (typeof transactions !== 'undefined' && Array.isArray(transactions)) txList = transactions;
+    } catch (e) {}
+
+    if (!txList || !txList.length) return;
+
+    var changed = false;
+    ledger.forEach(function(rec) {
+      if (applySettlementRecordToTxList(txList, rec)) changed = true;
+    });
+
+    if (changed) {
+      persistTransactionsToAllLocalStores(txList);
+      try {
+        if (typeof renderAll === 'function') renderAll();
+        else if (typeof renderDashboard === 'function') renderDashboard();
+      } catch (e) {}
+    }
+  }
+
+  function pushSettlementToGoogleSheets(txList, record) {
+    var scriptUrl = getScriptUrlSafe();
+    if (!scriptUrl) return;
+
+    // Gửi đồng thời cả action chuẩn của GAS và action đồng bộ toàn bộ giao dịch để tương thích 100% với Web App
+    var payloads = [
+      { action: 'syncTransactions', transactions: txList },
+      { action: 'saveAll', transactions: txList }
+    ];
+
+    record.createdTxs.forEach(function(newTx) {
+      payloads.push({ action: 'addTransaction', transaction: newTx, data: newTx });
+    });
+
+    (record.deletedIds || []).forEach(function(delId) {
+      payloads.push({ action: 'deleteTransaction', id: delId });
+    });
+
+    (record.updatedTxs || []).forEach(function(updTx) {
+      payloads.push({ action: 'updateTransaction', id: updTx.id, transaction: updTx, data: updTx });
+    });
+
+    payloads.forEach(function(pl) {
+      fetch(scriptUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(pl)
+      }).catch(function() {});
+    });
+
+    // Kích hoạt thêm nút Đồng bộ trên thanh công cụ nếu có
+    setTimeout(function() {
+      var syncBtn = Array.from(document.querySelectorAll('button')).find(function(b) {
+        return b.offsetParent !== null && (b.textContent || '').trim().indexOf('Đồng bộ') !== -1;
+      });
+      if (syncBtn) syncBtn.click();
+    }, 350);
+  }
+
+  // Ghi đè hàm xác nhận quyết toán v24 bằng phiên bản lưu bền vững 3 lớp
+  window.confirmPartnerSettlementV24 = function() {
+    var inputs = Array.from(document.querySelectorAll('#tgka-settlement-overlay-v24 input[data-proj]'));
+    var allocatedEntries = inputs.map(function(inp) {
+      var digits = String(inp.value || '').replace(/[^\d]/g, '');
+      return {
+        code: String(inp.getAttribute('data-proj') || '').trim().toUpperCase(),
+        amount: digits ? Number(digits) : 0
+      };
+    }).filter(function(item) { return item.code && item.amount > 0; });
+
+    if (!allocatedEntries.length) {
+      alert('Vui lòng nhập số tiền phân bổ cho ít nhất 1 công trình!');
+      return;
+    }
+
+    var allocatedSum = allocatedEntries.reduce(function(s, it) { return s + it.amount; }, 0);
+
+    var headerSub = document.querySelector('#tgka-settlement-overlay-v24 .text-orange-100');
+    var partnerName = '';
+    var targetYear = 2026;
+    if (headerSub) {
+      var bTags = headerSub.querySelectorAll('b');
+      if (bTags[0]) partnerName = bTags[0].textContent.trim().toUpperCase();
+      if (bTags[1]) targetYear = Number(bTags[1].textContent.trim()) || 2026;
+    }
+
+    var txList = [];
+    try {
+      if (typeof state !== 'undefined' && state && Array.isArray(state.transactions)) txList = state.transactions;
+      else if (typeof transactions !== 'undefined' && Array.isArray(transactions)) txList = transactions;
+    } catch (e) {}
+
+    var generalTxs = txList.filter(function(tx) {
+      return tx && tx.type === 'Chi' &&
+             String(tx.partner || '').trim().toUpperCase() === partnerName &&
+             String(tx.project || '').trim() === '' &&
+             getTxYearSafe(tx) === targetYear &&
+             (Number(tx.amount) || 0) > 0;
+    });
+
+    var totalGeneral = generalTxs.reduce(function(s, t) { return s + (Number(t.amount) || 0); }, 0);
+    if (allocatedSum > totalGeneral) {
+      alert('Tổng tiền phân bổ (' + allocatedSum.toLocaleString('vi-VN') + ' ₫) vượt quá tổng tiền chi chung (' + totalGeneral.toLocaleString('vi-VN') + ' ₫)!');
+      return;
+    }
+
+    var remain = totalGeneral - allocatedSum;
+    if (!confirm('Xác nhận quyết toán tách ' + allocatedSum.toLocaleString('vi-VN') + ' ₫ của ' + partnerName + ' vào ' + allocatedEntries.length + ' công trình?' + (remain > 0 ? '\n(Còn lại ' + remain.toLocaleString('vi-VN') + ' ₫ ở mục Chi chung)' : ''))) return;
+
+    var catHint = (generalTxs[0] && generalTxs[0].category) || 'Thanh toán đối tác';
+    var todayStr = new Date().toISOString().slice(0, 10);
+    var deletedIds = [];
+    var updatedTxs = [];
+
+    var toDeduct = allocatedSum;
+    for (var i = 0; i < txList.length && toDeduct > 0; i++) {
+      var tx = txList[i];
+      if (!tx || tx.type !== 'Chi') continue;
+      if (String(tx.partner || '').trim().toUpperCase() !== partnerName) continue;
+      if (String(tx.project || '').trim() !== '') continue;
+      if (getTxYearSafe(tx) !== targetYear) continue;
+
+      var curAmt = Number(tx.amount) || 0;
+      if (curAmt <= 0) continue;
+
+      if (curAmt <= toDeduct) {
+        toDeduct -= curAmt;
+        if (tx.id) deletedIds.push(tx.id);
+        txList.splice(i, 1);
+        i--;
+      } else {
+        tx.amount = curAmt - toDeduct;
+        updatedTxs.push(Object.assign({}, tx));
+        toDeduct = 0;
+      }
+    }
+
+    var createdTxs = allocatedEntries.map(function(item, idx) {
+      var newObj = {
+        id: 'tx_qt_' + Date.now() + '_' + idx,
+        date: todayStr,
+        type: 'Chi',
+        staff: '',
+        recipient: '',
+        amount: item.amount,
+        project: item.code,
+        partner: partnerName,
+        category: catHint,
+        note: 'Quyết toán tách chi chung ' + targetYear + ' — ' + item.code
+      };
+      txList.unshift(newObj);
+      return newObj;
+    });
+
+    var record = {
+      id: 'settle_' + Date.now(),
+      partner: partnerName,
+      year: targetYear,
+      allocatedSum: allocatedSum,
+      deletedIds: deletedIds,
+      updatedTxs: updatedTxs,
+      createdTxs: createdTxs
+    };
+
+    var ledger = loadLedger();
+    ledger.push(record);
+    saveLedger(ledger);
+    persistTransactionsToAllLocalStores(txList);
+    pushSettlementToGoogleSheets(txList, record);
+
+    try {
+      if (typeof saveToLocal === 'function') saveToLocal();
+      if (typeof renderAll === 'function') renderAll();
+      else if (typeof renderDashboard === 'function') renderDashboard();
+    } catch (e) {}
+
+    var ov = document.getElementById('tgka-settlement-overlay-v24');
+    if (ov) ov.remove();
+
+    if (typeof showToast === 'function') showToast('✅ Đã lưu quyết toán ' + partnerName + ' & đồng bộ Google Sheets!');
+    else alert('✅ Đã lưu quyết toán ' + partnerName + ' & đồng bộ Google Sheets!');
+  };
+
+  // Tự động đối soát lại sổ cái quyết toán mỗi khi ứng dụng mở lên hoặc vừa kéo dữ liệu từ Google Sheets
+  setInterval(reconcileAllPendingSettlements, 400);
+})();
+</script>
 </body>
 </html>
