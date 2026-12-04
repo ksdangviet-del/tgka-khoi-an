@@ -4903,20 +4903,25 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     }
     if (!section) section = bar.parentElement;
 
-    // Thu thập tất cả thẻ giao dịch DOM đang hiển thị bên dưới
-    var txCards = Array.from(section.querySelectorAll('div')).filter(function(el) {
-      if (el.contains(bar) || el.id === 'v30-lsgd-period-slot') return false;
-      var txt = el.textContent || '';
-      // Mỗi thẻ giao dịch có định dạng ngày YYYY-MM-DD, ký tự ₫ và nút Sửa/Xóa (hoặc 2-4 khối con trực tiếp)
-      return /\d{4}-\d{2}-\d{2}/.test(txt) &&
-             txt.indexOf('₫') !== -1 &&
-             el.children.length >= 2 &&
-             el.children.length <= 4 &&
-             !el.querySelector('select') &&
-             !el.querySelector('input');
+    // Bắt chính xác 100% từng thẻ giao dịch dựa trên nút "Sửa" và định dạng ngày YYYY-MM-DD
+    var cardsSet = new Set();
+    Array.from(section.querySelectorAll('button')).forEach(function(btn) {
+      if ((btn.textContent || '').trim() !== 'Sửa') return;
+      var card = btn.parentElement;
+      while (card && card !== section && card !== document.body) {
+        var txt = card.textContent || '';
+        if (/\d{4}-\d{2}-\d{2}/.test(txt) && txt.indexOf('₫') !== -1) {
+          // Đảm bảo thẻ này chỉ chứa duy nhất 1 giao dịch (1 nút Sửa)
+          if (card.querySelectorAll('button').length <= 3) {
+            cardsSet.add(card);
+            break;
+          }
+        }
+        card = card.parentElement;
+      }
     });
 
-    return { projSel: projSel, bar: bar, section: section, txCards: txCards };
+    return { projSel: projSel, bar: bar, section: section, txCards: Array.from(cardsSet) };
   }
 
   // Quét danh sách các tháng đang có trong toàn bộ thẻ giao dịch DOM
