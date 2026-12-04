@@ -5029,13 +5029,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       }).catch(function() {});
     });
 
-    // Kích hoạt thêm nút Đồng bộ trên thanh công cụ nếu có
-    setTimeout(function() {
-      var syncBtn = Array.from(document.querySelectorAll('button')).find(function(b) {
-        return b.offsetParent !== null && (b.textContent || '').trim().indexOf('Đồng bộ') !== -1;
-      });
-      if (syncBtn) syncBtn.click();
-    }, 350);
+    // Đồng bộ ngầm hoàn toàn qua API, không mở popup cấu hình
   }
 
   // Ghi đè hàm xác nhận quyết toán v24 bằng phiên bản lưu bền vững 3 lớp
