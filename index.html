@@ -1,89 +1,82 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<script id="tgka-bctc-direct-v41">
-(function installDirectBctcPatchV41() {
-  // Xóa toàn bộ CacheStorage & ServiceWorker cũ ngay lập tức
-  if ('caches' in window) {
-    caches.keys().then(function(names) {
-      names.forEach(function(n) { caches.delete(n); });
-    }).catch(function() {});
-  }
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then(function(regs) {
-      regs.forEach(function(r) { r.unregister(); });
-    }).catch(function() {});
+<script id="tgka-bctc-exact-v42">
+(function installExactBctcSwapV42() {
+  var savedFullTxs = null;
+
+  function isYearEndWorkerSettlement(tx) {
+    if (!tx) return false;
+    var txt = (String(tx.note || '') + ' ' + String(tx.category || '') + ' ' + String(tx.partner || '')).toLowerCase();
+    return txt.indexOf('quyết toán lương công thợ') !== -1 || txt.indexOf('quyet toan luong cong tho') !== -1;
   }
 
-  window.__TGKA_IN_BCTC_CALC__ = false;
-
-  function isYearEndSettlementTx(tx) {
-    if (!tx || typeof tx !== 'object') return false;
-    var s = (String(tx.note || '') + ' ' + String(tx.category || '') + ' ' + String(tx.partner || '')).toLowerCase();
-    return s.indexOf('quyết toán lương công thợ') !== -1 ||
-           s.indexOf('quyet toan luong cong tho') !== -1;
-  }
-
-  // Bọc các hàm render/tính toán Báo Cáo Tài Chính của ứng dụng
-  function wrapBctcFunctions() {
-    var fnNames = [
-      'renderFinancialReport',
-      'openFinancialReport',
-      'generateFinancialReport',
-      'renderBCTC',
-      'openBCTC',
-      'calculateFinancialReport'
-    ];
-    fnNames.forEach(function(fn) {
-      if (typeof window[fn] === 'function' && !window[fn].__v41Wrapped) {
-        var origFn = window[fn];
-        var wrapped = function() {
-          window.__TGKA_IN_BCTC_CALC__ = true;
-          try {
-            return origFn.apply(this, arguments);
-          } finally {
-            window.__TGKA_IN_BCTC_CALC__ = false;
-          }
-        };
-        wrapped.__v41Wrapped = true;
-        window[fn] = wrapped;
+  function isBctcModalOpen() {
+    var allEls = document.querySelectorAll('div, span, h2, h3');
+    for (var i = 0; i < allEls.length; i++) {
+      var el = allEls[i];
+      if (el.offsetParent !== null && el.children.length === 0) {
+        var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (t.indexOf('Báo Cáo Tài Chính') === 0 && t.length < 55) return true;
       }
-    });
+    }
+    return false;
   }
 
-  // Khi đang ở trong hàm tính BCTC (hoặc modal Báo Cáo Tài Chính đang hiển thị trên cùng),
-  // tự động bỏ qua bút toán tất toán lương thợ cuối năm khỏi mảng giao dịch được lọc
-  var origFilter = Array.prototype.filter;
-  Array.prototype.filter = function(cb, thisArg) {
-    var res = origFilter.call(this, cb, thisArg);
-    try {
-      if (res && res.length > 0 && res[0] && typeof res[0] === 'object' && ('amount' in res[0]) && ('type' in res[0])) {
-        var modalVisible = false;
-        var titles = document.querySelectorAll('h2, h3, div, span');
-        for (var i = 0; i < titles.length; i++) {
-          var el = titles[i];
-          if (el.offsetParent !== null && el.children.length === 0) {
-            var txt = (el.textContent || '').trim();
-            if (txt.indexOf('Báo Cáo Tài Chính Niên Độ') === 0 || txt === 'Báo Cáo Tài Chính') {
-              modalVisible = true;
-              break;
-            }
-          }
-        }
-        if (window.__TGKA_IN_BCTC_CALC__ || modalVisible) {
-          return origFilter.call(res, function(item) {
-            return !isYearEndSettlementTx(item);
-          });
+  function isSoQuyModalOpen() {
+    var allEls = document.querySelectorAll('div, span, h2, h3');
+    for (var i = 0; i < allEls.length; i++) {
+      var el = allEls[i];
+      if (el.offsetParent !== null && el.children.length === 0) {
+        var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (t.indexOf('Sổ Quỹ & Tồn Quỹ') === 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function syncTxViewForModal() {
+    if (typeof state === 'undefined' || !state || !Array.isArray(state.transactions)) return;
+
+    var bctcOpen = isBctcModalOpen() && !isSoQuyModalOpen();
+
+    if (bctcOpen) {
+      var hasSettlement = state.transactions.some(isYearEndWorkerSettlement);
+      if (hasSettlement) {
+        savedFullTxs = state.transactions.slice();
+        state.transactions = savedFullTxs.filter(function(t) { return !isYearEndWorkerSettlement(t); });
+        // Gọi lại hàm vẽ BCTC ngay sau khi lọc sạch dữ liệu
+        try {
+          if (typeof renderFinancialReport === 'function') renderFinancialReport();
+          else if (typeof renderBCTC === 'function') renderBCTC();
+        } catch (e) {}
+      }
+    } else if (savedFullTxs) {
+      // Khôi phục lại 100% danh sách đầy đủ ngay khi đóng Báo Cáo Tài Chính (Sổ Quỹ & Lịch sử giao dịch giữ nguyên)
+      state.transactions = savedFullTxs;
+      savedFullTxs = null;
+    }
+  }
+
+  // Bắt sự kiện click vào nút mở Báo Cáo Tài Chính để lọc dữ liệu TRƯỚC KHI hàm vẽ báo cáo chạy
+  document.addEventListener('click', function(ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('button, a, div') : ev.target;
+    if (!btn) return;
+    var label = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+    if (label.indexOf('Báo cáo tài chính') !== -1 || label.indexOf('Báo Cáo Tài Chính') !== -1) {
+      if (typeof state !== 'undefined' && state && Array.isArray(state.transactions) && !savedFullTxs) {
+        if (state.transactions.some(isYearEndWorkerSettlement)) {
+          savedFullTxs = state.transactions.slice();
+          state.transactions = savedFullTxs.filter(function(t) { return !isYearEndWorkerSettlement(t); });
         }
       }
-    } catch (e) {}
-    return res;
-  };
+    }
+  }, true);
 
-  setInterval(wrapBctcFunctions, 300);
-  window.addEventListener('DOMContentLoaded', wrapBctcFunctions);
+  setInterval(syncTxViewForModal, 150);
 })();
 </script>
+
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
