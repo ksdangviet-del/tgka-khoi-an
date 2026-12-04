@@ -4846,5 +4846,240 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }, 180);
 })();
 </script>
+<script id="tgka-lsgd-dom-filter-v30">
+(function installDomLsgdPeriodFilterV30() {
+  var todayIso = new Date().toISOString().slice(0, 10);
+  var filterState = {
+    mode: 'MONTH', // Mặc định mở app là Tháng hiện tại ('MONTH' | 'DAY' | 'ALL')
+    month: todayIso.slice(0, 7),
+    day: todayIso,
+    topAllUnlocked: false
+  };
+
+  function escH(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function toVNDate(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : iso;
+  }
+  function shiftDayIso(isoStr, deltaDays) {
+    var parts = isoStr.split('-').map(Number);
+    var dt = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  }
+
+  // Mở khóa toàn bộ nguồn giao dịch từ cụm nút phía trên (chuyển sang "Tất cả" 1 lần lúc mở app)
+  function unlockFullPoolOnce() {
+    if (filterState.topAllUnlocked) return;
+    var allBtn = Array.from(document.querySelectorAll('button')).find(function(b) {
+      return b.offsetParent !== null && (b.textContent || '').trim() === 'Tất cả';
+    });
+    if (allBtn) {
+      filterState.topAllUnlocked = true;
+      var bg = window.getComputedStyle(allBtn).backgroundColor || '';
+      if (bg !== 'rgb(255, 255, 255)' && !allBtn.classList.contains('bg-white')) {
+        allBtn.click();
+      }
+    }
+  }
+
+  // Tìm trực tiếp thẻ <select> chứa "Tất cả CT" và khung thẻ giao dịch bên dưới
+  function findLsgdFilterBarAndCards() {
+    var projSel = Array.from(document.querySelectorAll('select')).find(function(s) {
+      return s.offsetParent !== null &&
+             s.id !== 'v30-lsgd-period-select' &&
+             Array.from(s.options).some(function(o) { return (o.textContent || '').indexOf('Tất cả CT') !== -1; });
+    });
+    if (!projSel || !projSel.parentElement) return null;
+
+    var bar = projSel.parentElement;
+
+    // Tìm thẻ khung bao trùm cả mục "Lịch sử giao dịch"
+    var section = bar.parentElement;
+    while (section && section !== document.body) {
+      if ((section.textContent || '').indexOf('Lịch sử giao dịch') !== -1) break;
+      section = section.parentElement;
+    }
+    if (!section) section = bar.parentElement;
+
+    // Thu thập tất cả thẻ giao dịch DOM đang hiển thị bên dưới
+    var txCards = Array.from(section.querySelectorAll('div')).filter(function(el) {
+      if (el.contains(bar) || el.id === 'v30-lsgd-period-slot') return false;
+      var txt = el.textContent || '';
+      // Mỗi thẻ giao dịch có định dạng ngày YYYY-MM-DD, ký tự ₫ và nút Sửa/Xóa (hoặc 2-4 khối con trực tiếp)
+      return /\d{4}-\d{2}-\d{2}/.test(txt) &&
+             txt.indexOf('₫') !== -1 &&
+             el.children.length >= 2 &&
+             el.children.length <= 4 &&
+             !el.querySelector('select') &&
+             !el.querySelector('input');
+    });
+
+    return { projSel: projSel, bar: bar, section: section, txCards: txCards };
+  }
+
+  // Quét danh sách các tháng đang có trong toàn bộ thẻ giao dịch DOM
+  function collectAvailableMonthsFromDom(txCards) {
+    var mSet = new Set([filterState.month, todayIso.slice(0, 7)]);
+    txCards.forEach(function(card) {
+      var m = (card.textContent || '').match(/(\d{4}-\d{2})-\d{2}/);
+      if (m) mSet.add(m[1]);
+    });
+    return Array.from(mSet).sort().reverse();
+  }
+
+  // Lọc trực tiếp trên các thẻ giao dịch DOM theo Tháng hoặc Ngày đang chọn
+  function applyDomPeriodFilterNow() {
+    var dom = findLsgdFilterBarAndCards();
+    if (!dom) return;
+
+    var mode = filterState.mode;
+    var prefix = (mode === 'DAY') ? filterState.day : (mode === 'MONTH' ? filterState.month : '');
+    var visibleCount = 0;
+
+    dom.txCards.forEach(function(card) {
+      if (mode === 'ALL') {
+        card.style.display = '';
+        visibleCount++;
+        return;
+      }
+      var dateMatch = (card.textContent || '').match(/(\d{4}-\d{2}-\d{2})/);
+      var cardDate = dateMatch ? dateMatch[1] : '';
+      var isMatched = cardDate.indexOf(prefix) === 0;
+      card.style.display = isMatched ? '' : 'none';
+      if (isMatched) visibleCount++;
+    });
+
+    // Cập nhật số đếm màu cam ngay cạnh tiêu đề "Lịch sử giao dịch"
+    var countBadge = Array.from(dom.section.querySelectorAll('span')).find(function(sp) {
+      return sp.parentElement &&
+             (sp.parentElement.textContent || '').indexOf('Lịch sử giao dịch') !== -1 &&
+             /^\d+$/.test(sp.textContent.trim());
+    });
+    if (countBadge) {
+      countBadge.textContent = String(visibleCount);
+    }
+  }
+
+  window.onV30PeriodSelect = function(val) {
+    if (val === 'ALL') {
+      filterState.mode = 'ALL';
+    } else if (val === 'PICK_DAY') {
+      filterState.mode = 'DAY';
+    } else if (/^\d{4}-\d{2}$/.test(val)) {
+      filterState.mode = 'MONTH';
+      filterState.month = val;
+    }
+    ensureFourthPeriodSlot(true);
+    applyDomPeriodFilterNow();
+  };
+
+  window.stepV30Day = function(delta) {
+    filterState.day = shiftDayIso(filterState.day, delta);
+    ensureFourthPeriodSlot(true);
+    applyDomPeriodFilterNow();
+  };
+
+  window.setV30DayInput = function(val) {
+    if (!val) return;
+    filterState.day = val;
+    var lbl = document.getElementById('v30-day-lbl');
+    if (lbl) lbl.textContent = '📅 ' + toVNDate(val);
+    applyDomPeriodFilterNow();
+  };
+
+  window.openV30NativeDatePicker = function() {
+    var inp = document.getElementById('v30-native-date');
+    if (!inp) return;
+    if (typeof inp.showPicker === 'function') {
+      try { inp.showPicker(); return; } catch (e) {}
+    }
+    inp.focus();
+    inp.click();
+  };
+
+  function ensureFourthPeriodSlot(forceRebuild) {
+    unlockFullPoolOnce();
+
+    // Xóa các slot cũ của v29 nếu tồn tại
+    var oldV29Slot = document.getElementById('v29-lsgd-period-slot');
+    if (oldV29Slot) oldV29Slot.remove();
+
+    var dom = findLsgdFilterBarAndCards();
+    if (!dom) return;
+
+    var bar = dom.bar;
+    bar.style.display = 'grid';
+    bar.style.gridTemplateColumns = window.innerWidth >= 640 ? 'repeat(4, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))';
+    bar.style.gap = '6px';
+
+    var slot = document.getElementById('v30-lsgd-period-slot');
+    if (slot && !forceRebuild) {
+      // Nếu danh sách tháng vừa tăng lên sau khi lõi gốc nạp xong 4095 giao dịch -> cập nhật lại options
+      var sel = document.getElementById('v30-lsgd-period-select');
+      if (sel && filterState.mode === 'MONTH') {
+        var monthsNow = collectAvailableMonthsFromDom(dom.txCards);
+        if (sel.options.length !== monthsNow.length + 2) {
+          forceRebuild = true;
+        }
+      }
+      if (!forceRebuild) return;
+    }
+
+    if (!slot) {
+      slot = document.createElement('div');
+      slot.id = 'v30-lsgd-period-slot';
+      slot.style.minWidth = '0';
+      bar.appendChild(slot);
+
+      // Khi người dùng đổi 3 ô lọc kia hoặc gõ tìm kiếm từ khóa -> chạy lại bộ lọc thời gian sau 50ms
+      Array.from(bar.querySelectorAll('select')).forEach(function(s) {
+        if (s.id !== 'v30-lsgd-period-select') {
+          s.addEventListener('change', function() { setTimeout(applyDomPeriodFilterNow, 50); });
+        }
+      });
+      var searchInp = dom.section.querySelector('input');
+      if (searchInp) {
+        searchInp.addEventListener('input', function() { setTimeout(applyDomPeriodFilterNow, 50); });
+      }
+    }
+
+    if (filterState.mode === 'DAY') {
+      slot.innerHTML =
+        '<div style="height:36px;display:flex;align-items:center;justify-content:space-between;background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:0 4px;font-size:11.5px;font-weight:800;color:#EA580C;">' +
+          '<button type="button" onclick="stepV30Day(-1)" style="padding:2px 6px;border:none;background:transparent;cursor:pointer;font-weight:800;color:#EA580C;">◀</button>' +
+          '<div onclick="openV30NativeDatePicker()" style="position:relative;flex:1;text-align:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+            '<span id="v30-day-lbl" style="pointer-events:none;">📅 ' + toVNDate(filterState.day) + '</span>' +
+            '<input id="v30-native-date" type="date" value="' + escH(filterState.day) + '" onchange="setV30DayInput(this.value)" onclick="event.stopPropagation()" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;"/>' +
+          '</div>' +
+          '<button type="button" onclick="stepV30Day(1)" style="padding:2px 6px;border:none;background:transparent;cursor:pointer;font-weight:800;color:#EA580C;">▶</button>' +
+          '<button type="button" onclick="onV30PeriodSelect(\'' + todayIso.slice(0, 7) + '\')" title="Quay về lọc theo Tháng" style="padding:2px 4px;border:none;background:transparent;cursor:pointer;color:#64748b;font-size:11px;">✕</button>' +
+        '</div>';
+    } else {
+      var months = collectAvailableMonthsFromDom(dom.txCards);
+      var mOpts = months.map(function(ym) {
+        var p = ym.split('-');
+        return '<option value="' + ym + '"' + (filterState.mode === 'MONTH' && ym === filterState.month ? ' selected' : '') + '>🗓️ Tháng ' + p[1] + '/' + p[0] + '</option>';
+      }).join('');
+
+      slot.innerHTML =
+        '<select id="v30-lsgd-period-select" onchange="onV30PeriodSelect(this.value)" class="' + escH(dom.projSel.className) + '" style="width:100%;min-width:0;font-weight:700;color:#EA580C;border-color:#fdba74;background-color:#fff7ed;">' +
+          mOpts +
+          '<option value="PICK_DAY">📅 Lọc theo Ngày...</option>' +
+          '<option value="ALL"' + (filterState.mode === 'ALL' ? ' selected' : '') + '>📋 Tất cả thời gian</option>' +
+        '</select>';
+    }
+
+    applyDomPeriodFilterNow();
+  }
+
+  // Duy trì đồng bộ bộ lọc thời gian ngay cả sau khi đồng bộ Google Sheets xong
+  setInterval(function() {
+    ensureFourthPeriodSlot(false);
+    if (filterState.mode !== 'ALL') applyDomPeriodFilterNow();
+  }, 250);
+})();
+</script>
 </body>
 </html>
