@@ -5171,5 +5171,145 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   setInterval(reconcileAllPendingSettlements, 400);
 })();
 </script>
+<script id="tgka-bctc-exclude-yearend-settlement-v36">
+(function installBctcExcludeYearEndSettlementV36() {
+  function parseVND(txt) {
+    var clean = String(txt || '').replace(/[^\d-]/g, '');
+    return clean ? Number(clean) : 0;
+  }
+
+  function formatVND(num) {
+    return Math.round(Number(num) || 0).toLocaleString('vi-VN') + ' ₫';
+  }
+
+  // Kiểm tra dòng chi tiết có phải là bút toán tất toán / khóa sổ lương công thợ cuối năm hay không
+  function isYearEndWorkerSettlementLine(text) {
+    var low = String(text || '').toLowerCase();
+    return low.indexOf('quyết toán lương công thợ') !== -1 ||
+           low.indexOf('quyet toan luong cong tho') !== -1;
+  }
+
+  function sanitizeBctcWorkerSettlementDuplicates() {
+    // Tìm tiêu đề "5. Chi phí nội bộ 4 nhóm" trong modal Báo Cáo Tài Chính đang mở
+    var sec5Header = Array.from(document.querySelectorAll('div, span, p, h3, h4')).find(function(el) {
+      if (el.offsetParent === null || el.children.length > 3) return false;
+      var t = (el.textContent || '').trim();
+      return /^5\.\s*Chi phí nội bộ 4 nhóm/.test(t);
+    });
+    if (!sec5Header) return;
+
+    // Tìm khung chứa toàn bộ mục 5
+    var sec5Container = sec5Header.parentElement;
+    while (sec5Container && sec5Container !== document.body) {
+      var fullTxt = sec5Container.textContent || '';
+      if (fullTxt.indexOf('5.4. Nhà thợ') !== -1 && fullTxt.indexOf('5.1. Văn phòng') !== -1) break;
+      sec5Container = sec5Container.parentElement;
+    }
+    if (!sec5Container || sec5Container === document.body) return;
+
+    // Tìm các dòng con mang nội dung "Quyết toán lương công thợ..." bên trong mục 5.4. Nhà thợ
+    var duplicateRows = Array.from(sec5Container.querySelectorAll('div, li, tr')).filter(function(row) {
+      if (row.offsetParent === null) return false;
+      var txt = (row.textContent || '').trim();
+      return isYearEndWorkerSettlementLine(txt) &&
+             txt.indexOf('₫') !== -1 &&
+             row.querySelectorAll('div, li, tr').length <= 3;
+    });
+
+    if (!duplicateRows.length) return;
+
+    var removedTotal = 0;
+    duplicateRows.forEach(function(row) {
+      // Lấy số tiền trên dòng này
+      var amtMatches = (row.textContent || '').match(/[\d\.]{5,}\s*₫/g);
+      if (amtMatches && amtMatches.length) {
+        removedTotal += parseVND(amtMatches[amtMatches.length - 1]);
+      }
+      row.style.display = 'none';
+      row.setAttribute('data-v36-excluded', '1');
+    });
+
+    if (removedTotal <= 0) return;
+
+    // 1. Giảm trừ đúng số tiền trùng khỏi dòng tổng "5.4. Nhà thợ"
+    var nhathoRow = Array.from(sec5Container.querySelectorAll('div, li, tr')).find(function(el) {
+      var t = (el.textContent || '').trim();
+      return /^5\.4\.\s*Nhà thợ/.test(t) && t.indexOf('₫') !== -1 && el.children.length <= 3;
+    });
+
+    var newNhathoAmt = 0;
+    if (nhathoRow) {
+      var nhathoSpans = Array.from(nhathoRow.querySelectorAll('span, div, b, strong')).filter(function(s) {
+        return s.children.length === 0 && /[\d\.]{5,}\s*₫/.test(s.textContent || '');
+      });
+      if (nhathoSpans.length) {
+        var lastSpan = nhathoSpans[nhathoSpans.length - 1];
+        var curNhatho = parseVND(lastSpan.textContent);
+        if (curNhatho >= removedTotal) {
+          newNhathoAmt = curNhatho - removedTotal;
+          lastSpan.textContent = formatVND(newNhathoAmt);
+        }
+      }
+    }
+
+    // 2. Giảm trừ đúng số tiền trùng khỏi tiêu đề tổng "5. Chi phí nội bộ 4 nhóm"
+    var sec5Spans = Array.from(sec5Header.querySelectorAll('span, div, b, strong')).filter(function(s) {
+      return s.children.length === 0 && /[\d\.]{5,}\s*₫/.test(s.textContent || '');
+    });
+    var newSec5Total = 0;
+    if (sec5Spans.length) {
+      var lastSec5Span = sec5Spans[sec5Spans.length - 1];
+      var curSec5 = parseVND(lastSec5Span.textContent);
+      if (curSec5 >= removedTotal) {
+        newSec5Total = curSec5 - removedTotal;
+        lastSec5Span.textContent = formatVND(newSec5Total);
+      }
+    }
+
+    // 3. Cập nhật lại tỷ lệ % của 4 nhóm (5.1, 5.2, 5.3, 5.4) cho khớp với tổng mới
+    if (newSec5Total > 0) {
+      ['5.1. Văn phòng', '5.2. Dụng cụ xây dựng', '5.3. Xe bán tải', '5.4. Nhà thợ'].forEach(function(prefix) {
+        var grpRow = Array.from(sec5Container.querySelectorAll('div, li, tr')).find(function(el) {
+          var t = (el.textContent || '').trim();
+          return t.indexOf(prefix) === 0 && t.indexOf('₫') !== -1 && el.children.length <= 3;
+        });
+        if (!grpRow) return;
+        var amtEl = Array.from(grpRow.querySelectorAll('span, div, b, strong')).filter(function(s) {
+          return s.children.length === 0 && /[\d\.]{5,}\s*₫/.test(s.textContent || '');
+        }).pop();
+        if (!amtEl) return;
+        var grpAmt = parseVND(amtEl.textContent);
+        var pct = Math.round((grpAmt / newSec5Total) * 100);
+        grpRow.innerHTML = grpRow.innerHTML.replace(/\(\d+%/, '(' + pct + '%');
+      });
+    }
+
+    // 4. Đồng bộ giảm trừ cả dòng "Tổng chi nội bộ" & "Lợi nhuận ròng" ở Bảng Cân Đối Tổng Hợp phía trên (nếu có)
+    var reportRoot = sec5Container.parentElement;
+    while (reportRoot && reportRoot !== document.body) {
+      if ((reportRoot.textContent || '').indexOf('1. Cân Đối Tổng Hợp') !== -1 ||
+          (reportRoot.textContent || '').indexOf('Báo Cáo Tài Chính') !== -1) break;
+      reportRoot = reportRoot.parentElement;
+    }
+    if (reportRoot && reportRoot !== document.body) {
+      Array.from(reportRoot.querySelectorAll('div, li, tr')).forEach(function(row) {
+        if (sec5Container.contains(row) || row.children.length > 4) return;
+        var t = (row.textContent || '').trim();
+        if ((t.indexOf('Chi phí nội bộ') !== -1 || t.indexOf('Tổng chi phí') !== -1) && /[\d\.]{5,}\s*₫/.test(t)) {
+          var sp = Array.from(row.querySelectorAll('span, div, b, strong')).filter(function(s) {
+            return s.children.length === 0 && /[\d\.]{5,}\s*₫/.test(s.textContent || '');
+          }).pop();
+          if (sp) {
+            var oldV = parseVND(sp.textContent);
+            if (oldV > removedTotal) sp.textContent = formatVND(oldV - removedTotal);
+          }
+        }
+      });
+    }
+  }
+
+  setInterval(sanitizeBctcWorkerSettlementDuplicates, 250);
+})();
+</script>
 </body>
 </html>
