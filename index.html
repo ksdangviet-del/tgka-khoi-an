@@ -1,6 +1,55 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+<script id="tgka-bctc-core-filter-v40">
+(function installBctcCoreFilterV40() {
+  // Xóa Service Worker cache cũ để trình duyệt / app Windows luôn nạp bản mới nhất
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      regs.forEach(function(r) { r.unregister(); });
+    }).catch(function() {});
+  }
+
+  function isYearEndSettlementTx(tx) {
+    if (!tx) return false;
+    var combined = (String(tx.note || '') + ' ' + String(tx.category || '') + ' ' + String(tx.partner || '')).toLowerCase();
+    return combined.indexOf('quyết toán lương công thợ') !== -1 ||
+           combined.indexOf('quyet toan luong cong tho') !== -1;
+  }
+
+  // Ghi đè Array.prototype.filter tạm thời CHỈ KHI modal Báo Cáo Tài Chính đang mở và tính toán
+  var origFilter = Array.prototype.filter;
+  Array.prototype.filter = function(callback, thisArg) {
+    var res = origFilter.call(this, callback, thisArg);
+    try {
+      // Nhận diện mảng giao dịch (chứa các object có .type và .amount)
+      if (res.length > 0 && res[0] && typeof res[0] === 'object' && ('amount' in res[0]) && ('type' in res[0])) {
+        var bctcModalOpen = !!document.querySelector('[class*="fixed"], [role="dialog"]');
+        var isBctcContext = false;
+        if (bctcModalOpen) {
+          var headers = document.querySelectorAll('h2, h3, div, span');
+          for (var i = 0; i < headers.length; i++) {
+            var t = (headers[i].textContent || '').trim();
+            if (t.indexOf('Báo Cáo Tài Chính') === 0 && t.length < 50) {
+              isBctcContext = true;
+              break;
+            }
+          }
+        }
+        // Khi đang mở Báo Cáo Tài Chính, loại bỏ bút toán khóa sổ lương thợ cuối năm khỏi luồng tính chi phí
+        // (Không loại bỏ nếu mảng đang được lọc cho Sổ Quỹ)
+        var soQuyOpen = document.body.textContent.indexOf('Sổ Quỹ & Tồn Quỹ Nhân Sự') !== -1;
+        if (isBctcContext && !soQuyOpen) {
+          return origFilter.call(res, function(item) {
+            return !isYearEndSettlementTx(item);
+          });
+        }
+      }
+    } catch (e) {}
+    return res;
+  };
+})();
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -5174,195 +5223,6 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
 
 
-<script id="tgka-bctc-exclude-yearend-settlement-v39">
-(function installBctcExcludeYearEndSettlementV39() {
-  var cachedExcluded2025 = 0;
 
-  function parseVND(txt) {
-    var clean = String(txt || '').replace(/[^\d-]/g, '');
-    return clean ? Number(clean) : 0;
-  }
-
-  function formatVND(num) {
-    var n = Math.round(Number(num) || 0);
-    return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('vi-VN') + ' ₫';
-  }
-
-  function isYearEndWorkerSettlementNote(text) {
-    var low = String(text || '').toLowerCase();
-    return low.indexOf('quyết toán lương công thợ') !== -1 ||
-           low.indexOf('quyet toan luong cong tho') !== -1;
-  }
-
-  function sumExcludedFromList(txList, reportYear, isAllYears) {
-    if (!Array.isArray(txList)) return 0;
-    return txList.reduce(function(sum, tx) {
-      if (!tx || tx.type !== 'Chi') return sum;
-      if (String(tx.project || '').trim() !== '') return sum;
-      if (!isYearEndWorkerSettlementNote(tx.note) && !isYearEndWorkerSettlementNote(tx.category)) return sum;
-      if (!isAllYears && reportYear) {
-        var d = String(tx.date || '').trim();
-        var m = d.match(/^(\d{4})-/);
-        var y = m ? Number(m[1]) : 2025;
-        if (reportYear === 2025 && !(y === 2025 || (d >= '2026-01-01' && d <= '2026-02-22'))) return sum;
-        if (reportYear !== 2025 && y !== reportYear) return sum;
-      }
-      return sum + (Number(tx.amount) || 0);
-    }, 0);
-  }
-
-  // Quét từ biến bộ nhớ, localStorage và IndexedDB
-  function refreshExcludedCache(reportYear, isAllYears) {
-    var found = 0;
-    try {
-      if (typeof state !== 'undefined' && state && Array.isArray(state.transactions)) {
-        found = sumExcludedFromList(state.transactions, reportYear, isAllYears);
-      }
-      if (!found && typeof transactions !== 'undefined' && Array.isArray(transactions)) {
-        found = sumExcludedFromList(transactions, reportYear, isAllYears);
-      }
-    } catch (e) {}
-
-    if (!found) {
-      try {
-        for (var i = 0; i < localStorage.length; i++) {
-          var raw = localStorage.getItem(localStorage.key(i));
-          if (!raw || raw[0] !== '{') continue;
-          var obj = JSON.parse(raw);
-          if (obj && Array.isArray(obj.transactions)) {
-            var s = sumExcludedFromList(obj.transactions, reportYear, isAllYears);
-            if (s > found) found = s;
-          }
-        }
-      } catch (e) {}
-    }
-
-    if (found > 0) {
-      cachedExcluded2025 = found;
-      return found;
-    }
-
-    if (window.indexedDB && indexedDB.databases) {
-      indexedDB.databases().then(function(dbs) {
-        dbs.forEach(function(dbInfo) {
-          if (!dbInfo || !dbInfo.name) return;
-          var req = indexedDB.open(dbInfo.name);
-          req.onsuccess = function(ev) {
-            var db = ev.target.result;
-            var stores = Array.from(db.objectStoreNames || []);
-            if (!stores.length) return;
-            var tx = db.transaction(stores, 'readonly');
-            stores.forEach(function(st) {
-              var g = tx.objectStore(st).getAll();
-              g.onsuccess = function() {
-                (g.result || []).forEach(function(rec) {
-                  var arr = (rec && Array.isArray(rec.transactions)) ? rec.transactions :
-                            (rec && rec.val && Array.isArray(rec.val.transactions)) ? rec.val.transactions : null;
-                  if (arr) {
-                    var s = sumExcludedFromList(arr, reportYear, isAllYears);
-                    if (s > 0) cachedExcluded2025 = s;
-                  }
-                });
-              };
-            });
-          };
-        });
-      }).catch(function() {});
-    }
-
-    return cachedExcluded2025;
-  }
-
-  function findAmountLeafInRow(rowEl) {
-    if (!rowEl) return null;
-    var leaves = Array.from(rowEl.querySelectorAll('span, div, b, strong, td, p')).filter(function(el) {
-      return el.children.length === 0 && /^-?[\d\.]{4,}\s*₫$/.test((el.textContent || '').trim());
-    });
-    return leaves.length ? leaves[leaves.length - 1] : null;
-  }
-
-  function adjustRowByPrefix(root, prefixRegex, delta) {
-    var row = Array.from(root.querySelectorAll('div, li, tr')).find(function(el) {
-      if (el.offsetParent === null) return false;
-      var t = (el.textContent || '').trim();
-      return prefixRegex.test(t) && /^-?[\d\.]{4,}\s*₫/.test(t) && t.length < 150;
-    });
-    if (!row) return null;
-    var leaf = findAmountLeafInRow(row);
-    if (!leaf) return null;
-    if (!leaf.getAttribute('data-v39-adjusted')) {
-      var cur = parseVND(leaf.textContent);
-      var next = cur + delta;
-      leaf.textContent = formatVND(next);
-      leaf.setAttribute('data-v39-adjusted', '1');
-      return { row: row, value: next };
-    }
-    return { row: row, value: parseVND(leaf.textContent) };
-  }
-
-  function sanitizeFullBctc() {
-    var modalTitle = Array.from(document.querySelectorAll('div, span, h2, h3')).find(function(el) {
-      if (el.offsetParent === null) return false;
-      var t = (el.textContent || '').trim();
-      return /^Báo Cáo Tài Chính/.test(t) && t.length < 60;
-    });
-    if (!modalTitle) return;
-
-    var reportRoot = modalTitle.parentElement;
-    while (reportRoot && reportRoot !== document.body) {
-      if ((reportRoot.textContent || '').indexOf('5. Chi phí nội bộ 4 nhóm') !== -1) break;
-      reportRoot = reportRoot.parentElement;
-    }
-    if (!reportRoot || reportRoot === document.body) return;
-
-    var titleTxt = modalTitle.textContent || '';
-    var yearMatch = titleTxt.match(/20\d{2}/);
-    var reportYear = yearMatch ? Number(yearMatch[0]) : 2025;
-    var isAllYears = titleTxt.indexOf('Tất cả') !== -1;
-
-    var excludedAmt = refreshExcludedCache(reportYear, isAllYears);
-    if (excludedAmt <= 0) return;
-
-    // Ẩn dòng bút toán tất toán lương thợ nếu đang mở rộng mục 5.4
-    Array.from(reportRoot.querySelectorAll('div, li, tr')).forEach(function(row) {
-      var txt = (row.textContent || '').trim();
-      if (isYearEndWorkerSettlementNote(txt) && /[\d\.]{5,}\s*₫/.test(txt) && txt.length < 160) {
-        row.style.display = 'none';
-      }
-    });
-
-    // Giảm trừ đồng bộ các dòng 5.4, 5, 6 và cộng lại vào 8, 9
-    adjustRowByPrefix(reportRoot, /^5\.4\.\s*Nhà thợ/, -excludedAmt);
-    var res5 = adjustRowByPrefix(reportRoot, /^5\.\s*Chi phí nội bộ 4 nhóm/, -excludedAmt);
-    adjustRowByPrefix(reportRoot, /^6\.\s*Tổng chi thực tế công ty/, -excludedAmt);
-    adjustRowByPrefix(reportRoot, /^8\.\s*Lãi ròng hợp đồng năm/, +excludedAmt);
-    adjustRowByPrefix(reportRoot, /^9\.\s*Lãi ròng công ty/, +excludedAmt);
-
-    // Cập nhật lại tỷ lệ % của 4 nhóm (5.1, 5.2, 5.3, 5.4)
-    if (res5 && res5.value > 0) {
-      var newSec5Total = res5.value;
-      [/^5\.1\.\s*Văn phòng/, /^5\.2\.\s*Dụng cụ xây dựng/, /^5\.3\.\s*Xe bán tải/, /^5\.4\.\s*Nhà thợ/].forEach(function(rx) {
-        var grpRow = Array.from(reportRoot.querySelectorAll('div, li, tr')).find(function(el) {
-          var t = (el.textContent || '').trim();
-          return rx.test(t) && /[\d\.]{4,}\s*₫/.test(t) && t.length < 130;
-        });
-        if (!grpRow) return;
-        var amtLeaf = findAmountLeafInRow(grpRow);
-        if (!amtLeaf) return;
-        var grpAmt = parseVND(amtLeaf.textContent);
-        var pct = Math.round((grpAmt / newSec5Total) * 100);
-        var pctLeaf = Array.from(grpRow.querySelectorAll('span, div, b, strong')).find(function(s) {
-          return s.children.length === 0 && /\(\d+%/.test(s.textContent || '');
-        });
-        if (pctLeaf) {
-          pctLeaf.textContent = pctLeaf.textContent.replace(/\(\d+%/, '(' + pct + '%');
-        }
-      });
-    }
-  }
-
-  setInterval(sanitizeFullBctc, 200);
-})();
-</script>
 </body>
 </html>
