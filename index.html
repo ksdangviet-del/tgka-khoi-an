@@ -4382,5 +4382,469 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }, 160);
 })();
 </script>
+<script id="tgka-hotfix-v29-final">
+(function installTgkaHotfixV29() {
+  var todayIso = new Date().toISOString().slice(0, 10);
+  var lsgdTimeState = {
+    mode: 'MONTH', // Mặc định mở app là Tháng hiện tại ('MONTH' | 'DAY' | 'ALL')
+    month: todayIso.slice(0, 7),
+    day: todayIso,
+    topUnlocked: false
+  };
+
+  function escH(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmtVND(n) {
+    return Number(n || 0).toLocaleString('vi-VN') + ' ₫';
+  }
+  function toIsoDate(raw) {
+    var s = String(raw || '').trim();
+    var iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (iso) return iso[1] + '-' + iso[2].padStart(2, '0') + '-' + iso[3].padStart(2, '0');
+    var dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (dmy) return dmy[3] + '-' + dmy[2].padStart(2, '0') + '-' + dmy[1].padStart(2, '0');
+    return s;
+  }
+  function toVNDate(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : iso;
+  }
+  function shiftDayIso(isoStr, deltaDays) {
+    var parts = isoStr.split('-').map(Number);
+    var dt = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  }
+
+  function getAllTransactionsSafe() {
+    try {
+      if (typeof state !== 'undefined' && state && Array.isArray(state.transactions) && state.transactions.length) return state.transactions;
+      if (typeof transactions !== 'undefined' && Array.isArray(transactions) && transactions.length) return transactions;
+      for (var i = 0; i < localStorage.length; i++) {
+        var raw = localStorage.getItem(localStorage.key(i));
+        if (!raw || raw[0] !== '{') continue;
+        var obj = JSON.parse(raw);
+        if (obj && Array.isArray(obj.transactions) && obj.transactions.length) return obj.transactions;
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  // ==================== 1. SỬA VÙNG AN TOÀN CAMERA IPHONE CHO BẢNG QUYẾT TOÁN ====================
+  function fixSettlementModalIosSafeArea() {
+    var ov = document.getElementById('tgka-settlement-overlay-v24');
+    if (!ov) return;
+    ov.style.paddingTop = 'max(56px, calc(env(safe-area-inset-top, 0px) + 16px))';
+    ov.style.paddingBottom = 'max(16px, env(safe-area-inset-bottom, 0px))';
+    ov.style.alignItems = 'flex-start';
+    var box = ov.firstElementChild;
+    if (box) {
+      box.style.maxHeight = 'calc(100vh - 84px)';
+    }
+  }
+
+  // ==================== 2. SỬA NỀN TỐI KÍN & NÚT X THOÁT ẢNH NHẬT KÝ CÔNG TRÌNH ====================
+  var diaryGallery = { items: [], idx: 0, touchStartX: 0 };
+
+  function gatherDiaryImages() {
+    var list = [];
+    Array.from(document.querySelectorAll('img')).forEach(function(img) {
+      if (!img.src || img.closest('#tgka-v29-lightbox') || img.closest('#tgka-v24-lightbox')) return;
+      var w = img.naturalWidth || img.clientWidth || 0;
+      var h = img.naturalHeight || img.clientHeight || 0;
+      if ((w > 0 && w <= 56) || (h > 0 && h <= 56)) return;
+      if (img.className.indexOf('rounded-full') !== -1 && w < 85) return;
+
+      var card = img.closest('.rounded-2xl, .rounded-xl, .border, div');
+      var lines = (card ? card.innerText : '').split('\n').map(function(s) { return s.trim(); }).filter(function(s) {
+        return s && s !== 'Sửa' && s !== 'Xóa' && s.length < 140;
+      });
+      var caption = lines.slice(0, 3).join(' • ') || 'Ảnh hiện trường TGKA Khởi An';
+      if (!list.some(function(x) { return x.src === img.src; })) {
+        list.push({ src: img.src, caption: caption });
+      }
+    });
+    return list;
+  }
+
+  window.openDiaryLightboxV29 = function(clickedSrc) {
+    // Gỡ hộp thoại ảnh cũ bị lỗi nền trong suốt nếu có
+    var legacyLb = document.getElementById('tgka-v24-lightbox');
+    if (legacyLb) legacyLb.remove();
+
+    var items = gatherDiaryImages();
+    if (!items.length && clickedSrc) items = [{ src: clickedSrc, caption: 'Ảnh hiện trường TGKA Khởi An' }];
+    var startIdx = items.findIndex(function(x) { return x.src === clickedSrc; });
+    diaryGallery.items = items;
+    diaryGallery.idx = startIdx >= 0 ? startIdx : 0;
+    renderDiaryLightboxV29();
+  };
+
+  window.closeDiaryLightboxV29 = function() {
+    var box = document.getElementById('tgka-v29-lightbox');
+    if (box) box.remove();
+    var oldBox = document.getElementById('tgka-v24-lightbox');
+    if (oldBox) oldBox.remove();
+    // Đóng luôn hộp thoại ảnh gốc của app nếu đang mở bên dưới
+    Array.from(document.querySelectorAll('.fixed')).forEach(function(m) {
+      if (m.id === 'tgka-v29-lightbox' || m.id === 'tgka-settlement-overlay-v24') return;
+      var bigImg = m.querySelector('img');
+      var btns = m.querySelectorAll('button');
+      if (bigImg && btns.length === 1 && (btns[0].textContent || '').trim() === '✕') {
+        btns[0].click();
+      }
+    });
+  };
+
+  window.stepDiaryLightboxV29 = function(delta) {
+    if (!diaryGallery.items.length) return;
+    diaryGallery.idx = (diaryGallery.idx + delta + diaryGallery.items.length) % diaryGallery.items.length;
+    renderDiaryLightboxV29();
+  };
+
+  window.shareDiaryPhotoV29 = function() {
+    var item = diaryGallery.items[diaryGallery.idx];
+    if (!item) return;
+    fetch(item.src)
+      .then(function(r) { return r.blob(); })
+      .then(function(blob) {
+        var file = new File([blob], 'TGKA_NhatKy_' + (diaryGallery.idx + 1) + '.jpg', { type: blob.type || 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          return navigator.share({ title: 'Nhật ký thi công TGKA Khởi An', text: item.caption, files: [file] });
+        }
+        if (navigator.share) {
+          return navigator.share({ title: 'Nhật ký thi công TGKA Khởi An', text: item.caption, url: item.src });
+        }
+        if (navigator.clipboard && window.ClipboardItem) {
+          return navigator.clipboard.write([new ClipboardItem({ [blob.type || 'image/png']: blob })]).then(function() {
+            alert('📋 Đã sao chép ảnh vào bộ nhớ tạm! Bạn mở Zalo và nhấn Ctrl + V để gửi ngay.');
+          });
+        }
+        window.open(item.src, '_blank');
+      })
+      .catch(function() {
+        window.open(item.src, '_blank');
+      });
+  };
+
+  window.downloadDiaryPhotoV29 = function() {
+    var item = diaryGallery.items[diaryGallery.idx];
+    if (!item) return;
+    var a = document.createElement('a');
+    a.href = item.src;
+    a.download = 'TGKA_HienTruong_' + (diaryGallery.idx + 1) + '.jpg';
+    a.target = '_blank';
+    a.click();
+  };
+
+  function renderDiaryLightboxV29() {
+    var item = diaryGallery.items[diaryGallery.idx];
+    if (!item) return;
+
+    var box = document.getElementById('tgka-v29-lightbox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'tgka-v29-lightbox';
+      box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,0.97);display:flex;flex-direction:column;justify-content:space-between;padding:max(56px, calc(env(safe-area-inset-top, 0px) + 16px)) 14px max(22px, env(safe-area-inset-bottom, 0px)) 14px;user-select:none;';
+      box.addEventListener('touchstart', function(e) {
+        if (e.touches && e.touches[0]) diaryGallery.touchStartX = e.touches[0].clientX;
+      }, { passive: true });
+      box.addEventListener('touchend', function(e) {
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        var dx = e.changedTouches[0].clientX - diaryGallery.touchStartX;
+        if (Math.abs(dx) > 35) stepDiaryLightboxV29(dx < 0 ? 1 : -1);
+      }, { passive: true });
+      document.body.appendChild(box);
+    }
+
+    var total = diaryGallery.items.length;
+    box.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;color:#fff;padding:0 2px;">' +
+        '<span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,0.16);font-size:12px;font-weight:700;">Ảnh ' + (diaryGallery.idx + 1) + ' / ' + total + (total > 1 ? ' • Vuốt ngang' : '') + '</span>' +
+        '<button type="button" onclick="closeDiaryLightboxV29()" style="width:40px;height:40px;border-radius:999px;background:rgba(255,255,255,0.22);border:1px solid rgba(255,255,255,0.35);color:#fff;font-weight:800;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>' +
+      '</div>' +
+      '<div style="position:relative;flex:1;display:flex;align-items:center;justify-content:center;margin:10px 0;overflow:hidden;">' +
+        (total > 1 ? '<button type="button" onclick="stepDiaryLightboxV29(-1)" style="position:absolute;left:4px;z-index:10;width:42px;height:42px;border-radius:999px;background:rgba(0,0,0,0.65);border:1px solid rgba(255,255,255,0.25);color:#fff;font-weight:800;font-size:22px;cursor:pointer;">‹</button>' : '') +
+        '<img src="' + escH(item.src) + '" style="max-height:68vh;max-width:100%;object-fit:contain;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,0.6);"/>' +
+        (total > 1 ? '<button type="button" onclick="stepDiaryLightboxV29(1)" style="position:absolute;right:4px;z-index:10;width:42px;height:42px;border-radius:999px;background:rgba(0,0,0,0.65);border:1px solid rgba(255,255,255,0.25);color:#fff;font-weight:800;font-size:22px;cursor:pointer;">›</button>' : '') +
+      '</div>' +
+      '<div style="background:rgba(30,41,59,0.92);border:1px solid rgba(255,255,255,0.15);border-radius:18px;padding:12px;color:#fff;">' +
+        '<div style="font-size:12px;color:#e2e8f0;text-align:center;margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escH(item.caption) + '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+          '<button type="button" onclick="shareDiaryPhotoV29()" style="padding:10px 12px;border-radius:12px;background:#EA580C;color:#fff;font-weight:800;font-size:12.5px;border:none;cursor:pointer;">📤 Chia sẻ ảnh (Zalo)</button>' +
+          '<button type="button" onclick="downloadDiaryPhotoV29()" style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.18);color:#fff;font-weight:700;font-size:12.5px;border:1px solid rgba(255,255,255,0.25);cursor:pointer;">💾 Tải ảnh gốc</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  document.addEventListener('click', function(e) {
+    var img = e.target.closest('img');
+    if (!img || img.closest('#tgka-v29-lightbox')) return;
+    var w = img.naturalWidth || img.clientWidth || 0;
+    if (w > 0 && w <= 56) return;
+    if (img.className.indexOf('rounded-full') !== -1 && w < 85) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.openDiaryLightboxV29(img.src);
+  }, true);
+
+  // ==================== 3. BỘ LỌC THỜI GIAN ĐỘC LẬP TẠI LỊCH SỬ GIAO DỊCH ====================
+  function ensureFullPoolFromTopHeader() {
+    if (lsgdTimeState.topUnlocked) return;
+    var allBtn = Array.from(document.querySelectorAll('button')).find(function(b) {
+      return b.offsetParent !== null && (b.textContent || '').trim() === 'Tất cả';
+    });
+    if (allBtn) {
+      lsgdTimeState.topUnlocked = true;
+      var bg = window.getComputedStyle(allBtn).backgroundColor || '';
+      if (bg !== 'rgb(255, 255, 255)' && !allBtn.classList.contains('bg-white')) {
+        allBtn.click();
+      }
+    }
+  }
+
+  function locateLsgdDom() {
+    var searchInp = Array.from(document.querySelectorAll('input')).find(function(inp) {
+      return inp.offsetParent !== null && (inp.placeholder || '').indexOf('Tìm nội dung') !== -1;
+    });
+    if (!searchInp) return null;
+
+    var section = searchInp.closest('.bg-white, .rounded-2xl, .rounded-3xl') || searchInp.parentElement.parentElement;
+    if (!section) return null;
+
+    var projSel = Array.from(section.querySelectorAll('select')).find(function(s) {
+      return s.id !== 'v29-lsgd-period-select' && Array.from(s.options).some(function(o) {
+        return (o.textContent || '').indexOf('Tất cả CT') !== -1;
+      });
+    });
+
+    var origList = Array.from(section.children).find(function(el) {
+      return el.id !== 'v29-lsgd-custom-list' &&
+             !el.contains(searchInp) &&
+             (!projSel || !el.contains(projSel)) &&
+             (el.querySelectorAll('button').length >= 1 || (el.textContent || '').indexOf('₫') !== -1);
+    });
+
+    return { searchInp: searchInp, section: section, projSel: projSel, origList: origList };
+  }
+
+  function applyLsgdTimeFilterV29() {
+    var dom = locateLsgdDom();
+    if (!dom || !dom.origList) return;
+
+    var customBox = document.getElementById('v29-lsgd-custom-list');
+    var mode = lsgdTimeState.mode;
+
+    if (mode === 'ALL') {
+      if (customBox) customBox.remove();
+      dom.origList.style.display = '';
+      return;
+    }
+
+    var allTxs = getAllTransactionsSafe();
+    if (!allTxs.length) return;
+
+    var prefix = (mode === 'DAY') ? lsgdTimeState.day : lsgdTimeState.month;
+    var labelPeriod = (mode === 'DAY')
+      ? ('Ngày ' + toVNDate(lsgdTimeState.day))
+      : ('Tháng ' + lsgdTimeState.month.split('-')[1] + '/' + lsgdTimeState.month.split('-')[0]);
+
+    var typeVal = '', staffVal = '', projVal = '';
+    Array.from(dom.section.querySelectorAll('select')).forEach(function(s) {
+      if (s.id === 'v29-lsgd-period-select') return;
+      var opts = Array.from(s.options).map(function(o) { return o.textContent || ''; }).join('|');
+      if (opts.indexOf('Tất cả loại') !== -1) typeVal = s.value || '';
+      else if (opts.indexOf('Tất cả NV') !== -1) staffVal = s.value || '';
+      else if (opts.indexOf('Tất cả CT') !== -1) projVal = s.value || '';
+    });
+    var kw = String(dom.searchInp.value || '').trim().toLowerCase();
+
+    var matched = allTxs.filter(function(tx) {
+      if (!tx) return false;
+      var dIso = toIsoDate(tx.date);
+      if (dIso.indexOf(prefix) !== 0) return false;
+      if (typeVal && tx.type !== typeVal) return false;
+      if (staffVal && String(tx.staff || '').trim() !== staffVal) return false;
+      if (projVal) {
+        var pr = String(tx.project || '').trim().toUpperCase();
+        if (projVal === '__NONE__' && pr !== '') return false;
+        if (projVal !== '__NONE__' && pr !== projVal.toUpperCase()) return false;
+      }
+      if (kw) {
+        var blob = (String(tx.note || '') + ' ' + String(tx.category || '') + ' ' + String(tx.partner || '') + ' ' + String(tx.project || '') + ' ' + String(tx.staff || '')).toLowerCase();
+        if (blob.indexOf(kw) === -1) return false;
+      }
+      return true;
+    });
+
+    matched.sort(function(a, b) { return toIsoDate(b.date).localeCompare(toIsoDate(a.date)); });
+
+    var countBadge = Array.from(dom.section.querySelectorAll('span')).find(function(sp) {
+      return sp.parentElement && (sp.parentElement.textContent || '').indexOf('Lịch sử giao dịch') !== -1 && /^\d+$/.test(sp.textContent.trim());
+    });
+    if (countBadge) countBadge.textContent = String(matched.length);
+
+    dom.origList.style.display = 'none';
+    if (!customBox) {
+      customBox = document.createElement('div');
+      customBox.id = 'v29-lsgd-custom-list';
+      customBox.className = 'space-y-2 mt-2';
+      dom.origList.parentElement.insertBefore(customBox, dom.origList);
+    }
+
+    var sumThu = 0, sumChi = 0;
+    matched.forEach(function(t) {
+      var amt = Number(t.amount) || 0;
+      if (t.type === 'Thu') sumThu += amt;
+      else if (t.type === 'Chi') sumChi += amt;
+    });
+
+    var cardsHtml = matched.slice(0, 250).map(function(tx) {
+      var amt = Number(tx.amount) || 0;
+      var isThu = tx.type === 'Thu';
+      var isUng = tx.type === 'Ứng';
+      var prCode = String(tx.project || '').trim();
+      var ptName = String(tx.partner || '').trim();
+      var stName = String(tx.staff || '').trim() || 'Quyết toán';
+      var headTag = isUng
+        ? (stName + ' → ' + (tx.recipient || '') + ' • ' + (tx.category || 'Ứng quỹ'))
+        : (stName + (prCode ? ' • ' + prCode : (tx.category ? ' • ' + tx.category : '')));
+      var amtCls = isThu ? 'text-emerald-600' : (isUng ? 'text-sky-600' : 'text-rose-600');
+      var signStr = isThu ? '+' : (isUng ? '⇄ ' : '-');
+
+      return '<div class="bg-white rounded-2xl border border-slate-200/85 p-3 flex items-center justify-between gap-2 shadow-2xs">' +
+        '<div class="min-w-0 flex-1">' +
+          '<div class="inline-flex items-center px-2 py-0.5 rounded-full bg-orange-50 text-amber-900 text-[10.5px] font-bold max-w-full truncate">' + escH(headTag) + '</div>' +
+          '<div class="font-bold text-[13px] text-slate-900 mt-1 truncate">' + escH(tx.note || tx.category || tx.type) + '</div>' +
+          '<div class="text-[11px] text-slate-400 mt-0.5">📅 ' + escH(toIsoDate(tx.date)) + (ptName ? ' • <span class="text-purple-600 font-bold">' + escH(ptName) + '</span>' : '') + '</div>' +
+        '</div>' +
+        '<div class="text-right shrink-0">' +
+          '<div class="font-extrabold text-[13.5px] tabular-nums ' + amtCls + '">' + signStr + fmtVND(amt) + '</div>' +
+          '<div class="flex items-center justify-end gap-1 mt-1">' +
+            (tx.id ? '<button type="button" onclick="if(typeof openEditTx===\'function\')openEditTx(\'' + escH(tx.id) + '\')" class="px-2 py-0.5 rounded-full border border-slate-200 text-[10.5px] font-bold text-slate-600">Sửa</button>' : '') +
+            (tx.id ? '<button type="button" onclick="if(typeof deleteTx===\'function\'){deleteTx(\'' + escH(tx.id) + '\');setTimeout(applyLsgdTimeFilterV29,150);}" class="px-2 py-0.5 rounded-full border border-rose-200 bg-rose-50 text-[10.5px] font-bold text-rose-600">Xóa</button>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('') || '<div class="text-center py-6 text-slate-400 text-xs bg-white rounded-2xl border border-slate-200">Không có giao dịch nào trong ' + escH(labelPeriod) + '</div>';
+
+    customBox.innerHTML =
+      '<div class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-[11px]">' +
+        '<span class="font-bold text-slate-700">' + escH(labelPeriod) + ' (' + matched.length + ' phiếu)</span>' +
+        '<div class="flex items-center gap-2 tabular-nums">' +
+          '<span class="text-emerald-700 font-bold">+' + fmtVND(sumThu) + '</span>' +
+          '<span class="text-rose-600 font-bold">-' + fmtVND(sumChi) + '</span>' +
+        '</div>' +
+      '</div>' +
+      cardsHtml;
+  }
+
+  window.onV29LsgdPeriodChange = function(val) {
+    if (val === 'ALL') lsgdTimeState.mode = 'ALL';
+    else if (val === 'PICK_DAY') lsgdTimeState.mode = 'DAY';
+    else if (/^\d{4}-\d{2}$/.test(val)) {
+      lsgdTimeState.mode = 'MONTH';
+      lsgdTimeState.month = val;
+    }
+    injectIndependentLsgdPeriodSlot(true);
+    applyLsgdTimeFilterV29();
+  };
+
+  window.stepV29LsgdDay = function(delta) {
+    lsgdTimeState.day = shiftDayIso(lsgdTimeState.day, delta);
+    injectIndependentLsgdPeriodSlot(true);
+    applyLsgdTimeFilterV29();
+  };
+
+  window.setV29LsgdDay = function(val) {
+    if (!val) return;
+    lsgdTimeState.day = val;
+    var lbl = document.getElementById('v29-day-lbl');
+    if (lbl) lbl.textContent = '📅 ' + toVNDate(val);
+    applyLsgdTimeFilterV29();
+  };
+
+  window.openV29DateInput = function() {
+    var inp = document.getElementById('v29-date-inp');
+    if (!inp) return;
+    if (typeof inp.showPicker === 'function') {
+      try { inp.showPicker(); return; } catch (e) {}
+    }
+    inp.focus();
+    inp.click();
+  };
+
+  function injectIndependentLsgdPeriodSlot(forceRebuild) {
+    ensureFullPoolFromTopHeader();
+
+    var dom = locateLsgdDom();
+    if (!dom || !dom.projSel || !dom.projSel.parentElement) return;
+
+    var bar = dom.projSel.parentElement;
+    bar.style.display = 'grid';
+    bar.style.gridTemplateColumns = window.innerWidth >= 640 ? 'repeat(4, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))';
+    bar.style.gap = '6px';
+
+    var slot = document.getElementById('v29-lsgd-period-slot');
+    if (slot && !forceRebuild) return;
+
+    if (!slot) {
+      slot = document.createElement('div');
+      slot.id = 'v29-lsgd-period-slot';
+      slot.style.minWidth = '0';
+      bar.appendChild(slot);
+
+      Array.from(bar.querySelectorAll('select')).forEach(function(s) {
+        if (s.id !== 'v29-lsgd-period-select') s.addEventListener('change', applyLsgdTimeFilterV29);
+      });
+      dom.searchInp.addEventListener('input', applyLsgdTimeFilterV29);
+    }
+
+    if (lsgdTimeState.mode === 'DAY') {
+      slot.innerHTML =
+        '<div style="height:36px;display:flex;align-items:center;justify-content:space-between;background:#fff7ed;border:1px solid #fdba74;border-radius:12px;padding:0 4px;font-size:11.5px;font-weight:800;color:#EA580C;">' +
+          '<button type="button" onclick="stepV29LsgdDay(-1)" style="padding:2px 6px;border:none;background:transparent;cursor:pointer;font-weight:800;color:#EA580C;">◀</button>' +
+          '<div onclick="openV29DateInput()" style="position:relative;flex:1;text-align:center;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' +
+            '<span id="v29-day-lbl" style="pointer-events:none;">📅 ' + toVNDate(lsgdTimeState.day) + '</span>' +
+            '<input id="v29-date-inp" type="date" value="' + escH(lsgdTimeState.day) + '" onchange="setV29LsgdDay(this.value)" onclick="event.stopPropagation()" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;"/>' +
+          '</div>' +
+          '<button type="button" onclick="stepV29LsgdDay(1)" style="padding:2px 6px;border:none;background:transparent;cursor:pointer;font-weight:800;color:#EA580C;">▶</button>' +
+          '<button type="button" onclick="onV29LsgdPeriodChange(\'' + todayIso.slice(0, 7) + '\')" title="Về lọc theo Tháng" style="padding:2px 4px;border:none;background:transparent;cursor:pointer;color:#64748b;font-size:11px;">✕</button>' +
+        '</div>';
+    } else {
+      var allTxs = getAllTransactionsSafe();
+      var mSet = new Set([lsgdTimeState.month, todayIso.slice(0, 7)]);
+      allTxs.forEach(function(t) {
+        var iso = toIsoDate(t && t.date);
+        if (/^\d{4}-\d{2}/.test(iso)) mSet.add(iso.slice(0, 7));
+      });
+      var mOpts = Array.from(mSet).sort().reverse().map(function(ym) {
+        var p = ym.split('-');
+        return '<option value="' + ym + '"' + (lsgdTimeState.mode === 'MONTH' && ym === lsgdTimeState.month ? ' selected' : '') + '>🗓️ Tháng ' + p[1] + '/' + p[0] + '</option>';
+      }).join('');
+
+      slot.innerHTML =
+        '<select id="v29-lsgd-period-select" onchange="onV29LsgdPeriodChange(this.value)" class="' + escH(dom.projSel.className) + '" style="width:100%;min-width:0;font-weight:700;color:#EA580C;border-color:#fdba74;background-color:#fff7ed;">' +
+          mOpts +
+          '<option value="PICK_DAY">📅 Lọc theo Ngày...</option>' +
+          '<option value="ALL"' + (lsgdTimeState.mode === 'ALL' ? ' selected' : '') + '>📋 Tất cả thời gian</option>' +
+        '</select>';
+    }
+
+    applyLsgdTimeFilterV29();
+  }
+
+  setInterval(function() {
+    fixSettlementModalIosSafeArea();
+    injectIndependentLsgdPeriodSlot(false);
+    // Thay thế ngay nếu hộp thoại ảnh v24 cũ vừa xuất hiện
+    var oldLb = document.getElementById('tgka-v24-lightbox');
+    if (oldLb) {
+      var im = oldLb.querySelector('img');
+      if (im && im.src) window.openDiaryLightboxV29(im.src);
+    }
+  }, 180);
+})();
+</script>
 </body>
 </html>
