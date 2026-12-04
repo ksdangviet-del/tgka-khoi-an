@@ -3526,18 +3526,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }, false);
 })();
 </script>
-<script id="tgka-patch-v23-settlement">
-(function installPartnerSettlementAndLsgdFixV23() {
+
+<script id="tgka-final-v24-master">
+(function initTgkaFinalMasterV24() {
   var UNIFIED_PT_KEY = 'tgka_unified_partners_v8';
-  var settleState = {
-    open: false,
-    partner: '',
-    year: 2026,
-    category: '',
-    totalGeneral: 0,
-    sourceTxIds: [],
-    allocations: {} // { projCode: amount }
-  };
 
   function escH(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -3552,6 +3544,18 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   function parseNumDots(val) {
     var digits = String(val || '').replace(/[^\d]/g, '');
     return digits ? Number(digits) : 0;
+  }
+  function toIsoDate(raw) {
+    var s = String(raw || '').trim();
+    var iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (iso) return iso[1] + '-' + iso[2].padStart(2, '0') + '-' + iso[3].padStart(2, '0');
+    var dmy = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (dmy) return dmy[3] + '-' + dmy[2].padStart(2, '0') + '-' + dmy[1].padStart(2, '0');
+    return s;
+  }
+  function toVNDate(iso) {
+    var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : iso;
   }
   function getTxYear(tx) {
     var s = String((tx && tx.date) || '').trim();
@@ -3579,7 +3583,132 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     return { txList: txList, prList: prList, ptList: ptList };
   }
 
-  // 1. Cung cấp hàm mở hộp thoại Quyết toán & Tách Chi Chung Đối Tác toàn cục
+  // ==================== 1. THANH CHỌN NGÀY / THÁNG TRƯỢT SIÊU GỌN ====================
+  var todayIso = new Date().toISOString().slice(0, 10);
+  var periodPickerState = {
+    mode: '', // 'DAY' | 'MONTH' | ''
+    day: todayIso,
+    month: todayIso.slice(0, 7)
+  };
+
+  function shiftDayIso(isoStr, deltaDays) {
+    var parts = isoStr.split('-').map(Number);
+    var dt = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
+    var y = dt.getFullYear();
+    var m = String(dt.getMonth() + 1).padStart(2, '0');
+    var d = String(dt.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + d;
+  }
+
+  function shiftMonthIso(ymStr, deltaMonths) {
+    var parts = ymStr.split('-').map(Number);
+    var dt = new Date(parts[0], parts[1] - 1 + deltaMonths, 1);
+    var y = dt.getFullYear();
+    var m = String(dt.getMonth() + 1).padStart(2, '0');
+    return y + '-' + m;
+  }
+
+  function syncAppInternalDateFilter() {
+    try {
+      if (typeof state !== 'undefined' && state) {
+        if (periodPickerState.mode === 'DAY') {
+          state.selectedDate = periodPickerState.day;
+          state.filterDate = periodPickerState.day;
+          state.customDate = periodPickerState.day;
+        } else if (periodPickerState.mode === 'MONTH') {
+          state.selectedMonth = periodPickerState.month;
+          state.filterMonth = periodPickerState.month;
+          state.customMonth = periodPickerState.month;
+        }
+      }
+      if (typeof selectedDate !== 'undefined') window.selectedDate = periodPickerState.day;
+      if (typeof filterDate !== 'undefined') window.filterDate = periodPickerState.day;
+      if (typeof selectedMonth !== 'undefined') window.selectedMonth = periodPickerState.month;
+      if (typeof filterMonth !== 'undefined') window.filterMonth = periodPickerState.month;
+      if (typeof renderDashboard === 'function') renderDashboard();
+      else if (typeof renderAll === 'function') renderAll();
+    } catch (e) {}
+  }
+
+  window.stepPeriodDayV24 = function(delta) {
+    periodPickerState.day = shiftDayIso(periodPickerState.day, delta);
+    renderCompactPeriodSubBar();
+    syncAppInternalDateFilter();
+  };
+  window.setPeriodDayV24 = function(val) {
+    if (!val) return;
+    periodPickerState.day = val;
+    renderCompactPeriodSubBar();
+    syncAppInternalDateFilter();
+  };
+  window.stepPeriodMonthV24 = function(delta) {
+    periodPickerState.month = shiftMonthIso(periodPickerState.month, delta);
+    renderCompactPeriodSubBar();
+    syncAppInternalDateFilter();
+  };
+  window.setPeriodMonthV24 = function(val) {
+    if (!val) return;
+    periodPickerState.month = val;
+    renderCompactPeriodSubBar();
+    syncAppInternalDateFilter();
+  };
+
+  function renderCompactPeriodSubBar() {
+    var btns = Array.from(document.querySelectorAll('button'));
+    var dayBtn = btns.find(function(b) { return b.offsetParent !== null && (b.textContent || '').trim() === 'Ngày'; });
+    var monthBtn = btns.find(function(b) { return b.offsetParent !== null && (b.textContent || '').trim() === 'Tháng'; });
+    if (!dayBtn || !monthBtn || !dayBtn.parentElement) return;
+
+    var strip = dayBtn.parentElement;
+    var isDayActive = dayBtn.className.indexOf('bg-white') !== -1 || dayBtn.className.indexOf('text-[#EA580C]') !== -1 || dayBtn.className.indexOf('text-orange') !== -1;
+    var isMonthActive = monthBtn.className.indexOf('bg-white') !== -1 || monthBtn.className.indexOf('text-[#EA580C]') !== -1 || monthBtn.className.indexOf('text-orange') !== -1;
+
+    var nextMode = isDayActive ? 'DAY' : (isMonthActive ? 'MONTH' : '');
+    periodPickerState.mode = nextMode;
+
+    var oldBar = document.getElementById('tgka-v24-period-subbar');
+    if (!nextMode) {
+      if (oldBar) oldBar.remove();
+      return;
+    }
+
+    if (!oldBar) {
+      oldBar = document.createElement('div');
+      oldBar.id = 'tgka-v24-period-subbar';
+      oldBar.className = 'mt-1.5 flex items-center justify-between gap-1 bg-white/15 backdrop-blur-2xs border border-white/25 rounded-full px-1.5 py-0.5 text-white text-[11px]';
+      strip.parentElement.insertBefore(oldBar, strip.nextSibling);
+    }
+
+    if (nextMode === 'DAY') {
+      oldBar.innerHTML =
+        '<button type="button" onclick="stepPeriodDayV24(-1)" class="px-2 py-0.5 rounded-full hover:bg-white/20 font-bold">◀ Trước</button>' +
+        '<label class="flex items-center gap-1 font-extrabold cursor-pointer px-1.5">' +
+          '<span>📅 ' + toVNDate(periodPickerState.day) + '</span>' +
+          '<input type="date" value="' + escH(periodPickerState.day) + '" onchange="setPeriodDayV24(this.value)" class="w-4 h-4 opacity-0 absolute cursor-pointer"/>' +
+        '</label>' +
+        '<button type="button" onclick="stepPeriodDayV24(1)" class="px-2 py-0.5 rounded-full hover:bg-white/20 font-bold">Sau ▶</button>';
+    } else if (nextMode === 'MONTH') {
+      var data = getLiveArrays();
+      var mSet = new Set([periodPickerState.month, todayIso.slice(0, 7)]);
+      data.txList.forEach(function(t) {
+        var iso = toIsoDate(t && t.date);
+        if (/^\d{4}-\d{2}/.test(iso)) mSet.add(iso.slice(0, 7));
+      });
+      var mOpts = Array.from(mSet).sort().reverse().map(function(ym) {
+        var p = ym.split('-');
+        return '<option value="' + ym + '" style="color:#0f172a;"' + (ym === periodPickerState.month ? ' selected' : '') + '>Tháng ' + p[1] + '/' + p[0] + '</option>';
+      }).join('');
+
+      oldBar.innerHTML =
+        '<button type="button" onclick="stepPeriodMonthV24(-1)" class="px-2 py-0.5 rounded-full hover:bg-white/20 font-bold">◀ Tháng trước</button>' +
+        '<select onchange="setPeriodMonthV24(this.value)" class="bg-transparent font-extrabold text-center focus:outline-none cursor-pointer px-1">' + mOpts + '</select>' +
+        '<button type="button" onclick="stepPeriodMonthV24(1)" class="px-2 py-0.5 rounded-full hover:bg-white/20 font-bold">Tháng sau ▶</button>';
+    }
+  }
+
+  // ==================== 2. HỘP THOẠI QUYẾT TOÁN ĐỐI TÁC (1 NÚT DUY NHẤT GỌN ĐẸP) ====================
+  var settleState = { open: false, partner: '', year: 2026, category: '', totalGeneral: 0, allocations: {} };
+
   window.openPartnerSettlementModal = function(ptName, yearHint) {
     var nm = String(ptName || '').trim().toUpperCase();
     if (!nm) return;
@@ -3587,7 +3716,6 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     var data = getLiveArrays();
     var targetYear = Number(yearHint) || 0;
 
-    // Gom tất cả phiếu Chi chung (chưa gắn công trình) của đối tác này
     var generalTxs = data.txList.filter(function(tx) {
       if (!tx || tx.type !== 'Chi') return false;
       var p = String(tx.partner || '').trim().toUpperCase();
@@ -3597,7 +3725,6 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       return (Number(tx.amount) || 0) > 0;
     });
 
-    // Nếu không truyền năm cụ thể, ưu tiên năm mới nhất có chi chung
     if (!targetYear && generalTxs.length) {
       targetYear = Math.max.apply(null, generalTxs.map(getTxYear));
       generalTxs = generalTxs.filter(function(tx) { return getTxYear(tx) === targetYear; });
@@ -3609,27 +3736,24 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       return;
     }
 
-    var catHint = (generalTxs[0] && generalTxs[0].category) || 'Thanh toán đối tác';
     settleState = {
       open: true,
       partner: nm,
       year: targetYear || 2026,
-      category: catHint,
+      category: (generalTxs[0] && generalTxs[0].category) || 'Thanh toán đối tác',
       totalGeneral: totalGen,
-      sourceTxIds: generalTxs.map(function(t) { return t.id; }),
       allocations: {}
     };
-
     renderSettlementOverlayModal();
   };
 
-  window.closePartnerSettlementModalV23 = function() {
+  window.closePartnerSettlementModalV24 = function() {
     settleState.open = false;
-    var el = document.getElementById('tgka-settlement-overlay-v23');
+    var el = document.getElementById('tgka-settlement-overlay-v24');
     if (el) el.remove();
   };
 
-  window.onSettlementAllocInputV23 = function(inp) {
+  window.onSettlementAllocInputV24 = function(inp) {
     inp.value = fmtNumDots(inp.value);
     var code = String(inp.getAttribute('data-proj') || '').trim().toUpperCase();
     settleState.allocations[code] = parseNumDots(inp.value);
@@ -3639,8 +3763,8 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     }, 0);
     var remain = settleState.totalGeneral - allocatedSum;
 
-    var allocEl = document.getElementById('v23-settle-allocated');
-    var remEl = document.getElementById('v23-settle-remain');
+    var allocEl = document.getElementById('v24-settle-allocated');
+    var remEl = document.getElementById('v24-settle-remain');
     if (allocEl) allocEl.textContent = fmtVND(allocatedSum);
     if (remEl) {
       remEl.textContent = fmtVND(remain);
@@ -3648,7 +3772,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     }
   };
 
-  window.confirmPartnerSettlementV23 = function() {
+  window.confirmPartnerSettlementV24 = function() {
     var allocatedEntries = Object.keys(settleState.allocations)
       .map(function(code) { return { code: code, amount: Number(settleState.allocations[code]) || 0 }; })
       .filter(function(item) { return item.amount > 0; });
@@ -3660,20 +3784,17 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
     var allocatedSum = allocatedEntries.reduce(function(s, it) { return s + it.amount; }, 0);
     if (allocatedSum > settleState.totalGeneral) {
-      alert('Tổng tiền phân bổ (' + fmtVND(allocatedSum) + ') đang vượt quá tổng tiền chi chung (' + fmtVND(settleState.totalGeneral) + ')!');
+      alert('Tổng tiền phân bổ (' + fmtVND(allocatedSum) + ') vượt quá tổng tiền chi chung (' + fmtVND(settleState.totalGeneral) + ')!');
       return;
     }
 
     var remain = settleState.totalGeneral - allocatedSum;
-    var msg = 'Xác nhận quyết toán tách ' + fmtVND(allocatedSum) + ' của đối tác ' + settleState.partner + ' vào ' + allocatedEntries.length + ' công trình?' +
-              (remain > 0 ? '\n(Phần còn lại ' + fmtVND(remain) + ' sẽ giữ lại ở mục Chi chung chờ quyết toán)' : '\n(Đã quyết toán hết 100% khoản chi chung năm ' + settleState.year + ')');
-    if (!confirm(msg)) return;
+    if (!confirm('Xác nhận quyết toán tách ' + fmtVND(allocatedSum) + ' của ' + settleState.partner + ' vào ' + allocatedEntries.length + ' công trình?' + (remain > 0 ? '\n(Còn lại ' + fmtVND(remain) + ' ở mục Chi chung)' : ''))) return;
 
     var data = getLiveArrays();
     var txList = data.txList;
     var todayStr = new Date().toISOString().slice(0, 10);
 
-    // 1. Giảm trừ hoặc xóa các phiếu Chi chung gốc (tránh cộng trùng chi phí công ty và giữ nguyên Sổ Quỹ Việt KA)
     var toDeduct = allocatedSum;
     for (var i = 0; i < txList.length && toDeduct > 0; i++) {
       var tx = txList[i];
@@ -3691,18 +3812,16 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
         i--;
       } else {
         tx.amount = curAmt - toDeduct;
-        tx.note = (tx.note ? tx.note + ' ' : '') + '(Còn lại sau QT ' + settleState.year + ')';
         toDeduct = 0;
       }
     }
 
-    // 2. Tạo các bút toán quyết toán tách cho từng công trình (để trống staff để không trừ trùng quỹ tiền mặt)
     allocatedEntries.forEach(function(item, idx) {
       txList.unshift({
         id: 'tx_qt_' + Date.now() + '_' + idx,
         date: todayStr,
         type: 'Chi',
-        staff: '', // Để trống Nhân viên -> Cộng vào Chi CT & Thanh toán ĐT, KHÔNG trừ trùng Sổ Quỹ
+        staff: '',
         recipient: '',
         amount: item.amount,
         project: item.code,
@@ -3712,7 +3831,6 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       });
     });
 
-    // Lưu cục bộ & đồng bộ lên Google Sheets
     try {
       for (var kIdx = 0; kIdx < localStorage.length; kIdx++) {
         var k = localStorage.key(kIdx);
@@ -3728,32 +3846,25 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       if (typeof saveToLocal === 'function') saveToLocal();
       if (typeof renderAll === 'function') renderAll();
       else if (typeof renderDashboard === 'function') renderDashboard();
-
       if (typeof pushDataToSheets === 'function') pushDataToSheets(true);
       else if (typeof syncWithGoogleSheets === 'function') syncWithGoogleSheets('push');
     } catch (e) {}
 
-    closePartnerSettlementModalV23();
-    if (typeof showToast === 'function') showToast('✅ Đã quyết toán tách chi chung ' + settleState.partner + ' & đồng bộ Sheets!');
-
-    // Bấm lại nút làm mới giao diện Báo Cáo Công Nợ Đối Tác ngay lập tức
-    var ptSelect = document.querySelector('#tgka-pt-v4-root select');
-    if (ptSelect) ptSelect.dispatchEvent(new Event('change'));
+    closePartnerSettlementModalV24();
+    if (typeof showToast === 'function') showToast('✅ Đã quyết toán tách chi chung ' + settleState.partner + ' & đồng bộ!');
   };
 
   function renderSettlementOverlayModal() {
-    var old = document.getElementById('tgka-settlement-overlay-v23');
+    var old = document.getElementById('tgka-settlement-overlay-v24');
     if (old) old.remove();
 
     var data = getLiveArrays();
-    // Tính sẵn số tiền đã chi riêng cho đối tác tại từng công trình
     var directPaidByProj = {};
     data.txList.forEach(function(tx) {
       if (!tx || tx.type !== 'Chi') return;
       if (String(tx.partner || '').trim().toUpperCase() !== settleState.partner) return;
       var pr = String(tx.project || '').trim().toUpperCase();
-      if (!pr) return;
-      directPaidByProj[pr] = (directPaidByProj[pr] || 0) + (Number(tx.amount) || 0);
+      if (pr) directPaidByProj[pr] = (directPaidByProj[pr] || 0) + (Number(tx.amount) || 0);
     });
 
     var sortedProjects = data.prList.slice().sort(function(a, b) {
@@ -3769,82 +3880,249 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       return '<div class="flex items-center justify-between gap-2 py-2 px-2.5 border-b border-slate-100">' +
         '<div class="min-w-0">' +
           '<div class="font-extrabold text-[12.5px] text-slate-900">' + escH(code) + ' <span class="text-[10.5px] font-semibold text-slate-400">(' + (p.year || 2026) + ')</span></div>' +
-          '<div class="text-[11px] text-slate-500">Chủ nhà: <b>' + escH(p.customer || '') + '</b>' + (alreadyPaid > 0 ? ' • <span class="text-emerald-700 font-bold">Đã chi riêng CT này: ' + fmtVND(alreadyPaid) + '</span>' : '') + '</div>' +
+          '<div class="text-[11px] text-slate-500">Chủ nhà: <b>' + escH(p.customer || '') + '</b>' + (alreadyPaid > 0 ? ' • <span class="text-emerald-700 font-bold">Đã chi CT này: ' + fmtVND(alreadyPaid) + '</span>' : '') + '</div>' +
         '</div>' +
-        '<input type="text" inputmode="numeric" data-proj="' + escH(code) + '" onkeyup="onSettlementAllocInputV23(this)" placeholder="Số tiền QT..." class="w-36 px-2.5 py-1.5 rounded-xl border border-orange-200 bg-white text-right font-bold text-[12.5px] tabular-nums focus:outline-none focus:border-[#EA580C]"/>' +
+        '<input type="text" inputmode="numeric" data-proj="' + escH(code) + '" onkeyup="onSettlementAllocInputV24(this)" placeholder="Số tiền QT..." class="w-32 sm:w-36 px-2.5 py-1.5 rounded-xl border border-orange-200 bg-white text-right font-bold text-[12px] tabular-nums"/>' +
       '</div>';
     }).join('');
 
     var overlay = document.createElement('div');
-    overlay.id = 'tgka-settlement-overlay-v23';
+    overlay.id = 'tgka-settlement-overlay-v24';
     overlay.className = 'fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-2xs flex items-center justify-center p-3';
     overlay.innerHTML =
       '<div class="bg-white w-full max-w-xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">' +
         '<div class="px-4 py-3 bg-[#EA580C] text-white flex items-center justify-between">' +
-          '<div>' +
-            '<div class="font-extrabold text-[14.5px]">⚖️ Quyết Toán & Tách Chi Chung Đối Tác</div>' +
-            '<div class="text-[11px] text-orange-100">Đối tác: <b>' + escH(settleState.partner) + '</b> • Niên độ <b>' + settleState.year + '</b></div>' +
-          '</div>' +
-          '<button type="button" onclick="closePartnerSettlementModalV23()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold">✕</button>' +
+          '<div><div class="font-extrabold text-[14px]">⚖️ Quyết Toán & Tách Chi Chung Đối Tác</div><div class="text-[11px] text-orange-100">Đối tác: <b>' + escH(settleState.partner) + '</b> • Niên độ <b>' + settleState.year + '</b></div></div>' +
+          '<button type="button" onclick="closePartnerSettlementModalV24()" class="w-8 h-8 rounded-full bg-white/20 text-white font-bold">✕</button>' +
         '</div>' +
-        '<div class="p-3.5 bg-orange-50/70 border-b border-orange-100 grid grid-cols-3 gap-2 text-[11.5px]">' +
-          '<div class="bg-white rounded-xl p-2 border border-orange-200/70"><span class="text-[10px] text-slate-400 block font-bold uppercase">Chi chung chờ QT</span><b class="text-slate-900 text-[13px] tabular-nums">' + fmtVND(settleState.totalGeneral) + '</b></div>' +
-          '<div class="bg-white rounded-xl p-2 border border-orange-200/70"><span class="text-[10px] text-slate-400 block font-bold uppercase">Đã phân bổ CT</span><b id="v23-settle-allocated" class="text-[#EA580C] text-[13px] tabular-nums">0 ₫</b></div>' +
-          '<div class="bg-white rounded-xl p-2 border border-orange-200/70"><span class="text-[10px] text-slate-400 block font-bold uppercase">Còn lại chưa tách</span><b id="v23-settle-remain" class="text-amber-600 text-[13px] tabular-nums">' + fmtVND(settleState.totalGeneral) + '</b></div>' +
+        '<div class="p-3 bg-orange-50/70 border-b border-orange-100 grid grid-cols-3 gap-1.5 text-[11px]">' +
+          '<div class="bg-white rounded-xl p-2 border border-orange-200/70"><span class="text-[9.5px] text-slate-400 block font-bold uppercase">Chi chung chờ QT</span><b class="text-slate-900 text-[12.5px] tabular-nums">' + fmtVND(settleState.totalGeneral) + '</b></div>' +
+          '<div class="bg-white rounded-xl p-2 border border-orange-200/70"><span class="text-[9.5px] text-slate-400 block font-bold uppercase">Đã phân bổ CT</span><b id="v24-settle-allocated" class="text-[#EA580C] text-[12.5px] tabular-nums">0 ₫</b></div>' +
+          '<div class="bg-white rounded-xl p-2 border border-orange-200/70"><span class="text-[9.5px] text-slate-400 block font-bold uppercase">Còn lại chưa tách</span><b id="v24-settle-remain" class="text-amber-600 text-[12.5px] tabular-nums">' + fmtVND(settleState.totalGeneral) + '</b></div>' +
         '</div>' +
         '<div class="flex-1 overflow-y-auto px-2 py-1">' + rowsHtml + '</div>' +
         '<div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">' +
-          '<div class="text-[10.5px] text-slate-500">💡 Sổ Quỹ tiền mặt không bị trừ trùng khi tách</div>' +
-          '<button type="button" onclick="confirmPartnerSettlementV23()" class="px-4 py-2.5 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white font-extrabold text-[12px] shrink-0">✅ Xác Nhận Quyết Toán & Lưu</button>' +
+          '<div class="text-[10px] text-slate-500">💡 Sổ Quỹ tiền mặt không bị trừ trùng</div>' +
+          '<button type="button" onclick="confirmPartnerSettlementV24()" class="px-4 py-2 rounded-xl bg-[#EA580C] text-white font-extrabold text-[11.5px] shrink-0">✅ Xác Nhận & Lưu</button>' +
         '</div>' +
       '</div>';
     document.body.appendChild(overlay);
   }
 
-  // 2. Vá hiển thị nút "⚖️ Quyết toán" trên bảng Công nợ Đối tác & ẩn 3 nút xuất cũ bị thừa
-  function enhancePartnerModalButtonsAndCleanup() {
+  // Làm gọn nút Quyết toán trên màn hình hẹp (chỉ giữ 1 nút ngang gọn đẹp)
+  function polishPartnerSettlementButtons() {
     var ptRoot = document.getElementById('tgka-pt-v4-root');
     if (!ptRoot) return;
-
-    // Ẩn thanh 3 nút xuất cũ (Lưu Ảnh A4 | Xuất Excel | Xuất PDF) nằm ngay phía trên hộp thoại
-    var modal = ptRoot.closest('.fixed, [role="dialog"], .modal-sheet') || ptRoot.parentElement.parentElement;
-    if (modal) {
-      Array.from(modal.querySelectorAll('button')).forEach(function(b) {
-        var t = (b.textContent || '').trim();
-        if (t === 'Lưu Ảnh A4' || t === 'Xuất Excel' || t === 'Xuất PDF') {
-          if (b.parentElement) b.parentElement.style.display = 'none';
-        }
-      });
-    }
-
-    // Gắn nút "⚖️ Quyết toán" cho mọi dòng "Chi chung chờ quyết toán" đang mở
     Array.from(ptRoot.querySelectorAll('tr')).forEach(function(tr) {
-      if (tr.querySelector('.v23-settle-trigger')) return;
       var txt = tr.textContent || '';
       if (txt.indexOf('Chi chung chờ quyết toán') === -1) return;
-
       var yearBadge = tr.querySelector('span.bg-slate-100');
       var yrVal = yearBadge ? Number(yearBadge.textContent.trim()) : 2026;
       var cardEl = tr.closest('.rounded-2xl');
       var ptNameEl = cardEl ? cardEl.querySelector('span.font-extrabold') : null;
       var ptName = ptNameEl ? ptNameEl.textContent.trim() : '';
 
-      var targetDiv = tr.querySelector('td:nth-child(2) > div');
-      if (targetDiv && ptName) {
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'v23-settle-trigger mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#EA580C] hover:bg-orange-700 text-white text-[10.5px] font-bold shadow-2xs';
-        btn.textContent = '⚖️ Quyết toán / Tách CT';
-        btn.onclick = function(e) {
-          e.stopPropagation();
-          window.openPartnerSettlementModal(ptName, yrVal);
-        };
-        targetDiv.appendChild(btn);
-      }
+      var btns = Array.from(tr.querySelectorAll('button'));
+      btns.forEach(function(b) {
+        if ((b.textContent || '').indexOf('Quyết toán') !== -1) {
+          b.style.whiteSpace = 'nowrap';
+          b.style.display = 'inline-flex';
+          b.style.alignItems = 'center';
+          b.style.padding = '3px 8px';
+          b.style.fontSize = '10px';
+          b.textContent = '⚖️ Quyết toán';
+          b.onclick = function(e) {
+            e.stopPropagation();
+            window.openPartnerSettlementModal(ptName, yrVal);
+          };
+        }
+      });
     });
   }
 
-  // 3. Sửa lỗi ô tìm kiếm trong Báo Cáo Lịch Sử Giao Dịch bị ngắt con trỏ sau mỗi ký tự
+  // ==================== 3. ALBUM VUỐT NGANG & CHIA SẺ ẢNH NHẬT KÝ CÔNG TRÌNH ====================
+  var galleryState = { items: [], idx: 0, touchStartX: 0 };
+
+  function buildDiaryPhotoList() {
+    var list = [];
+    // Thu thập toàn bộ ảnh đang hiển thị trong Sổ Nhật Ký & Tổng Hợp kèm thông tin ngày/CT/nội dung
+    var imgs = Array.from(document.querySelectorAll('img')).filter(function(img) {
+      if (!img.src || img.src.indexOf('data:') === 0 && img.src.length < 200) return false;
+      if (img.closest('#tgka-v24-lightbox')) return false;
+      var card = img.closest('.rounded-2xl, .rounded-xl, .border');
+      return card && (card.textContent || '').match(/\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/);
+    });
+
+    imgs.forEach(function(img) {
+      var card = img.closest('.rounded-2xl, .rounded-xl, .border');
+      var lines = (card ? card.innerText : '').split('\n').map(function(s) { return s.trim(); }).filter(Boolean);
+      var caption = lines.slice(0, 3).join(' • ');
+      if (!list.some(function(x) { return x.src === img.src; })) {
+        list.push({ src: img.src, caption: caption || 'Ảnh hiện trường TGKA Khởi An' });
+      }
+    });
+    return list;
+  }
+
+  window.openDiarySwipeGalleryV24 = function(clickedSrc) {
+    var items = buildDiaryPhotoList();
+    if (!items.length && clickedSrc) items = [{ src: clickedSrc, caption: 'Ảnh hiện trường TGKA Khởi An' }];
+    var startIdx = items.findIndex(function(x) { return x.src === clickedSrc; });
+    galleryState.items = items;
+    galleryState.idx = startIdx >= 0 ? startIdx : 0;
+    renderDiaryLightboxV24();
+  };
+
+  window.closeDiaryLightboxV24 = function() {
+    var box = document.getElementById('tgka-v24-lightbox');
+    if (box) box.remove();
+  };
+
+  window.stepDiaryGalleryV24 = function(delta) {
+    if (!galleryState.items.length) return;
+    galleryState.idx = (galleryState.idx + delta + galleryState.items.length) % galleryState.items.length;
+    renderDiaryLightboxV24();
+  };
+
+  window.shareCurrentDiaryPhotoV24 = function() {
+    var item = galleryState.items[galleryState.idx];
+    if (!item) return;
+
+    fetch(item.src)
+      .then(function(r) { return r.blob(); })
+      .then(function(blob) {
+        var file = new File([blob], 'TGKA_NhatKy_' + (galleryState.idx + 1) + '.jpg', { type: blob.type || 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          return navigator.share({
+            title: 'Nhật ký thi công TGKA Khởi An',
+            text: item.caption,
+            files: [file]
+          });
+        }
+        if (navigator.share) {
+          return navigator.share({ title: 'Nhật ký thi công TGKA Khởi An', text: item.caption, url: item.src });
+        }
+        // Máy tính: sao chép ảnh vào Clipboard để nhấn Ctrl+V dán thẳng vào Zalo PC
+        if (navigator.clipboard && window.ClipboardItem) {
+          return navigator.clipboard.write([new ClipboardItem({ [blob.type || 'image/png']: blob })]).then(function() {
+            alert('📋 Đã sao chép ảnh vào bộ nhớ tạm! Bạn chỉ cần mở Zalo và nhấn Ctrl + V để gửi ngay.');
+          });
+        }
+        window.open(item.src, '_blank');
+      })
+      .catch(function() {
+        window.open(item.src, '_blank');
+      });
+  };
+
+  window.downloadCurrentDiaryPhotoV24 = function() {
+    var item = galleryState.items[galleryState.idx];
+    if (!item) return;
+    var a = document.createElement('a');
+    a.href = item.src;
+    a.download = 'TGKA_HienTruong_' + (galleryState.idx + 1) + '.jpg';
+    a.target = '_blank';
+    a.click();
+  };
+
+  function renderDiaryLightboxV24() {
+    var item = galleryState.items[galleryState.idx];
+    if (!item) return;
+
+    var box = document.getElementById('tgka-v24-lightbox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'tgka-v24-lightbox';
+      box.className = 'fixed inset-0 z-[10000] bg-black/90 flex flex-col justify-between p-3 select-none';
+      box.addEventListener('touchstart', function(e) {
+        if (e.touches && e.touches[0]) galleryState.touchStartX = e.touches[0].clientX;
+      }, { passive: true });
+      box.addEventListener('touchend', function(e) {
+        if (!e.changedTouches || !e.changedTouches[0]) return;
+        var dx = e.changedTouches[0].clientX - galleryState.touchStartX;
+        if (Math.abs(dx) > 40) stepDiaryGalleryV24(dx < 0 ? 1 : -1);
+      }, { passive: true });
+      document.body.appendChild(box);
+    }
+
+    var total = galleryState.items.length;
+    box.innerHTML =
+      '<div class="flex items-center justify-between text-white px-1">' +
+        '<span class="px-2.5 py-1 rounded-full bg-white/15 text-[11.5px] font-bold">Ảnh ' + (galleryState.idx + 1) + ' / ' + total + ' (Vuốt ngang để xem tiếp)</span>' +
+        '<button type="button" onclick="closeDiaryLightboxV24()" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 text-white font-bold text-base">✕</button>' +
+      '</div>' +
+      '<div class="relative flex-1 flex items-center justify-center my-2 overflow-hidden">' +
+        (total > 1 ? '<button type="button" onclick="stepDiaryGalleryV24(-1)" class="absolute left-1 z-10 w-9 h-9 rounded-full bg-black/50 text-white font-bold text-lg">‹</button>' : '') +
+        '<img src="' + escH(item.src) + '" class="max-h-[72vh] max-w-full object-contain rounded-2xl shadow-2xl"/>' +
+        (total > 1 ? '<button type="button" onclick="stepDiaryGalleryV24(1)" class="absolute right-1 z-10 w-9 h-9 rounded-full bg-black/50 text-white font-bold text-lg">›</button>' : '') +
+      '</div>' +
+      '<div class="bg-white/10 backdrop-blur-xs rounded-2xl p-2.5 text-white space-y-2">' +
+        '<div class="text-[11.5px] text-slate-200 truncate text-center">' + escH(item.caption) + '</div>' +
+        '<div class="grid grid-cols-2 gap-2">' +
+          '<button type="button" onclick="shareCurrentDiaryPhotoV24()" class="py-2 px-3 rounded-xl bg-[#EA580C] hover:bg-orange-600 text-white font-extrabold text-[12px]">📤 Chia sẻ ảnh (Zalo)</button>' +
+          '<button type="button" onclick="downloadCurrentDiaryPhotoV24()" class="py-2 px-3 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-[12px]">💾 Tải ảnh gốc</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  // Bắt sự kiện bấm vào ảnh trong Nhật ký công trình để mở Album vuốt ngang + Chia sẻ
+  document.addEventListener('click', function(e) {
+    var img = e.target.closest('img');
+    if (!img || img.closest('#tgka-v24-lightbox')) return;
+    var card = img.closest('.rounded-2xl, .rounded-xl, .border');
+    if (card && (card.textContent || '').match(/\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4}/)) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.openDiarySwipeGalleryV24(img.src);
+    }
+  }, true);
+
+  // ==================== 4. CHẾ ĐỘ XEM TRƯỚC & CHIA SẺ FILE (KHÔNG ÉP TẢI RÁC) ====================
+  window.openReportSharePreviewV24 = function(title, htmlContent, fileNameBase) {
+    var old = document.getElementById('tgka-share-preview-v24');
+    if (old) old.remove();
+
+    var overlay = document.createElement('div');
+    overlay.id = 'tgka-share-preview-v24';
+    overlay.className = 'fixed inset-0 z-[9999] bg-slate-900/70 flex flex-col p-2 sm:p-4';
+    overlay.innerHTML =
+      '<div class="bg-white w-full max-w-4xl mx-auto rounded-2xl shadow-2xl overflow-hidden flex flex-col h-full">' +
+        '<div class="px-3.5 py-2.5 bg-[#EA580C] text-white flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="font-extrabold text-[13px] truncate">' + escH(title) + '</div>' +
+          '<div class="flex items-center gap-1.5">' +
+            '<button type="button" id="v24-btn-share-doc" class="px-3 py-1.5 rounded-xl bg-white text-[#EA580C] font-extrabold text-[11.5px]">📤 Chia sẻ ngay</button>' +
+            '<button type="button" id="v24-btn-print-doc" class="px-3 py-1.5 rounded-xl bg-orange-800 text-white font-bold text-[11.5px]">🖨️ In / Lưu PDF</button>' +
+            '<button type="button" onclick="document.getElementById(\'tgka-share-preview-v24\').remove()" class="w-8 h-8 rounded-full bg-white/20 text-white font-bold">✕</button>' +
+          '</div>' +
+        '</div>' +
+        '<iframe id="v24-preview-frame" class="flex-1 w-full bg-white border-0"></iframe>' +
+      '</div>';
+    document.body.appendChild(overlay);
+
+    var iframe = document.getElementById('v24-preview-frame');
+    iframe.contentWindow.document.open();
+    iframe.contentWindow.document.write(htmlContent);
+    iframe.contentWindow.document.close();
+
+    document.getElementById('v24-btn-print-doc').onclick = function() {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    };
+    document.getElementById('v24-btn-share-doc').onclick = function() {
+      var blob = new Blob(['\ufeff', htmlContent], { type: 'text/html;charset=utf-8' });
+      var file = new File([blob], (fileNameBase || 'BaoCao_TGKA') + '.html', { type: 'text/html' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ title: title, files: [file] }).catch(function() {});
+      } else if (navigator.share) {
+        navigator.share({ title: title, text: title + ' — Công ty Xây Dựng Trọn Gói Khởi An' }).catch(function() {});
+      } else {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      }
+    };
+  };
+
+  // ==================== 5. SỬA Ô TÌM KIẾM BÁO CÁO LSGD (GÕ MƯỢT KHÔNG NGẮT CON TRỎ) ====================
   function fixLsgdSearchInputFocusLoss() {
     var headers = Array.from(document.querySelectorAll('h1,h2,h3,div,span'));
     var titleEl = headers.find(function(el) {
@@ -3856,20 +4134,16 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     if (!modal) return;
 
     var inp = modal.querySelector('input[type="text"], input:not([type])');
-    if (!inp || inp.getAttribute('data-v23-fixed') === '1') return;
+    if (!inp || inp.getAttribute('data-v24-fixed') === '1') return;
 
-    inp.setAttribute('data-v23-fixed', '1');
-    inp.placeholder = '🔍 Nhập từ khóa tìm kiếm (nội dung, đối tác, công trình, số tiền)...';
-
-    // Thay thế hàm oninput mặc định gây vẽ lại toàn hộp thoại bằng bộ lọc trực tiếp trên các dòng giao dịch bên dưới
-    var origOnInput = inp.oninput;
+    inp.setAttribute('data-v24-fixed', '1');
+    inp.placeholder = '🔍 Gõ từ khóa tìm kiếm (nội dung, đối tác, công trình, số tiền)...';
     inp.oninput = null;
 
     inp.addEventListener('input', function(e) {
       e.stopImmediatePropagation();
       var q = String(inp.value || '').trim().toLowerCase();
 
-      // Tìm tất cả các dòng giao dịch bên dưới ô tìm kiếm
       var scrollArea = Array.from(modal.querySelectorAll('div')).find(function(d) {
         var st = window.getComputedStyle(d);
         return (st.overflowY === 'auto' || st.overflowY === 'scroll') && d.clientHeight > 160;
@@ -3889,10 +4163,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
         if (match) matchedCount++;
       });
 
-      var badge = document.getElementById('v23-lsgd-match-badge');
+      var badge = document.getElementById('v24-lsgd-match-badge');
       if (!badge) {
         badge = document.createElement('div');
-        badge.id = 'v23-lsgd-match-badge';
+        badge.id = 'v24-lsgd-match-badge';
         badge.className = 'text-[11px] text-slate-500 font-semibold mt-1 px-1';
         inp.parentElement.appendChild(badge);
       }
@@ -3901,9 +4175,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }
 
   setInterval(function() {
-    enhancePartnerModalButtonsAndCleanup();
+    renderCompactPeriodSubBar();
+    polishPartnerSettlementButtons();
     fixLsgdSearchInputFocusLoss();
-  }, 180);
+  }, 160);
 })();
 </script>
 </body>
