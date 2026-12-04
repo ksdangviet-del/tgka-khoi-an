@@ -3657,9 +3657,8 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     var btns = Array.from(document.querySelectorAll('button'));
     var dayBtn = btns.find(function(b) { return b.offsetParent !== null && (b.textContent || '').trim() === 'Ngày'; });
     var monthBtn = btns.find(function(b) { return b.offsetParent !== null && (b.textContent || '').trim() === 'Tháng'; });
-    if (!dayBtn || !monthBtn || !dayBtn.parentElement) return;
+    if (!dayBtn || !monthBtn) return;
 
-    var strip = dayBtn.parentElement;
     var isDayActive = dayBtn.className.indexOf('bg-white') !== -1 || dayBtn.className.indexOf('text-[#EA580C]') !== -1 || dayBtn.className.indexOf('text-orange') !== -1;
     var isMonthActive = monthBtn.className.indexOf('bg-white') !== -1 || monthBtn.className.indexOf('text-[#EA580C]') !== -1 || monthBtn.className.indexOf('text-orange') !== -1;
 
@@ -3672,21 +3671,33 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       return;
     }
 
+    // Tìm đúng ô tìm kiếm kính lúp ("Tìm nội dung, hạng mục, đối tác...") dưới mục Lịch sử giao dịch
+    var searchInp = Array.from(document.querySelectorAll('input')).find(function(inp) {
+      return inp.offsetParent !== null && (inp.placeholder || '').indexOf('Tìm nội dung') !== -1;
+    });
+    if (!searchInp || !searchInp.parentElement) return;
+
+    var searchBox = searchInp.parentElement;
+    // Đồng bộ viền & chiều cao ô tìm kiếm kính lúp cho cân đối đều nhau
+    searchBox.style.borderRadius = '12px';
+    searchBox.style.borderColor = '#e2e8f0';
+
     if (!oldBar) {
       oldBar = document.createElement('div');
       oldBar.id = 'tgka-v24-period-subbar';
-      oldBar.className = 'mt-1.5 flex items-center justify-between gap-1 bg-white/15 backdrop-blur-2xs border border-white/25 rounded-full px-1.5 py-0.5 text-white text-[11px]';
-      strip.parentElement.insertBefore(oldBar, strip.nextSibling);
+      searchBox.parentElement.insertBefore(oldBar, searchBox);
     }
+
+    oldBar.className = 'mb-2 grid grid-cols-3 items-center bg-white border border-slate-200 rounded-xl h-9 px-1 text-[12px] text-slate-700 shadow-2xs';
 
     if (nextMode === 'DAY') {
       oldBar.innerHTML =
-        '<button type="button" onclick="stepPeriodDayV24(-1)" class="px-2 py-0.5 rounded-full hover:bg-white/20 font-bold">◀ Trước</button>' +
-        '<label class="flex items-center gap-1 font-extrabold cursor-pointer px-1.5">' +
+        '<button type="button" onclick="stepPeriodDayV24(-1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-left transition flex items-center gap-1"><span>◀</span><span>Ngày trước</span></button>' +
+        '<label class="relative h-7 flex items-center justify-center gap-1.5 font-extrabold text-[#EA580C] bg-orange-50/80 border border-orange-200/80 rounded-lg cursor-pointer px-2">' +
           '<span>📅 ' + toVNDate(periodPickerState.day) + '</span>' +
-          '<input type="date" value="' + escH(periodPickerState.day) + '" onchange="setPeriodDayV24(this.value)" class="w-4 h-4 opacity-0 absolute cursor-pointer"/>' +
+          '<input type="date" value="' + escH(periodPickerState.day) + '" onchange="setPeriodDayV24(this.value)" class="inset-0 opacity-0 absolute cursor-pointer w-full h-full"/>' +
         '</label>' +
-        '<button type="button" onclick="stepPeriodDayV24(1)" class="px-2 py-0.5 rounded-full hover:bg-white/20 font-bold">Sau ▶</button>';
+        '<button type="button" onclick="stepPeriodDayV24(1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-right transition flex items-center justify-end gap-1"><span>Ngày sau</span><span>▶</span></button>';
     } else if (nextMode === 'MONTH') {
       var data = getLiveArrays();
       var mSet = new Set([periodPickerState.month, todayIso.slice(0, 7)]);
@@ -3696,13 +3707,15 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       });
       var mOpts = Array.from(mSet).sort().reverse().map(function(ym) {
         var p = ym.split('-');
-        return '<option value="' + ym + '" style="color:#0f172a;"' + (ym === periodPickerState.month ? ' selected' : '') + '>Tháng ' + p[1] + '/' + p[0] + '</option>';
+        return '<option value="' + ym + '"' + (ym === periodPickerState.month ? ' selected' : '') + '>Tháng ' + p[1] + '/' + p[0] + '</option>';
       }).join('');
 
       oldBar.innerHTML =
-        '<button type="button" onclick="stepPeriodMonthV24(-1)" class="px-2 py-0.5 rounded-full hover:bg-white/20 font-bold">◀ Tháng trước</button>' +
-        '<select onchange="setPeriodMonthV24(this.value)" class="bg-transparent font-extrabold text-center focus:outline-none cursor-pointer px-1">' + mOpts + '</select>' +
-        '<button type="button" onclick="stepPeriodMonthV24(1)" class="px-2 py-0.5 rounded-full hover:bg-white/20 font-bold">Tháng sau ▶</button>';
+        '<button type="button" onclick="stepPeriodMonthV24(-1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-left transition flex items-center gap-1"><span>◀</span><span>Tháng trước</span></button>' +
+        '<div class="h-7 flex items-center justify-center bg-orange-50/80 border border-orange-200/80 rounded-lg px-1.5">' +
+          '<select onchange="setPeriodMonthV24(this.value)" class="w-full bg-transparent font-extrabold text-[#EA580C] text-center focus:outline-none cursor-pointer text-[12px]">' + mOpts + '</select>' +
+        '</div>' +
+        '<button type="button" onclick="stepPeriodMonthV24(1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-right transition flex items-center justify-end gap-1"><span>Tháng sau</span><span>▶</span></button>';
     }
   }
 
