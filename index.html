@@ -5171,8 +5171,9 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   setInterval(reconcileAllPendingSettlements, 400);
 })();
 </script>
-<script id="tgka-bctc-exclude-yearend-settlement-v36">
-(function installBctcExcludeYearEndSettlementV36() {
+
+<script id="tgka-bctc-exclude-yearend-settlement-v37">
+(function installBctcExcludeYearEndSettlementV37() {
   function parseVND(txt) {
     var clean = String(txt || '').replace(/[^\d-]/g, '');
     return clean ? Number(clean) : 0;
@@ -5182,23 +5183,29 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     return Math.round(Number(num) || 0).toLocaleString('vi-VN') + ' ₫';
   }
 
-  // Kiểm tra dòng chi tiết có phải là bút toán tất toán / khóa sổ lương công thợ cuối năm hay không
   function isYearEndWorkerSettlementLine(text) {
     var low = String(text || '').toLowerCase();
     return low.indexOf('quyết toán lương công thợ') !== -1 ||
            low.indexOf('quyet toan luong cong tho') !== -1;
   }
 
+  // Tìm thẻ lá (leaf element) chứa số tiền VND ở cuối hàng
+  function findAmountLeafInRow(rowEl) {
+    if (!rowEl) return null;
+    var leaves = Array.from(rowEl.querySelectorAll('span, div, b, strong, td, p')).filter(function(el) {
+      return el.children.length === 0 && /[\d\.]{5,}\s*₫/.test((el.textContent || '').trim());
+    });
+    return leaves.length ? leaves[leaves.length - 1] : null;
+  }
+
   function sanitizeBctcWorkerSettlementDuplicates() {
-    // Tìm tiêu đề "5. Chi phí nội bộ 4 nhóm" trong modal Báo Cáo Tài Chính đang mở
-    var sec5Header = Array.from(document.querySelectorAll('div, span, p, h3, h4')).find(function(el) {
-      if (el.offsetParent === null || el.children.length > 3) return false;
+    var sec5Header = Array.from(document.querySelectorAll('div, span, p, h3, h4, tr')).find(function(el) {
+      if (el.offsetParent === null) return false;
       var t = (el.textContent || '').trim();
-      return /^5\.\s*Chi phí nội bộ 4 nhóm/.test(t);
+      return /^5\.\s*Chi phí nội bộ 4 nhóm/.test(t) && /[\d\.]{5,}\s*₫/.test(t) && t.length < 120;
     });
     if (!sec5Header) return;
 
-    // Tìm khung chứa toàn bộ mục 5
     var sec5Container = sec5Header.parentElement;
     while (sec5Container && sec5Container !== document.body) {
       var fullTxt = sec5Container.textContent || '';
@@ -5207,108 +5214,86 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     }
     if (!sec5Container || sec5Container === document.body) return;
 
-    // Tìm các dòng con mang nội dung "Quyết toán lương công thợ..." bên trong mục 5.4. Nhà thợ
+    // Thu thập dòng bút toán tất toán lương thợ (kể cả đã ẩn ở vòng lặp trước để luôn biết số tiền cần trừ)
     var duplicateRows = Array.from(sec5Container.querySelectorAll('div, li, tr')).filter(function(row) {
-      if (row.offsetParent === null) return false;
       var txt = (row.textContent || '').trim();
       return isYearEndWorkerSettlementLine(txt) &&
-             txt.indexOf('₫') !== -1 &&
-             row.querySelectorAll('div, li, tr').length <= 3;
+             /[\d\.]{5,}\s*₫/.test(txt) &&
+             txt.length < 160;
     });
 
     if (!duplicateRows.length) return;
 
+    // Lấy giá trị lớn nhất khớp dòng tất toán (tránh cộng đúp thẻ cha + thẻ con)
     var removedTotal = 0;
     duplicateRows.forEach(function(row) {
-      // Lấy số tiền trên dòng này
-      var amtMatches = (row.textContent || '').match(/[\d\.]{5,}\s*₫/g);
-      if (amtMatches && amtMatches.length) {
-        removedTotal += parseVND(amtMatches[amtMatches.length - 1]);
-      }
+      var leaf = findAmountLeafInRow(row);
+      var amt = leaf ? parseVND(leaf.textContent) : 0;
+      if (amt > removedTotal) removedTotal = amt;
       row.style.display = 'none';
-      row.setAttribute('data-v36-excluded', '1');
     });
 
     if (removedTotal <= 0) return;
 
-    // 1. Giảm trừ đúng số tiền trùng khỏi dòng tổng "5.4. Nhà thợ"
+    // 1. Cập nhật hàng "5.4. Nhà thợ"
     var nhathoRow = Array.from(sec5Container.querySelectorAll('div, li, tr')).find(function(el) {
       var t = (el.textContent || '').trim();
-      return /^5\.4\.\s*Nhà thợ/.test(t) && t.indexOf('₫') !== -1 && el.children.length <= 3;
+      return /^5\.4\.\s*Nhà thợ/.test(t) && /[\d\.]{5,}\s*₫/.test(t) && t.length < 120;
     });
 
     var newNhathoAmt = 0;
     if (nhathoRow) {
-      var nhathoSpans = Array.from(nhathoRow.querySelectorAll('span, div, b, strong')).filter(function(s) {
-        return s.children.length === 0 && /[\d\.]{5,}\s*₫/.test(s.textContent || '');
-      });
-      if (nhathoSpans.length) {
-        var lastSpan = nhathoSpans[nhathoSpans.length - 1];
-        var curNhatho = parseVND(lastSpan.textContent);
-        if (curNhatho >= removedTotal) {
+      var nhathoAmtLeaf = findAmountLeafInRow(nhathoRow);
+      if (nhathoAmtLeaf) {
+        var curNhatho = parseVND(nhathoAmtLeaf.textContent);
+        // Nếu giá trị đang lớn hơn mức thực chi (chưa bị trừ) thì thực hiện trừ 1 lần duy nhất
+        if (!nhathoAmtLeaf.getAttribute('data-v37-adjusted') && curNhatho > removedTotal) {
           newNhathoAmt = curNhatho - removedTotal;
-          lastSpan.textContent = formatVND(newNhathoAmt);
+          nhathoAmtLeaf.textContent = formatVND(newNhathoAmt);
+          nhathoAmtLeaf.setAttribute('data-v37-adjusted', '1');
+        } else {
+          newNhathoAmt = curNhatho;
         }
       }
     }
 
-    // 2. Giảm trừ đúng số tiền trùng khỏi tiêu đề tổng "5. Chi phí nội bộ 4 nhóm"
-    var sec5Spans = Array.from(sec5Header.querySelectorAll('span, div, b, strong')).filter(function(s) {
-      return s.children.length === 0 && /[\d\.]{5,}\s*₫/.test(s.textContent || '');
-    });
+    // 2. Cập nhật tiêu đề "5. Chi phí nội bộ 4 nhóm"
+    var sec5AmtLeaf = findAmountLeafInRow(sec5Header);
     var newSec5Total = 0;
-    if (sec5Spans.length) {
-      var lastSec5Span = sec5Spans[sec5Spans.length - 1];
-      var curSec5 = parseVND(lastSec5Span.textContent);
-      if (curSec5 >= removedTotal) {
+    if (sec5AmtLeaf) {
+      var curSec5 = parseVND(sec5AmtLeaf.textContent);
+      if (!sec5AmtLeaf.getAttribute('data-v37-adjusted') && curSec5 > removedTotal) {
         newSec5Total = curSec5 - removedTotal;
-        lastSec5Span.textContent = formatVND(newSec5Total);
+        sec5AmtLeaf.textContent = formatVND(newSec5Total);
+        sec5AmtLeaf.setAttribute('data-v37-adjusted', '1');
+      } else {
+        newSec5Total = curSec5;
       }
     }
 
-    // 3. Cập nhật lại tỷ lệ % của 4 nhóm (5.1, 5.2, 5.3, 5.4) cho khớp với tổng mới
+    // 3. Cập nhật lại tỷ lệ % của 4 nhóm (5.1, 5.2, 5.3, 5.4)
     if (newSec5Total > 0) {
       ['5.1. Văn phòng', '5.2. Dụng cụ xây dựng', '5.3. Xe bán tải', '5.4. Nhà thợ'].forEach(function(prefix) {
         var grpRow = Array.from(sec5Container.querySelectorAll('div, li, tr')).find(function(el) {
           var t = (el.textContent || '').trim();
-          return t.indexOf(prefix) === 0 && t.indexOf('₫') !== -1 && el.children.length <= 3;
+          return t.indexOf(prefix) === 0 && /[\d\.]{5,}\s*₫/.test(t) && t.length < 120;
         });
         if (!grpRow) return;
-        var amtEl = Array.from(grpRow.querySelectorAll('span, div, b, strong')).filter(function(s) {
-          return s.children.length === 0 && /[\d\.]{5,}\s*₫/.test(s.textContent || '');
-        }).pop();
-        if (!amtEl) return;
-        var grpAmt = parseVND(amtEl.textContent);
+        var amtLeaf = findAmountLeafInRow(grpRow);
+        if (!amtLeaf) return;
+        var grpAmt = parseVND(amtLeaf.textContent);
         var pct = Math.round((grpAmt / newSec5Total) * 100);
-        grpRow.innerHTML = grpRow.innerHTML.replace(/\(\d+%/, '(' + pct + '%');
-      });
-    }
-
-    // 4. Đồng bộ giảm trừ cả dòng "Tổng chi nội bộ" & "Lợi nhuận ròng" ở Bảng Cân Đối Tổng Hợp phía trên (nếu có)
-    var reportRoot = sec5Container.parentElement;
-    while (reportRoot && reportRoot !== document.body) {
-      if ((reportRoot.textContent || '').indexOf('1. Cân Đối Tổng Hợp') !== -1 ||
-          (reportRoot.textContent || '').indexOf('Báo Cáo Tài Chính') !== -1) break;
-      reportRoot = reportRoot.parentElement;
-    }
-    if (reportRoot && reportRoot !== document.body) {
-      Array.from(reportRoot.querySelectorAll('div, li, tr')).forEach(function(row) {
-        if (sec5Container.contains(row) || row.children.length > 4) return;
-        var t = (row.textContent || '').trim();
-        if ((t.indexOf('Chi phí nội bộ') !== -1 || t.indexOf('Tổng chi phí') !== -1) && /[\d\.]{5,}\s*₫/.test(t)) {
-          var sp = Array.from(row.querySelectorAll('span, div, b, strong')).filter(function(s) {
-            return s.children.length === 0 && /[\d\.]{5,}\s*₫/.test(s.textContent || '');
-          }).pop();
-          if (sp) {
-            var oldV = parseVND(sp.textContent);
-            if (oldV > removedTotal) sp.textContent = formatVND(oldV - removedTotal);
-          }
+        var pctLeaf = Array.from(grpRow.querySelectorAll('span, div, b, strong')).find(function(s) {
+          return s.children.length === 0 && /\(\d+%/.test(s.textContent || '');
+        });
+        if (pctLeaf) {
+          pctLeaf.textContent = pctLeaf.textContent.replace(/\(\d+%/, '(' + pct + '%');
         }
       });
     }
   }
 
-  setInterval(sanitizeBctcWorkerSettlementDuplicates, 250);
+  setInterval(sanitizeBctcWorkerSettlementDuplicates, 200);
 })();
 </script>
 </body>
