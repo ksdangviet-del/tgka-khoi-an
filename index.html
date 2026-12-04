@@ -3583,7 +3583,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     return { txList: txList, prList: prList, ptList: ptList };
   }
 
-  // ==================== 1. THANH CHỌN NGÀY / THÁNG TRƯỢT SIÊU GỌN ====================
+  // ==================== 1. THANH CHỌN NGÀY / THÁNG TRƯỢT SIÊU GỌN (v2.6) ====================
   var todayIso = new Date().toISOString().slice(0, 10);
   var periodPickerState = {
     mode: '', // 'DAY' | 'MONTH' | ''
@@ -3594,91 +3594,199 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   function shiftDayIso(isoStr, deltaDays) {
     var parts = isoStr.split('-').map(Number);
     var dt = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
-    var y = dt.getFullYear();
-    var m = String(dt.getMonth() + 1).padStart(2, '0');
-    var d = String(dt.getDate()).padStart(2, '0');
-    return y + '-' + m + '-' + d;
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
   }
 
   function shiftMonthIso(ymStr, deltaMonths) {
     var parts = ymStr.split('-').map(Number);
     var dt = new Date(parts[0], parts[1] - 1 + deltaMonths, 1);
-    var y = dt.getFullYear();
-    var m = String(dt.getMonth() + 1).padStart(2, '0');
-    return y + '-' + m;
+    return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
   }
 
-  function syncAppInternalDateFilter() {
-    try {
-      if (typeof state !== 'undefined' && state) {
-        if (periodPickerState.mode === 'DAY') {
-          state.selectedDate = periodPickerState.day;
-          state.filterDate = periodPickerState.day;
-          state.customDate = periodPickerState.day;
-        } else if (periodPickerState.mode === 'MONTH') {
-          state.selectedMonth = periodPickerState.month;
-          state.filterMonth = periodPickerState.month;
-          state.customMonth = periodPickerState.month;
-        }
+  function isButtonPillSelected(btn) {
+    if (!btn) return false;
+    var bg = window.getComputedStyle(btn).backgroundColor || '';
+    // Nút đang được chọn trên thanh cam có nền trắng rgb(255, 255, 255)
+    return bg === 'rgb(255, 255, 255)' || bg === '#ffffff' || btn.classList.contains('bg-white');
+  }
+
+  function applyDirectPeriodFilterToHistory() {
+    var mode = periodPickerState.mode;
+    var targetPrefix = mode === 'DAY' ? periodPickerState.day : (mode === 'MONTH' ? periodPickerState.month : '');
+
+    // Tìm khung danh sách thẻ giao dịch dưới ô tìm kiếm
+    var searchInp = Array.from(document.querySelectorAll('input')).find(function(inp) {
+      return inp.offsetParent !== null && (inp.placeholder || '').indexOf('Tìm nội dung') !== -1;
+    });
+    if (!searchInp) return;
+
+    var section = searchInp.closest('.bg-white, .rounded-2xl, .rounded-3xl') || searchInp.parentElement.parentElement;
+    if (!section) return;
+
+    var customBox = document.getElementById('tgka-v26-filtered-history');
+    // Khung danh sách gốc của app
+    var origList = Array.from(section.children).find(function(el) {
+      return el.id !== 'tgka-v26-filtered-history' && el.id !== 'tgka-v24-period-subbar' &&
+             !el.contains(searchInp) && (el.textContent || '').indexOf('₫') !== -1;
+    });
+
+    // Nếu không ở chế độ Ngày/Tháng hoặc đang chọn đúng hôm nay/tháng hiện tại mặc định của app -> trả lại nguyên bản
+    if (!mode) {
+      if (customBox) customBox.remove();
+      if (origList) origList.style.display = '';
+      return;
+    }
+
+    var data = getLiveArrays();
+    if (!data.txList.length || !origList) return;
+
+    // Lọc trực tiếp toàn bộ giao dịch khớp đúng Ngày hoặc Tháng đang chọn + các bộ lọc hiện có
+    var typeVal = '', staffVal = '', projVal = '', kw = String(searchInp.value || '').trim().toLowerCase();
+    Array.from(section.querySelectorAll('select')).forEach(function(s) {
+      var opts = Array.from(s.options).map(function(o) { return o.textContent || ''; }).join('|');
+      if (opts.indexOf('Tất cả loại') !== -1) typeVal = s.value || '';
+      else if (opts.indexOf('Tất cả NV') !== -1) staffVal = s.value || '';
+      else if (opts.indexOf('Tất cả CT') !== -1) projVal = s.value || '';
+    });
+
+    var matched = data.txList.filter(function(tx) {
+      if (!tx) return false;
+      var dIso = toIsoDate(tx.date);
+      if (dIso.indexOf(targetPrefix) !== 0) return false;
+      if (typeVal && tx.type !== typeVal) return false;
+      if (staffVal && String(tx.staff || '').trim() !== staffVal) return false;
+      if (projVal) {
+        var pr = String(tx.project || '').trim().toUpperCase();
+        if (projVal === '__NONE__' && pr !== '') return false;
+        if (projVal !== '__NONE__' && pr !== projVal.toUpperCase()) return false;
       }
-      if (typeof selectedDate !== 'undefined') window.selectedDate = periodPickerState.day;
-      if (typeof filterDate !== 'undefined') window.filterDate = periodPickerState.day;
-      if (typeof selectedMonth !== 'undefined') window.selectedMonth = periodPickerState.month;
-      if (typeof filterMonth !== 'undefined') window.filterMonth = periodPickerState.month;
-      if (typeof renderDashboard === 'function') renderDashboard();
-      else if (typeof renderAll === 'function') renderAll();
-    } catch (e) {}
+      if (kw) {
+        var blob = (String(tx.note || '') + ' ' + String(tx.category || '') + ' ' + String(tx.partner || '') + ' ' + String(tx.project || '')).toLowerCase();
+        if (blob.indexOf(kw) === -1) return false;
+      }
+      return true;
+    });
+
+    matched.sort(function(a, b) { return toIsoDate(b.date).localeCompare(toIsoDate(a.date)); });
+
+    origList.style.display = 'none';
+    if (!customBox) {
+      customBox = document.createElement('div');
+      customBox.id = 'tgka-v26-filtered-history';
+      customBox.className = 'space-y-2 mt-2';
+      origList.parentElement.insertBefore(customBox, origList);
+    }
+
+    var sumThu = 0, sumChi = 0;
+    matched.forEach(function(t) {
+      var amt = Number(t.amount) || 0;
+      if (t.type === 'Thu') sumThu += amt;
+      else if (t.type === 'Chi') sumChi += amt;
+    });
+
+    var labelPeriod = mode === 'DAY' ? ('Ngày ' + toVNDate(periodPickerState.day)) : ('Tháng ' + periodPickerState.month.split('-')[1] + '/' + periodPickerState.month.split('-')[0]);
+
+    var cardsHtml = matched.slice(0, 200).map(function(tx) {
+      var amt = Number(tx.amount) || 0;
+      var isThu = tx.type === 'Thu';
+      var isUng = tx.type === 'Ứng';
+      var prCode = String(tx.project || '').trim();
+      var ptName = String(tx.partner || '').trim();
+      var stName = String(tx.staff || '').trim() || 'Quyết toán';
+      var headTag = isUng ? (stName + ' → ' + (tx.recipient || '') + ' • ' + (tx.category || 'Ứng quỹ')) : (stName + (prCode ? ' • ' + prCode : (tx.category ? ' • ' + tx.category : '')));
+      var amtCls = isThu ? 'text-emerald-600' : (isUng ? 'text-sky-600' : 'text-rose-600');
+      var signStr = isThu ? '+' : (isUng ? '⇄ ' : '-');
+
+      return '<div class="bg-white rounded-2xl border border-slate-200/80 p-3 flex items-center justify-between gap-2 shadow-2xs">' +
+        '<div class="min-w-0 flex-1">' +
+          '<div class="inline-flex items-center px-2 py-0.5 rounded-full bg-orange-50 text-amber-900 text-[10.5px] font-bold max-w-full truncate">' + escH(headTag) + '</div>' +
+          '<div class="font-bold text-[13px] text-slate-900 mt-1 truncate">' + escH(tx.note || tx.category || tx.type) + '</div>' +
+          '<div class="text-[11px] text-slate-400 mt-0.5">📅 ' + escH(toIsoDate(tx.date)) + (ptName ? ' • <span class="text-purple-600 font-bold">' + escH(ptName) + '</span>' : '') + '</div>' +
+        '</div>' +
+        '<div class="text-right shrink-0">' +
+          '<div class="font-extrabold text-[13.5px] tabular-nums ' + amtCls + '">' + signStr + fmtVND(amt) + '</div>' +
+          '<div class="flex items-center justify-end gap-1 mt-1">' +
+            (tx.id ? '<button type="button" onclick="if(typeof openEditTx===\'function\')openEditTx(\'' + escH(tx.id) + '\')" class="px-2 py-0.5 rounded-full border border-slate-200 text-[10.5px] font-bold text-slate-600">Sửa</button>' : '') +
+            (tx.id ? '<button type="button" onclick="if(typeof deleteTx===\'function\'){deleteTx(\'' + escH(tx.id) + '\');setTimeout(applyDirectPeriodFilterToHistory,150);}" class="px-2 py-0.5 rounded-full border border-rose-200 bg-rose-50 text-[10.5px] font-bold text-rose-600">Xóa</button>' : '') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('') || '<div class="text-center py-6 text-slate-400 text-xs bg-white rounded-2xl border border-slate-200">Không có giao dịch phát sinh trong ' + escH(labelPeriod) + '</div>';
+
+    customBox.innerHTML =
+      '<div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/90 flex flex-wrap items-center justify-between gap-1 text-[11px]">' +
+        '<span class="font-bold text-slate-700">' + escH(labelPeriod) + ' • <b>' + matched.length + '</b> giao dịch</span>' +
+        '<div class="flex items-center gap-2 tabular-nums">' +
+          '<span class="text-emerald-700 font-bold">Thu: +' + fmtVND(sumThu) + '</span>' +
+          '<span class="text-rose-600 font-bold">Chi: -' + fmtVND(sumChi) + '</span>' +
+        '</div>' +
+      '</div>' +
+      cardsHtml;
   }
 
   window.stepPeriodDayV24 = function(delta) {
     periodPickerState.day = shiftDayIso(periodPickerState.day, delta);
-    renderCompactPeriodSubBar();
-    syncAppInternalDateFilter();
+    renderCompactPeriodSubBar(true);
+    applyDirectPeriodFilterToHistory();
   };
   window.setPeriodDayV24 = function(val) {
     if (!val) return;
     periodPickerState.day = val;
-    renderCompactPeriodSubBar();
-    syncAppInternalDateFilter();
+    var lbl = document.getElementById('v26-day-text');
+    if (lbl) lbl.textContent = '📅 ' + toVNDate(val);
+    applyDirectPeriodFilterToHistory();
+  };
+  window.openNativeDatePickerV26 = function() {
+    var inp = document.getElementById('v26-native-date-inp');
+    if (!inp) return;
+    if (typeof inp.showPicker === 'function') {
+      try { inp.showPicker(); return; } catch (e) {}
+    }
+    inp.focus();
+    inp.click();
   };
   window.stepPeriodMonthV24 = function(delta) {
     periodPickerState.month = shiftMonthIso(periodPickerState.month, delta);
-    renderCompactPeriodSubBar();
-    syncAppInternalDateFilter();
+    renderCompactPeriodSubBar(true);
+    applyDirectPeriodFilterToHistory();
   };
   window.setPeriodMonthV24 = function(val) {
     if (!val) return;
     periodPickerState.month = val;
-    renderCompactPeriodSubBar();
-    syncAppInternalDateFilter();
+    applyDirectPeriodFilterToHistory();
   };
 
-  function renderCompactPeriodSubBar() {
+  function renderCompactPeriodSubBar(forceRebuild) {
     var btns = Array.from(document.querySelectorAll('button'));
     var dayBtn = btns.find(function(b) { return b.offsetParent !== null && (b.textContent || '').trim() === 'Ngày'; });
     var monthBtn = btns.find(function(b) { return b.offsetParent !== null && (b.textContent || '').trim() === 'Tháng'; });
     if (!dayBtn || !monthBtn) return;
 
-    var isDayActive = dayBtn.className.indexOf('bg-white') !== -1 || dayBtn.className.indexOf('text-[#EA580C]') !== -1 || dayBtn.className.indexOf('text-orange') !== -1;
-    var isMonthActive = monthBtn.className.indexOf('bg-white') !== -1 || monthBtn.className.indexOf('text-[#EA580C]') !== -1 || monthBtn.className.indexOf('text-orange') !== -1;
-
+    var isDayActive = isButtonPillSelected(dayBtn);
+    var isMonthActive = !isDayActive && isButtonPillSelected(monthBtn);
     var nextMode = isDayActive ? 'DAY' : (isMonthActive ? 'MONTH' : '');
-    periodPickerState.mode = nextMode;
 
     var oldBar = document.getElementById('tgka-v24-period-subbar');
+    var modeChanged = (periodPickerState.mode !== nextMode);
+    periodPickerState.mode = nextMode;
+
     if (!nextMode) {
-      if (oldBar) oldBar.remove();
+      if (oldBar) {
+        oldBar.remove();
+        applyDirectPeriodFilterToHistory();
+      }
       return;
     }
 
-    // Tìm đúng ô tìm kiếm kính lúp ("Tìm nội dung, hạng mục, đối tác...") dưới mục Lịch sử giao dịch
+    // Chỉ dựng lại HTML khi đổi chế độ (Ngày <-> Tháng) hoặc bấm nút lùi/tiến; KHÔNG vẽ lại mỗi 160ms làm tắt bảng lịch!
+    if (oldBar && !modeChanged && !forceRebuild) return;
+
     var searchInp = Array.from(document.querySelectorAll('input')).find(function(inp) {
       return inp.offsetParent !== null && (inp.placeholder || '').indexOf('Tìm nội dung') !== -1;
     });
     if (!searchInp || !searchInp.parentElement) return;
 
     var searchBox = searchInp.parentElement;
-    // Đồng bộ viền & chiều cao ô tìm kiếm kính lúp cho cân đối đều nhau
     searchBox.style.borderRadius = '12px';
     searchBox.style.borderColor = '#e2e8f0';
 
@@ -3693,10 +3801,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     if (nextMode === 'DAY') {
       oldBar.innerHTML =
         '<button type="button" onclick="stepPeriodDayV24(-1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-left transition flex items-center gap-1"><span>◀</span><span>Ngày trước</span></button>' +
-        '<label class="relative h-7 flex items-center justify-center gap-1.5 font-extrabold text-[#EA580C] bg-orange-50/80 border border-orange-200/80 rounded-lg cursor-pointer px-2">' +
-          '<span>📅 ' + toVNDate(periodPickerState.day) + '</span>' +
-          '<input type="date" value="' + escH(periodPickerState.day) + '" onchange="setPeriodDayV24(this.value)" class="inset-0 opacity-0 absolute cursor-pointer w-full h-full"/>' +
-        '</label>' +
+        '<div onclick="openNativeDatePickerV26()" class="relative h-7 flex items-center justify-center font-extrabold text-[#EA580C] bg-orange-50/80 border border-orange-200/80 rounded-lg cursor-pointer px-2">' +
+          '<span id="v26-day-text" class="pointer-events-none">📅 ' + toVNDate(periodPickerState.day) + '</span>' +
+          '<input id="v26-native-date-inp" type="date" value="' + escH(periodPickerState.day) + '" onchange="setPeriodDayV24(this.value)" onclick="event.stopPropagation()" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer"/>' +
+        '</div>' +
         '<button type="button" onclick="stepPeriodDayV24(1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-right transition flex items-center justify-end gap-1"><span>Ngày sau</span><span>▶</span></button>';
     } else if (nextMode === 'MONTH') {
       var data = getLiveArrays();
@@ -3712,11 +3820,13 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
       oldBar.innerHTML =
         '<button type="button" onclick="stepPeriodMonthV24(-1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-left transition flex items-center gap-1"><span>◀</span><span>Tháng trước</span></button>' +
-        '<div class="h-7 flex items-center justify-center bg-orange-50/80 border border-orange-200/80 rounded-lg px-1.5">' +
+        '<div class="h-7 flex items-center justify-center bg-orange-50/80 border border-orange-200/80 rounded-lg px-1">' +
           '<select onchange="setPeriodMonthV24(this.value)" class="w-full bg-transparent font-extrabold text-[#EA580C] text-center focus:outline-none cursor-pointer text-[12px]">' + mOpts + '</select>' +
         '</div>' +
         '<button type="button" onclick="stepPeriodMonthV24(1)" class="h-7 px-2 rounded-lg hover:bg-orange-50 hover:text-[#EA580C] font-bold text-right transition flex items-center justify-end gap-1"><span>Tháng sau</span><span>▶</span></button>';
     }
+
+    if (modeChanged) applyDirectPeriodFilterToHistory();
   }
 
   // ==================== 2. HỘP THOẠI QUYẾT TOÁN ĐỐI TÁC (1 NÚT DUY NHẤT GỌN ĐẸP) ====================
