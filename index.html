@@ -5621,5 +5621,77 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   setInterval(syncBctcRow10, 300);
 })();
 </script>
+
+<script id="tgka-v48-partner-dropdown-sync">
+(function installPartnerDropdownSync() {
+  function collectAllPartners() {
+    var set = {};
+    try {
+      // 1. Lấy từ biến state toàn cục nếu có
+      if (typeof state !== 'undefined' && state) {
+        if (Array.isArray(state.partners)) {
+          state.partners.forEach(function(p) {
+            var name = typeof p === 'string' ? p : (p && (p.name || p.tenDoiTac || p.partner));
+            if (name && String(name).trim()) set[String(name).trim()] = true;
+          });
+        }
+        if (Array.isArray(state.transactions)) {
+          state.transactions.forEach(function(t) {
+            if (t && t.partner && String(t.partner).trim()) set[String(t.partner).trim()] = true;
+          });
+        }
+      }
+      // 2. Lấy từ LocalStorage
+      for (var i = 0; i < localStorage.length; i++) {
+        var raw = localStorage.getItem(localStorage.key(i));
+        if (!raw || (raw[0] !== '{' && raw[0] !== '[')) continue;
+        var parsed = JSON.parse(raw);
+        var pList = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.partners) ? parsed.partners : null);
+        if (pList) {
+          pList.forEach(function(p) {
+            var nm = typeof p === 'string' ? p : (p && (p.name || p.tenDoiTac || p.partner));
+            if (nm && String(nm).trim() && String(nm).length < 60) set[String(nm).trim()] = true;
+          });
+        }
+      }
+    } catch (e) {}
+    return Object.keys(set).sort(function(a, b) { return a.localeCompare(b, 'vi'); });
+  }
+
+  function syncPartnerSelectOptions() {
+    var selects = document.querySelectorAll('select');
+    if (!selects.length) return;
+    var allPartners = collectAllPartners();
+    if (!allPartners.length) return;
+
+    selects.forEach(function(sel) {
+      if (!sel.options || sel.options.length === 0) return;
+      var firstOptText = (sel.options[0].textContent || '').trim();
+      // Nhận diện đúng thẻ select "Đối tác / Thầu phụ" có tùy chọn đầu là "-- Không chọn --"
+      if (firstOptText.indexOf('Không chọn') !== -1) {
+        var existing = {};
+        for (var i = 0; i < sel.options.length; i++) {
+          existing[sel.options[i].value.trim()] = true;
+          existing[sel.options[i].textContent.trim()] = true;
+        }
+        allPartners.forEach(function(pName) {
+          if (!existing[pName]) {
+            var opt = document.createElement('option');
+            opt.value = pName;
+            opt.textContent = pName;
+            sel.appendChild(opt);
+          }
+        });
+      }
+    });
+  }
+
+  // Tự động đồng bộ mỗi khi mở modal hoặc bấm nút trên giao diện
+  document.addEventListener('click', function() {
+    setTimeout(syncPartnerSelectOptions, 100);
+    setTimeout(syncPartnerSelectOptions, 400);
+  }, true);
+})();
+</script>
 </body>
 </html>
