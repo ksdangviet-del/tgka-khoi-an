@@ -1,6 +1,125 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+<script id="tgka-project-year-grouping-v44">
+(function installProjectYearGroupingV44() {
+  // Xóa cache cũ để đảm bảo tải bản mới
+  if ('caches' in window) {
+    caches.keys().then(function(names) { names.forEach(function(n) { caches.delete(n); }); }).catch(function() {});
+  }
+
+  // Bản đồ tra cứu Niên độ (Năm) của từng công trình từ state.projects
+  function getProjectYearMap() {
+    var map = {};
+    var projects = [];
+    try {
+      if (typeof state !== 'undefined' && state && Array.isArray(state.projects)) projects = state.projects;
+      else if (typeof projectsList !== 'undefined' && Array.isArray(projectsList)) projects = projectsList;
+    } catch (e) {}
+
+    projects.forEach(function(p) {
+      if (!p) return;
+      var code = String(p.code || p.name || p.id || '').trim();
+      if (!code) return;
+      var yr = Number(p.year || p.fiscalYear || p.nienDo || 0);
+      if (!yr && p.startDate) {
+        var m = String(p.startDate).match(/^(\d{4})/);
+        if (m) yr = Number(m[1]);
+      }
+      if (yr > 2000) map[code] = yr;
+    });
+
+    // Dự phòng: nếu công trình chưa khai báo cột Năm trên sheet CongTrinh,
+    // tự động xác định niên độ của công trình theo giao dịch chính trong niên độ (sau 23/02/2026 -> 2026)
+    var txs = (typeof state !== 'undefined' && state && Array.isArray(state.transactions)) ? state.transactions : [];
+    var txYearsByProj = {};
+    txs.forEach(function(tx) {
+      if (!tx || !tx.project) return;
+      var pCode = String(tx.project).trim();
+      if (map[pCode]) return;
+      var d = String(tx.date || '').trim();
+      if (!d) return;
+      var fiscalYr = (d >= '2026-02-23') ? 2026 : ((d >= '2025-02-01') ? 2025 : Number(d.slice(0, 4)));
+      if (!txYearsByProj[pCode]) txYearsByProj[pCode] = {};
+      txYearsByProj[pCode][fiscalYr] = (txYearsByProj[pCode][fiscalYr] || 0) + 1;
+    });
+
+    Object.keys(txYearsByProj).forEach(function(pCode) {
+      var counts = txYearsByProj[pCode];
+      // Ưu tiên niên độ thi công chính (nếu có phát sinh trong niên độ 2026 thì công trình thuộc 2026)
+      if (counts[2026] && counts[2026] >= 2) map[pCode] = 2026;
+      else if (counts[2025]) map[pCode] = 2025;
+      else if (counts[2026]) map[pCode] = 2026;
+    });
+
+    return map;
+  }
+
+  // Khi mở Báo Cáo Tài Chính của một Niên độ cụ thể (ví dụ 2025 hoặc 2026),
+  // tạm thời ánh xạ ngày tính báo cáo của các giao dịch gắn mã công trình về đúng niên độ của công trình đó
+  // (không chạm vào dữ liệu gốc lưu trên Sheets hay Sổ Quỹ)
+  var savedTxsForProjGrouping = null;
+
+  function getActiveBctcYear() {
+    var els = document.querySelectorAll('h2, h3, div, span');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.offsetParent !== null && el.children.length === 0) {
+        var t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        var m = t.match(/^Báo Cáo Tài Chính Niên Độ\s+(20\d{2})/);
+        if (m) return Number(m[1]);
+      }
+    }
+    return 0;
+  }
+
+  function applyProjectFiscalYearVirtualDates() {
+    if (typeof state === 'undefined' || !state || !Array.isArray(state.transactions)) return;
+    var bctcYear = getActiveBctcYear();
+
+    if (bctcYear > 2000) {
+      if (!savedTxsForProjGrouping) {
+        var projYearMap = getProjectYearMap();
+        var needSwap = state.transactions.some(function(tx) {
+          if (!tx || !tx.project) return false;
+          var pCode = String(tx.project).trim();
+          var pYr = projYearMap[pCode];
+          if (!pYr) return false;
+          var d = String(tx.date || '').trim();
+          var txFiscal = (d >= '2026-02-23') ? 2026 : ((d >= '2025-02-01') ? 2025 : Number(d.slice(0, 4)));
+          return pYr !== txFiscal;
+        });
+
+        if (needSwap) {
+          savedTxsForProjGrouping = state.transactions;
+          state.transactions = savedTxsForProjGrouping.map(function(tx) {
+            if (!tx || !tx.project) return tx;
+            var pCode = String(tx.project).trim();
+            var pYr = projYearMap[pCode];
+            if (!pYr) return tx;
+            var d = String(tx.date || '').trim();
+            var txFiscal = (d >= '2026-02-23') ? 2026 : ((d >= '2025-02-01') ? 2025 : Number(d.slice(0, 4)));
+            if (pYr === txFiscal) return tx;
+            // Gán ngày đại diện trong niên độ của công trình để BCTC gom đúng 100% vào năm của công trình
+            var clone = Object.assign({}, tx);
+            clone.date = (pYr === 2026) ? '2026-02-24' : (pYr + '-06-01');
+            return clone;
+          });
+          try {
+            if (typeof renderFinancialReport === 'function') renderFinancialReport();
+            else if (typeof renderBCTC === 'function') renderBCTC();
+          } catch (e) {}
+        }
+      }
+    } else if (savedTxsForProjGrouping) {
+      state.transactions = savedTxsForProjGrouping;
+      savedTxsForProjGrouping = null;
+    }
+  }
+
+  setInterval(applyProjectFiscalYearVirtualDates, 150);
+})();
+</script>
 <script id="tgka-bctc-exact-v42">
 (function installExactBctcSwapV42() {
   var savedFullTxs = null;
