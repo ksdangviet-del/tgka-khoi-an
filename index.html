@@ -5371,5 +5371,134 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
 
 
+
+<script id="tgka-auto-sync-split-v45">
+(function installAutoSyncSplitSettlementV45() {
+  var snapshotBeforeSplit = null;
+
+  function getScriptUrl() {
+    try {
+      if (typeof state !== 'undefined' && state && state.scriptUrl) return state.scriptUrl;
+      var saved = localStorage.getItem('tgka_script_url') || localStorage.getItem('scriptUrl');
+      if (saved) return saved;
+      var inputs = document.querySelectorAll('input[type="text"], input[type="url"]');
+      for (var i = 0; i < inputs.length; i++) {
+        if ((inputs[i].value || '').indexOf('script.google.com/macros/s/') !== -1) {
+          return inputs[i].value.trim();
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+
+  function getActorName() {
+    try {
+      if (typeof state !== 'undefined' && state && state.currentUser && state.currentUser.name) return state.currentUser.name;
+    } catch (e) {}
+    return 'Việt KA';
+  }
+
+  function cloneTxList(list) {
+    if (!Array.isArray(list)) return [];
+    return list.map(function(item) { return Object.assign({}, item); });
+  }
+
+  function txSignature(tx) {
+    return [
+      tx.date || '',
+      tx.type || '',
+      tx.staff || '',
+      Number(tx.amount || 0),
+      tx.project || '',
+      tx.partner || '',
+      tx.category || '',
+      tx.note || ''
+    ].join('|');
+  }
+
+  document.addEventListener('click', function(ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('button') : ev.target;
+    if (!btn) return;
+    var label = (btn.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+    if (label.indexOf('tách') !== -1 || label.indexOf('quyết toán') !== -1 || label.indexOf('xác nhận') !== -1) {
+      if (typeof state !== 'undefined' && state && Array.isArray(state.transactions)) {
+        snapshotBeforeSplit = cloneTxList(state.transactions);
+
+        setTimeout(function() {
+          if (!snapshotBeforeSplit || !Array.isArray(state.transactions)) return;
+          var afterList = state.transactions;
+
+          var oldMap = {};
+          snapshotBeforeSplit.forEach(function(t) { if (t && t.id) oldMap[String(t.id)] = t; });
+
+          var newMap = {};
+          afterList.forEach(function(t) { if (t && t.id) newMap[String(t.id)] = t; });
+
+          var deletedIds = [];
+          Object.keys(oldMap).forEach(function(id) {
+            if (!newMap[id]) deletedIds.push(id);
+          });
+
+          var upsertedRows = [];
+          afterList.forEach(function(t) {
+            if (!t || !t.id) return;
+            var prev = oldMap[String(t.id)];
+            if (!prev || txSignature(prev) !== txSignature(t)) {
+              upsertedRows.push(t);
+            }
+          });
+
+          var hasSplitRecord = upsertedRows.some(function(t) {
+            return String(t.note || '').toLowerCase().indexOf('tách chi chung') !== -1 ||
+                   String(t.note || '').toLowerCase().indexOf('quyết toán') !== -1;
+          });
+
+          if ((deletedIds.length > 0 || upsertedRows.length > 0) && (hasSplitRecord || deletedIds.length > 0)) {
+            var url = getScriptUrl();
+            if (!url) return;
+            var actor = getActorName();
+
+            // 1. Gọi đúng action 'deleteTransaction' có sẵn trong Mã.gs cho từng ID bị xóa
+            var deletePromises = deletedIds.map(function(id) {
+              return fetch(url, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                  action: 'deleteTransaction',
+                  id: id,
+                  actor: actor
+                })
+              });
+            });
+
+            // 2. Sau khi gửi lệnh xóa, gọi đúng action 'batchUpsertTransactions' có sẵn trong Mã.gs
+            Promise.all(deletePromises).then(function() {
+              if (upsertedRows.length === 0) return;
+              return fetch(url, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                  action: 'batchUpsertTransactions',
+                  transactions: upsertedRows,
+                  actor: actor
+                })
+              });
+            }).then(function() {
+              console.log('[TGKA v4.5] Đã gọi deleteTransaction & batchUpsertTransactions thành công.');
+            }).catch(function(err) {
+              console.error('[TGKA v4.5] Lỗi đồng bộ tách quyết toán:', err);
+            });
+          }
+
+          snapshotBeforeSplit = null;
+        }, 600);
+      }
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
