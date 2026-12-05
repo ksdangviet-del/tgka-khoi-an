@@ -5624,98 +5624,93 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
 
 
-<script id="tgka-v49-all-in-one-fix">
-(function installV49AllInOneFix() {
+
+
+<script id="tgka-v50-stable-fix">
+(function installV50StableFix() {
   // =========================================================================
-  // FIX 1: Chống mất focus & tụt bàn phím trên iOS khi gõ tìm kiếm đối tác
+  // FIX 1: Đảm bảo nút X, phím Esc và bấm ra ngoài luôn đóng được mọi hộp thoại
+  // =========================================================================
+  function closeNearestModal(el) {
+    if (!el) return false;
+    var overlay = el.closest('[id*="modal" i], [class*="modal" i], [class*="fixed" i], [style*="position: fixed" i], [style*="position:fixed" i]');
+    if (overlay && overlay !== document.body && overlay !== document.documentElement) {
+      overlay.style.display = 'none';
+      overlay.classList.add('hidden');
+      return true;
+    }
+    return false;
+  }
+
+  document.addEventListener('click', function(ev) {
+    var target = ev.target;
+    if (!target) return;
+
+    // Bắt sự kiện bấm nút X hoặc nút Đóng/Hủy
+    var btn = target.closest('button, [role="button"], span, div');
+    if (btn) {
+      var txt = (btn.textContent || '').replace(/\s+/g, '').trim();
+      var aria = (btn.getAttribute('aria-label') || '').toLowerCase();
+      if ((txt === '×' || txt === '✕' || txt === '✖' || txt === 'X' || aria.indexOf('close') !== -1 || aria.indexOf('đóng') !== -1) && btn.children.length === 0) {
+        setTimeout(function() {
+          // Nếu sau 80ms hàm gốc chưa ẩn hộp thoại thì tự động ẩn giúp người dùng
+          if (btn.offsetParent !== null) {
+            closeNearestModal(btn);
+          }
+        }, 80);
+      }
+    }
+
+    // Cho phép bấm vào vùng nền đen mờ bên ngoài khung trắng để thoát bảng
+    var styleAttr = (target.getAttribute && target.getAttribute('style')) || '';
+    var clsAttr = (target.className && typeof target.className === 'string') ? target.className : '';
+    if (target.children.length === 1 && (styleAttr.indexOf('fixed') !== -1 || clsAttr.indexOf('fixed') !== -1 || clsAttr.indexOf('inset-0') !== -1)) {
+      target.style.display = 'none';
+      target.classList.add('hidden');
+    }
+  }, true);
+
+  document.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape') {
+      var modals = document.querySelectorAll('[id*="modal" i], [class*="fixed" i], [style*="position: fixed" i], [style*="position:fixed" i]');
+      for (var i = modals.length - 1; i >= 0; i--) {
+        if (modals[i].offsetParent !== null && modals[i] !== document.body) {
+          modals[i].style.display = 'none';
+          modals[i].classList.add('hidden');
+          break;
+        }
+      }
+    }
+  });
+
+  // =========================================================================
+  // FIX 2: Giữ bàn phím & focus trên iOS khi gõ ô tìm kiếm đối tác
   // =========================================================================
   var lastSearchValue = '';
-  var isTypingSearch = false;
-
   document.addEventListener('input', function(ev) {
     var el = ev.target;
     if (!el || el.tagName !== 'INPUT') return;
     var ph = (el.getAttribute('placeholder') || '').toLowerCase();
     if (ph.indexOf('tìm nhanh tên đối tác') !== -1 || ph.indexOf('tìm kiếm') !== -1) {
       lastSearchValue = el.value;
-      isTypingSearch = true;
-
-      // Giữ lại focus và vị trí con trỏ ngay sau khi DOM render lại danh sách
       setTimeout(function() {
         var inputs = document.querySelectorAll('input');
         for (var i = 0; i < inputs.length; i++) {
           var p = (inputs[i].getAttribute('placeholder') || '').toLowerCase();
           if (p.indexOf('tìm nhanh tên đối tác') !== -1 || p.indexOf('tìm kiếm') !== -1) {
-            if (document.activeElement !== inputs[i]) {
-              inputs[i].focus();
-            }
-            if (inputs[i].value !== lastSearchValue) {
-              inputs[i].value = lastSearchValue;
-            }
+            if (document.activeElement !== inputs[i]) inputs[i].focus();
+            if (inputs[i].value !== lastSearchValue) inputs[i].value = lastSearchValue;
             var len = inputs[i].value.length;
             try { inputs[i].setSelectionRange(len, len); } catch (e) {}
             break;
           }
         }
-        isTypingSearch = false;
       }, 30);
     }
   }, true);
 
   // =========================================================================
-  // FIX 2: Sửa lỗi mất nút Xác nhận & Lưu trên mobile ở modal Quyết toán
-  // =========================================================================
-  function fixSplitSettlementModalLayout() {
-    var headers = document.querySelectorAll('div, h2, h3, span');
-    for (var i = 0; i < headers.length; i++) {
-      var txt = (headers[i].textContent || '').replace(/\s+/g, ' ').trim();
-      if (txt.indexOf('Quyết Toán & Tách Chi Chung Đối Tác') !== -1) {
-        // Tìm khung modal bao ngoài
-        var modalCard = headers[i].closest('div[style*="position"], div[class*="modal"], div[class*="fixed"]') || headers[i].parentElement.parentElement;
-        if (!modalCard) continue;
-
-        modalCard.style.maxHeight = '90vh';
-        modalCard.style.display = 'flex';
-        modalCard.style.flexDirection = 'column';
-        modalCard.style.overflow = 'hidden';
-
-        // Tìm vùng danh sách các công trình ở giữa để bật thanh cuộn nội bộ
-        var children = modalCard.children;
-        for (var c = 0; c < children.length; c++) {
-          var child = children[c];
-          if (child.textContent && child.textContent.indexOf('Số tiền QT...') !== -1) {
-            child.style.overflowY = 'auto';
-            child.style.webkitOverflowScrolling = 'touch';
-            child.style.maxHeight = '52vh';
-            child.style.flex = '1 1 auto';
-          }
-        }
-
-        // Đảm bảo thanh nút Xác nhận ở dưới cùng luôn ghim cố định và hiển thị rõ
-        var btns = modalCard.querySelectorAll('button');
-        for (var b = 0; b < btns.length; b++) {
-          var bTxt = (btns[b].textContent || '').trim();
-          if (bTxt.indexOf('Xác nhận') !== -1 || bTxt.indexOf('Lưu') !== -1 || bTxt.indexOf('Quyết toán') !== -1) {
-            var footer = btns[b].parentElement;
-            if (footer && footer !== modalCard) {
-              footer.style.flexShrink = '0';
-              footer.style.position = 'sticky';
-              footer.style.bottom = '0';
-              footer.style.background = '#ffffff';
-              footer.style.zIndex = '20';
-              footer.style.paddingTop = '8px';
-              footer.style.paddingBottom = 'env(safe-area-inset-bottom, 10px)';
-              footer.style.borderTop = '1px solid #e5e7eb';
-            }
-          }
-        }
-        break;
-      }
-    }
-  }
-
-  // =========================================================================
-  // FIX 3: Lọc SẠCH danh sách Đối tác / Thầu phụ (chỉ lấy đúng tên đối tác)
+  // FIX 3: Lọc sạch ô chọn Đối tác / Thầu phụ (chỉ giữ tên đối tác)
   // =========================================================================
   var EXCLUDED_ITEMS = {
     'đầm nền': true, 'điện nước - gạch ốp lát': true, 'khoan nhồi': true,
@@ -5730,71 +5725,54 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   function getCleanPartnerList() {
     var cleanMap = {};
     try {
-      // 1. Lấy từ biến state.partners chuẩn của ứng dụng
       if (typeof state !== 'undefined' && state && Array.isArray(state.partners)) {
         state.partners.forEach(function(p) {
           var name = typeof p === 'string' ? p : (p && (p.name || p.tenDoiTac));
           if (name) {
             var trimmed = String(name).trim();
-            if (trimmed && !EXCLUDED_ITEMS[trimmed.toLowerCase()]) {
-              cleanMap[trimmed] = true;
-            }
+            if (trimmed && !EXCLUDED_ITEMS[trimmed.toLowerCase()]) cleanMap[trimmed] = true;
           }
         });
       }
-
-      // 2. Lấy thêm từ các giao dịch thực tế có trường partner
       if (typeof state !== 'undefined' && state && Array.isArray(state.transactions)) {
         state.transactions.forEach(function(t) {
           if (t && t.partner) {
             var trimmed = String(t.partner).trim();
-            if (trimmed && !EXCLUDED_ITEMS[trimmed.toLowerCase()]) {
-              cleanMap[trimmed] = true;
-            }
+            if (trimmed && !EXCLUDED_ITEMS[trimmed.toLowerCase()]) cleanMap[trimmed] = true;
           }
         });
       }
     } catch (e) {}
-
-    return Object.keys(cleanMap).sort(function(a, b) {
-      return a.localeCompare(b, 'vi');
-    });
+    return Object.keys(cleanMap).sort(function(a, b) { return a.localeCompare(b, 'vi'); });
   }
 
   function cleanAndSyncPartnerSelects() {
     var cleanPartners = getCleanPartnerList();
     if (!cleanPartners.length) return;
-
     var selects = document.querySelectorAll('select');
     selects.forEach(function(sel) {
       if (!sel.options || sel.options.length === 0) return;
       var firstText = (sel.options[0].textContent || '').trim();
-      // Chỉ tác động vào ô chọn "Đối tác / Thầu phụ" có option đầu là "-- Không chọn --"
       if (firstText.indexOf('Không chọn') !== -1) {
         var currentVal = sel.value;
-        // Xóa sạch các option rác (hạng mục, tên thợ...) và dựng lại danh sách chuẩn
         sel.innerHTML = '';
         var defaultOpt = document.createElement('option');
         defaultOpt.value = '';
         defaultOpt.textContent = '-- Không chọn --';
         sel.appendChild(defaultOpt);
-
         cleanPartners.forEach(function(pName) {
           var opt = document.createElement('option');
           opt.value = pName;
           opt.textContent = pName;
           sel.appendChild(opt);
         });
-
         if (currentVal) sel.value = currentVal;
       }
     });
   }
 
-  setInterval(fixSplitSettlementModalLayout, 300);
   document.addEventListener('click', function() {
     setTimeout(cleanAndSyncPartnerSelects, 80);
-    setTimeout(fixSplitSettlementModalLayout, 100);
   }, true);
 })();
 </script>
