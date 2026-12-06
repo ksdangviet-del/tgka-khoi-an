@@ -202,7 +202,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v4.3 Enterprise)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v5.1 Enterprise)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -278,7 +278,7 @@
           </div>
           <div id="sync-status-line" class="text-[11px] text-orange-100 flex items-center gap-1.5 mt-0.5 truncate">
             <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0"></span>
-            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v4.3)</span>
+            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v5.1)</span>
           </div>
         </div>
       </div>
@@ -829,7 +829,7 @@
     </div>
     <div class="tgka-sheet-body space-y-3">
       <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11.5px] text-emerald-900">
-        <strong>✓ Chế độ ghi từng dòng an toàn (v4.3):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
+        <strong>✓ Chế độ ghi từng dòng an toàn (v5.1):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-600 mb-1">Đường dẫn Web App Google Apps Script (/exec)</label>
@@ -1111,7 +1111,7 @@ async function sendApiAction(payloadObj, queueIfFailed = true) {
       if (data.token) { state.lastSyncToken = String(data.token); localStorage.setItem('tgka_sync_token_v4', state.lastSyncToken); }
       if (data.eventText) { state.lastEventText = String(data.eventText); localStorage.setItem('tgka_last_event_text_v4', state.lastEventText); }
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v4.3)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.1)';
       return data;
     }
     throw new Error((data && data.error) || 'Server rejected');
@@ -1273,7 +1273,7 @@ async function syncFromSheets(silent = false, pingEventText = '') {
       if (data.permissions) state.permissions = Object.assign({}, DEFAULT_PERMS, data.permissions);
       saveLocalState(); renderDashboard(); if (state.activeReport) renderActiveReport();
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v4.3)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.1)';
       playVietinBankChime();
       if (!silent) showToast(`Đã đồng bộ ${state.transactions.length} giao dịch & ${state.projects.length} CT`);
       else if (actualEventText) {
@@ -5626,10 +5626,195 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
 
 
-<script id="tgka-v50-stable-fix">
-(function installV50StableFix() {
+
+
+<script id="tgka-v51-master-patch">
+(function installV51MasterPatch() {
   // =========================================================================
-  // FIX 1: Đảm bảo nút X, phím Esc và bấm ra ngoài luôn đóng được mọi hộp thoại
+  // PHẦN A: ĐỒNG BỘ 2 CHIỀU TỰ ĐỘNG (AUTO-PUSH & AUTO-PULL REALTIME)
+  // =========================================================================
+  var knownPartnerHashes = {};
+  var isSyncingNow = false;
+  var lastKnownToken = localStorage.getItem('tgka_v51_last_token') || '';
+
+  function getScriptUrl() {
+    try {
+      if (typeof state !== 'undefined' && state && state.scriptUrl) return String(state.scriptUrl).trim();
+    } catch (e) {}
+    var keys = ['tgka_script_url', 'scriptUrl', 'TGKA_SCRIPT_URL', 'gasUrl'];
+    for (var i = 0; i < keys.length; i++) {
+      var val = localStorage.getItem(keys[i]);
+      if (val && val.indexOf('script.google.com') !== -1) return val.trim();
+    }
+    var inputs = document.querySelectorAll('input');
+    for (var j = 0; j < inputs.length; j++) {
+      if (inputs[j].value && inputs[j].value.indexOf('script.google.com/macros/s/') !== -1) {
+        return inputs[j].value.trim();
+      }
+    }
+    return '';
+  }
+
+  function getCurrentActor() {
+    try {
+      if (typeof state !== 'undefined' && state && state.currentUser) {
+        return state.currentUser.name || state.currentUser.account || 'App User';
+      }
+    } catch (e) {}
+    return 'App User';
+  }
+
+  function hashPartner(p) {
+    return [
+      p.id || '', p.name || '', p.project || '', p.category || '',
+      Number(p.baseContract) || 0, Number(p.openingPaidPartner) || 0, p.note || ''
+    ].join('|');
+  }
+
+  function snapshotCurrentPartners() {
+    try {
+      if (typeof state !== 'undefined' && state && Array.isArray(state.partners)) {
+        state.partners.forEach(function(p) {
+          if (p && p.id) knownPartnerHashes[p.id] = hashPartner(p);
+        });
+      }
+    } catch (e) {}
+  }
+
+  // Tự động đẩy các hợp đồng đối tác mới chốt hoặc vừa sửa lên Mã.gs (upsertPartner)
+  function pushModifiedPartnersToSheets() {
+    var url = getScriptUrl();
+    if (!url || isSyncingNow) return;
+    try {
+      if (typeof state === 'undefined' || !state || !Array.isArray(state.partners)) return;
+      var actor = getCurrentActor();
+      state.partners.forEach(function(p, idx) {
+        if (!p || !p.name) return;
+        if (!p.id) {
+          p.id = 'pt_hd_' + (Date.now() + idx);
+        }
+        var h = hashPartner(p);
+        if (knownPartnerHashes[p.id] && knownPartnerHashes[p.id] !== h) {
+          knownPartnerHashes[p.id] = h;
+          fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'upsertPartner',
+              actor: actor,
+              partner: {
+                id: p.id,
+                name: p.name,
+                project: p.project || '',
+                category: p.category || '',
+                baseContract: Number(p.baseContract) || 0,
+                openingPaidPartner: Number(p.openingPaidPartner) || 0,
+                note: p.note || ''
+              }
+            })
+          }).then(function(r) { return r.json(); }).then(function(res) {
+            if (res && res.token) {
+              lastKnownToken = String(res.token);
+              localStorage.setItem('tgka_v51_last_token', lastKnownToken);
+            }
+          }).catch(function() {});
+        } else if (!knownPartnerHashes[p.id]) {
+          // Bản ghi mới tạo trên App chưa từng tồn tại trong snapshot ban đầu
+          knownPartnerHashes[p.id] = h;
+          if (String(p.id).indexOf('pt_') === 0 && Object.keys(knownPartnerHashes).length > 1) {
+            fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'upsertPartner',
+                actor: actor,
+                partner: {
+                  id: p.id,
+                  name: p.name,
+                  project: p.project || '',
+                  category: p.category || '',
+                  baseContract: Number(p.baseContract) || 0,
+                  openingPaidPartner: Number(p.openingPaidPartner) || 0,
+                  note: p.note || ''
+                }
+              })
+            }).then(function(r) { return r.json(); }).then(function(res) {
+              if (res && res.token) {
+                lastKnownToken = String(res.token);
+                localStorage.setItem('tgka_v51_last_token', lastKnownToken);
+              }
+            }).catch(function() {});
+          }
+        }
+      });
+    } catch (e) {}
+  }
+
+  // Tự động kiểm tra biến LAST_MODIFIED trên Sheets và kéo dữ liệu mới về nếu có thay đổi từ máy khác
+  function checkAndPullFromSheets(forcePull) {
+    var url = getScriptUrl();
+    if (!url || isSyncingNow) return;
+    isSyncingNow = true;
+
+    var sep = url.indexOf('?') !== -1 ? '&' : '?';
+    var checkUrl = forcePull ? (url + sep + 'action=getAll&t=' + Date.now()) : (url + sep + 'action=getSyncState&t=' + Date.now());
+
+    fetch(checkUrl)
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (!data) return;
+        var remoteToken = String(data.token || data.lastModified || '');
+        if (!forcePull && remoteToken && remoteToken !== lastKnownToken && lastKnownToken !== '') {
+          // Có thay đổi mới từ thiết bị khác -> Tải toàn bộ dữ liệu mới từ Sheets
+          return fetch(url + sep + 'action=getAll&t=' + Date.now()).then(function(r2) { return r2.json(); });
+        }
+        if (remoteToken && lastKnownToken === '') {
+          lastKnownToken = remoteToken;
+          localStorage.setItem('tgka_v51_last_token', lastKnownToken);
+        }
+        return forcePull ? data : null;
+      })
+      .then(function(fullData) {
+        if (!fullData || !fullData.ok) return;
+        if (fullData.token) {
+          lastKnownToken = String(fullData.token);
+          localStorage.setItem('tgka_v51_last_token', lastKnownToken);
+        }
+        if (typeof state !== 'undefined' && state) {
+          if (Array.isArray(fullData.transactions)) state.transactions = fullData.transactions;
+          if (Array.isArray(fullData.projects)) state.projects = fullData.projects;
+          if (Array.isArray(fullData.partners)) state.partners = fullData.partners;
+          if (Array.isArray(fullData.workers)) state.workers = fullData.workers;
+          if (Array.isArray(fullData.staff)) state.staff = fullData.staff;
+          snapshotCurrentPartners();
+          if (typeof saveState === 'function') saveState();
+          if (typeof render === 'function') render();
+          else if (typeof renderAll === 'function') renderAll();
+        }
+      })
+      .catch(function() {})
+      .finally(function() {
+        isSyncingNow = false;
+      });
+  }
+
+  // Khởi tạo snapshot sau khi dữ liệu ban đầu nạp xong
+  setTimeout(snapshotCurrentPartners, 1500);
+  setInterval(pushModifiedPartnersToSheets, 2500);
+  setInterval(function() { checkAndPullFromSheets(false); }, 12000);
+
+  // Tự động kéo dữ liệu mới ngay khi mở app hoặc chuyển lại tab trên điện thoại/máy tính
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible') {
+      checkAndPullFromSheets(false);
+    }
+  });
+  window.addEventListener('focus', function() {
+    checkAndPullFromSheets(false);
+  });
+
+  // =========================================================================
+  // PHẦN B: ĐÓNG MỞ HỘP THOẠI NHANH (NÚT X, CHẠM RA NGOÀI, PHÍM ESC)
   // =========================================================================
   function closeNearestModal(el) {
     if (!el) return false;
@@ -5646,28 +5831,32 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     var target = ev.target;
     if (!target) return;
 
-    // Bắt sự kiện bấm nút X hoặc nút Đóng/Hủy
     var btn = target.closest('button, [role="button"], span, div');
     if (btn) {
       var txt = (btn.textContent || '').replace(/\s+/g, '').trim();
       var aria = (btn.getAttribute('aria-label') || '').toLowerCase();
       if ((txt === '×' || txt === '✕' || txt === '✖' || txt === 'X' || aria.indexOf('close') !== -1 || aria.indexOf('đóng') !== -1) && btn.children.length === 0) {
         setTimeout(function() {
-          // Nếu sau 80ms hàm gốc chưa ẩn hộp thoại thì tự động ẩn giúp người dùng
-          if (btn.offsetParent !== null) {
-            closeNearestModal(btn);
-          }
+          if (btn.offsetParent !== null) closeNearestModal(btn);
         }, 80);
+      }
+      // Bấm nút Làm Mới Ngay Từ Sheets -> ghi đè sạch bộ nhớ tạm
+      if ((btn.textContent || '').indexOf('Làm Mới Ngay Từ Sheets') !== -1) {
+        knownPartnerHashes = {};
+        setTimeout(function() { checkAndPullFromSheets(true); }, 300);
       }
     }
 
-    // Cho phép bấm vào vùng nền đen mờ bên ngoài khung trắng để thoát bảng
     var styleAttr = (target.getAttribute && target.getAttribute('style')) || '';
     var clsAttr = (target.className && typeof target.className === 'string') ? target.className : '';
     if (target.children.length === 1 && (styleAttr.indexOf('fixed') !== -1 || clsAttr.indexOf('fixed') !== -1 || clsAttr.indexOf('inset-0') !== -1)) {
       target.style.display = 'none';
       target.classList.add('hidden');
     }
+
+    setTimeout(pushModifiedPartnersToSheets, 400);
+    setTimeout(cleanAndSyncPartnerSelects, 90);
+    setTimeout(fixMobileSettlementLayout, 90);
   }, true);
 
   document.addEventListener('keydown', function(ev) {
@@ -5684,7 +5873,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   });
 
   // =========================================================================
-  // FIX 2: Giữ bàn phím & focus trên iOS khi gõ ô tìm kiếm đối tác
+  // PHẦN C: GIỮ BÀN PHÍM KHI TÌM KIẾM ĐỐI TÁC TRÊN IPHONE SAFARI
   // =========================================================================
   var lastSearchValue = '';
   document.addEventListener('input', function(ev) {
@@ -5710,7 +5899,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }, true);
 
   // =========================================================================
-  // FIX 3: Lọc sạch ô chọn Đối tác / Thầu phụ (chỉ giữ tên đối tác)
+  // PHẦN D: LỌC SẠCH DANH SÁCH ĐỐI TÁC / THẦU PHỤ & TỐI ƯU MOBILE MODAL
   // =========================================================================
   var EXCLUDED_ITEMS = {
     'đầm nền': true, 'điện nước - gạch ốp lát': true, 'khoan nhồi': true,
@@ -5771,9 +5960,22 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     });
   }
 
-  document.addEventListener('click', function() {
-    setTimeout(cleanAndSyncPartnerSelects, 80);
-  }, true);
+  function fixMobileSettlementLayout() {
+    var allButtons = document.querySelectorAll('button');
+    allButtons.forEach(function(btn) {
+      var txt = (btn.textContent || '').trim();
+      if (txt.indexOf('Xác Nhận Tách Vào Công Trình') !== -1 || txt.indexOf('Xác nhận & Lưu') !== -1) {
+        btn.style.position = 'sticky';
+        btn.style.bottom = '0px';
+        btn.style.zIndex = '50';
+        var parentBox = btn.parentElement;
+        if (parentBox && parentBox.parentElement) {
+          parentBox.parentElement.style.maxHeight = '86vh';
+          parentBox.parentElement.style.overflowY = 'auto';
+        }
+      }
+    });
+  }
 })();
 </script>
 </body>
