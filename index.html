@@ -202,7 +202,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v5.8 Enterprise)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v5.9 Enterprise)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -251,62 +251,72 @@
     .a4-paper-sheet tbody tr:nth-child(even) { background: #FAFAFA; }
   </style>
 
-<style id="tgka-v58-ui-style">
+
+
+<style id="tgka-v59-ui-style">
   @media print {
-    .tgka-v58-no-print,
-    #tgka-v58-pdf-close-btn,
-    #tgka-v58-toast {
+    .tgka-v59-no-print,
+    #tgka-v59-pdf-close-btn,
+    #tgka-v59-toast {
       display: none !important;
       visibility: hidden !important;
     }
   }
 
-  /* Nút thoát nổi khi xem trước PDF trên điện thoại (PWA) */
-  #tgka-v58-pdf-close-btn {
+  /* Nút thoát nổi khi xem trước/xuất PDF trên điện thoại (PWA) */
+  #tgka-v59-pdf-close-btn {
     position: fixed;
-    top: max(14px, env(safe-area-inset-top, 14px));
-    right: 14px;
-    z-index: 2147483646;
-    background: #ea580c;
+    top: max(12px, env(safe-area-inset-top, 12px));
+    right: 12px;
+    z-index: 2147483647;
+    background: #dc2626;
     color: #ffffff;
     border: 2px solid #ffffff;
     border-radius: 9999px;
     padding: 8px 16px;
     font-size: 13px;
     font-weight: 700;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
   }
 
-  /* Cân bằng kích thước 2 nút viên thuốc 2026 và Đồng bộ trên thanh tiêu đề */
-  .tgka-v58-pill-equal {
-    height: 32px !important;
-    min-height: 32px !important;
-    min-width: 86px !important;
-    padding: 0 12px !important;
+  /* Cân bằng 2 nút viên thuốc 2026 và Đồng bộ trên thanh tiêu đề */
+  .tgka-v59-pill-equal {
+    height: 31px !important;
+    min-height: 31px !important;
+    min-width: 78px !important;
+    padding: 0 10px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     border-radius: 9999px !important;
-    font-size: 12.5px !important;
+    font-size: 12px !important;
     font-weight: 600 !important;
     line-height: 1 !important;
     white-space: nowrap !important;
     box-sizing: border-box !important;
   }
 
-  /* Tối ưu hộp thoại Quyết Toán & Tách Chi Chung trên iPhone: Ghim cứng nút Lưu ở đáy */
-  .tgka-v58-settlement-modal {
+  /* Không cắt chữ tiêu đề TGKA và dòng trạng thái phiên bản */
+  .tgka-v59-brand-box,
+  .tgka-v59-brand-box * {
+    overflow: visible !important;
+    text-overflow: unset !important;
+    white-space: nowrap !important;
+  }
+
+  /* Ghim cứng nút Lưu ở đáy hộp thoại Quyết Toán & Tách Chi Chung trên iPhone */
+  .tgka-v59-settlement-modal {
     display: flex !important;
     flex-direction: column !important;
     max-height: 88dvh !important;
     overflow: hidden !important;
   }
 
-  .tgka-v58-settlement-scroll {
+  .tgka-v59-settlement-scroll {
     flex: 1 1 auto !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
@@ -314,7 +324,7 @@
     padding-bottom: 12px !important;
   }
 
-  .tgka-v58-settlement-footer {
+  .tgka-v59-settlement-footer {
     flex: 0 0 auto !important;
     position: sticky !important;
     bottom: 0 !important;
@@ -353,7 +363,7 @@
           </div>
           <div id="sync-status-line" class="text-[11px] text-orange-100 flex items-center gap-1.5 mt-0.5 truncate">
             <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0"></span>
-            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v5.8)</span>
+            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v5.9)</span>
           </div>
         </div>
       </div>
@@ -904,7 +914,7 @@
     </div>
     <div class="tgka-sheet-body space-y-3">
       <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11.5px] text-emerald-900">
-        <strong>✓ Chế độ ghi từng dòng an toàn (v5.8):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
+        <strong>✓ Chế độ ghi từng dòng an toàn (v5.9):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-600 mb-1">Đường dẫn Web App Google Apps Script (/exec)</label>
@@ -1186,7 +1196,7 @@ async function sendApiAction(payloadObj, queueIfFailed = true) {
       if (data.token) { state.lastSyncToken = String(data.token); localStorage.setItem('tgka_sync_token_v4', state.lastSyncToken); }
       if (data.eventText) { state.lastEventText = String(data.eventText); localStorage.setItem('tgka_last_event_text_v4', state.lastEventText); }
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.8)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.9)';
       return data;
     }
     throw new Error((data && data.error) || 'Server rejected');
@@ -1348,7 +1358,7 @@ async function syncFromSheets(silent = false, pingEventText = '') {
       if (data.permissions) state.permissions = Object.assign({}, DEFAULT_PERMS, data.permissions);
       saveLocalState(); renderDashboard(); if (state.activeReport) renderActiveReport();
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.8)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.9)';
       playVietinBankChime();
       if (!silent) showToast(`Đã đồng bộ ${state.transactions.length} giao dịch & ${state.projects.length} CT`);
       else if (actualEventText) {
@@ -5717,8 +5727,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
 
 
-<script id="tgka-v58-master-patch">
-(function installV58MasterPatch() {
+
+
+<script id="tgka-v59-master-patch">
+(function installV59MasterPatch() {
   // =========================================================================
   // PHẦN 1: ĐỒNG BỘ 2 CHIỀU TỰ ĐỘNG (ĐA CÔNG TRÌNH + CÂN BẰNG CHI CHUNG)
   // =========================================================================
@@ -5727,6 +5739,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   var baselineReady = false;
   var capturedGasUrl = '';
   var syncQueueRunning = false;
+  var forceShowPdfClose = false;
 
   var origFetch = window.fetch;
   window.fetch = function(resource, init) {
@@ -5734,7 +5747,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       var u = typeof resource === 'string' ? resource : (resource && resource.url);
       if (u && u.indexOf('script.google.com/macros/s/') !== -1) {
         capturedGasUrl = u.split('?')[0].trim();
-        localStorage.setItem('tgka_v58_gas_url', capturedGasUrl);
+        localStorage.setItem('tgka_v59_gas_url', capturedGasUrl);
       }
     } catch (e) {}
     return origFetch.apply(this, arguments);
@@ -5742,7 +5755,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
   function getGasUrl() {
     if (capturedGasUrl) return capturedGasUrl;
-    var saved = localStorage.getItem('tgka_v58_gas_url');
+    var saved = localStorage.getItem('tgka_v59_gas_url');
     if (saved && saved.indexOf('script.google.com') !== -1) return saved;
     for (var i = 0; i < localStorage.length; i++) {
       var val = localStorage.getItem(localStorage.key(i)) || '';
@@ -5753,11 +5766,11 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }
 
   function showSyncToast(msg, isErr) {
-    var old = document.getElementById('tgka-v58-toast');
+    var old = document.getElementById('tgka-v59-toast');
     if (old) old.remove();
     var div = document.createElement('div');
-    div.id = 'tgka-v58-toast';
-    div.className = 'tgka-v58-no-print';
+    div.id = 'tgka-v59-toast';
+    div.className = 'tgka-v59-no-print';
     div.textContent = msg;
     div.style.cssText = 'position:fixed;bottom:16px;left:14px;right:14px;max-width:420px;z-index:99999;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,0.28);background:' + (isErr ? '#dc2626' : '#16a34a') + ';';
     document.body.appendChild(div);
@@ -5989,15 +6002,84 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }
 
   // =========================================================================
-  // PHẦN 2: TỐI ƯU GIAO DIỆN MOBILE (PDF EXIT, NÚT LƯU QUYẾT TOÁN, HEADER)
+  // PHẦN 2: TIÊU ĐỀ "TGKA" + HIỂN THỊ ĐỦ "v5.9" + NÚT THOÁT PDF TOÀN DIỆN
   // =========================================================================
+  function isInPdfPrintScreen() {
+    if (forceShowPdfClose) return true;
+    // Kiểm tra nếu có bảng báo cáo in (chứa tiêu đề STT và chữ BÁO CÁO) đang hiển thị trên màn hình
+    var tables = document.querySelectorAll('table');
+    for (var i = 0; i < tables.length; i++) {
+      if (tables[i].offsetParent !== null) {
+        var headerText = (tables[i].innerText || '').slice(0, 200);
+        if (headerText.indexOf('STT') !== -1 && (document.body.innerText || '').indexOf('BÁO CÁO') !== -1) {
+          // Đảm bảo không phải bảng nhỏ bên trong modal đang mở mà là màn hình xuất bản in
+          var topPos = tables[i].getBoundingClientRect().top;
+          if (topPos >= 0 && topPos < 260) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function closePdfPrintScreen() {
+    forceShowPdfClose = false;
+    var btn = document.getElementById('tgka-v59-pdf-close-btn');
+    if (btn) btn.remove();
+
+    // 1. Nếu ứng dụng dùng lớp phủ (overlay/modal) cho bản in -> ẩn lớp phủ đó
+    var overlays = document.querySelectorAll('[id*="print" i], [class*="print" i], [class*="fixed inset-0" i], [style*="position: fixed" i]');
+    var closedOverlay = false;
+    overlays.forEach(function(el) {
+      if (el !== document.body && el.id !== 'tgka-v59-pdf-close-btn' && el.offsetParent !== null) {
+        if ((el.innerText || '').indexOf('BÁO CÁO') !== -1 && (el.innerText || '').indexOf('STT') !== -1) {
+          el.style.display = 'none';
+          el.classList.add('hidden');
+          closedOverlay = true;
+        }
+      }
+    });
+
+    // 2. Nếu ứng dụng ẩn giao diện chính (display: none) để hiện vùng in -> bật lại giao diện chính
+    var rootDivs = document.querySelectorAll('body > div');
+    rootDivs.forEach(function(d) {
+      if (d.id === 'tgka-v59-pdf-close-btn' || d.id === 'tgka-v59-toast') return;
+      var txt = d.innerText || '';
+      if (txt.indexOf('BÁO CÁO') !== -1 && txt.indexOf('STT') !== -1 && txt.indexOf('Lịch sử giao dịch') === -1) {
+        d.style.display = 'none';
+        closedOverlay = true;
+      } else if (d.style.display === 'none' || d.classList.contains('hidden')) {
+        d.style.display = '';
+        d.classList.remove('hidden');
+      }
+    });
+
+    // 3. Nếu trình duyệt đã thay thế toàn bộ DOM cho trang in -> tải lại ứng dụng sạch
+    if (!closedOverlay && document.body.innerText.indexOf('Lịch sử giao dịch') === -1) {
+      location.reload();
+    }
+  }
+
   function enhanceMobileUI() {
-    // 1. Rút gọn chữ "Đồng bộ thời gian thực (v5.8)" thành "Đồng bộ v5.8" để không bị cắt trên iPhone
+    // 1. Đổi "TGKA Khởi An" thành "TGKA" trên thanh tiêu đề chính & hiển thị trọn vẹn "Đồng bộ v5.9"
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
     var node;
     while ((node = walker.nextNode())) {
-      if (node.nodeValue && node.nodeValue.indexOf('Đồng bộ thời gian thực') !== -1) {
-        node.nodeValue = node.nodeValue.replace(/Đồng bộ thời gian thực\s*\(?v5\.8\)?/g, 'Đồng bộ v5.8');
+      var val = node.nodeValue || '';
+      var parentEl = node.parentElement;
+      if (!parentEl) continue;
+
+      // Chỉ đổi ở khu vực thanh tiêu đề trên cùng (top < 95px), giữ nguyên tên công ty trong tiêu đề bản in PDF
+      if (parentEl.getBoundingClientRect().top < 95) {
+        if (val.trim() === 'TGKA Khởi An') {
+          node.nodeValue = val.replace('TGKA Khởi An', 'TGKA');
+          var box = parentEl.parentElement;
+          if (box) box.classList.add('tgka-v59-brand-box');
+        }
+        if (val.indexOf('Đồng bộ thời gian thực') !== -1 || val.indexOf('Đồng bộ v') !== -1) {
+          node.nodeValue = 'Đồng bộ v5.9';
+          parentEl.classList.add('tgka-v59-brand-box');
+          if (parentEl.parentElement) parentEl.parentElement.classList.add('tgka-v59-brand-box');
+        }
       }
     }
 
@@ -6007,7 +6089,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       var txt = (sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : '';
       if (/^20\d{2}$/.test(txt.trim()) || txt.trim() === 'Tất cả năm') {
         if (sel.closest('header') || sel.getBoundingClientRect().top < 95) {
-          sel.classList.add('tgka-v58-pill-equal');
+          sel.classList.add('tgka-v59-pill-equal');
         }
       }
     });
@@ -6016,73 +6098,38 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     buttons.forEach(function(btn) {
       var t = (btn.textContent || '').trim();
       if ((t === 'Đồng bộ' || t.indexOf('Đồng bộ') !== -1) && btn.getBoundingClientRect().top < 95) {
-        btn.classList.add('tgka-v58-pill-equal');
+        btn.classList.add('tgka-v59-pill-equal');
       }
       if (/^20\d{2}/.test(t) && btn.getBoundingClientRect().top < 95) {
-        btn.classList.add('tgka-v58-pill-equal');
+        btn.classList.add('tgka-v59-pill-equal');
       }
 
       // 3. Ghim cứng nút "Xác Nhận & Lưu" ở đáy hộp thoại Quyết Toán & Tách Chi Chung trên iPhone
       if (t.indexOf('Xác Nhận & Lưu') !== -1 || t.indexOf('Xác Nhận Tách') !== -1) {
         var modalContainer = btn.closest('[class*="rounded-2xl"], [class*="rounded-3xl"], [class*="bg-white"]');
         if (modalContainer && modalContainer.offsetHeight > 300) {
-          modalContainer.classList.add('tgka-v58-settlement-modal');
+          modalContainer.classList.add('tgka-v59-settlement-modal');
           var footerBox = btn.parentElement;
           if (footerBox && footerBox !== modalContainer) {
-            footerBox.classList.add('tgka-v58-settlement-footer');
+            footerBox.classList.add('tgka-v59-settlement-footer');
             var prevList = footerBox.previousElementSibling;
             if (prevList) {
-              prevList.classList.add('tgka-v58-settlement-scroll');
+              prevList.classList.add('tgka-v59-settlement-scroll');
             }
           }
         }
       }
     });
 
-    // 4. Tự động thêm nút thoát nổi "✕ Đóng bản in" khi mở chế độ Xuất PDF / In A4
-    var isPdfPrintView = false;
-    var headings = document.querySelectorAll('h1, h2, h3, div');
-    for (var i = 0; i < headings.length; i++) {
-      var hTxt = (headings[i].textContent || '').trim();
-      if (hTxt.indexOf('BÁO CÁO ĐỐI CHIẾU CÔNG NỢ ĐỐI TÁC - TGKA KHỞI AN') === 0 ||
-          hTxt.indexOf('BÁO CÁO TÀI CHÍNH - TGKA KHỞI AN') === 0 ||
-          hTxt.indexOf('BÁO CÁO SỔ QUỸ - TGKA KHỞI AN') === 0) {
-        if (headings[i].offsetParent !== null) {
-          isPdfPrintView = true;
-          break;
-        }
-      }
-    }
-
-    var existingCloseBtn = document.getElementById('tgka-v58-pdf-close-btn');
-    if (isPdfPrintView) {
+    // 4. Hiển thị nút nổi "✕ Thoát bản in" khi đang ở màn hình Xuất PDF / In A4
+    var existingCloseBtn = document.getElementById('tgka-v59-pdf-close-btn');
+    if (isInPdfPrintScreen()) {
       if (!existingCloseBtn) {
         var closeBtn = document.createElement('button');
-        closeBtn.id = 'tgka-v58-pdf-close-btn';
-        closeBtn.className = 'tgka-v58-no-print';
-        closeBtn.innerHTML = '✕ Đóng bản in';
-        closeBtn.onclick = function() {
-          // Tìm nút đóng có sẵn của chế độ xem trước hoặc ẩn lớp phủ bản in
-          var printOverlay = document.querySelector('[id*="print" i], [class*="print-preview" i], [class*="fixed inset-0 bg-white" i]');
-          if (printOverlay && printOverlay !== document.body) {
-            printOverlay.style.display = 'none';
-            printOverlay.classList.add('hidden');
-          } else {
-            // Kích hoạt lại giao diện chính nếu trang bị thay thế hoàn toàn bởi vùng in
-            var hiddenRoots = document.querySelectorAll('body > div[style*="display: none"], body > div.hidden');
-            hiddenRoots.forEach(function(el) {
-              el.style.display = '';
-              el.classList.remove('hidden');
-            });
-            var allOverlays = document.querySelectorAll('body > div');
-            allOverlays.forEach(function(el) {
-              if ((el.textContent || '').indexOf('TGKA KHỞI AN') !== -1 && (el.textContent || '').indexOf('STT') !== -1 && el.id !== 'root' && el.id !== 'app') {
-                el.style.display = 'none';
-              }
-            });
-          }
-          closeBtn.remove();
-        };
+        closeBtn.id = 'tgka-v59-pdf-close-btn';
+        closeBtn.className = 'tgka-v59-no-print';
+        closeBtn.innerHTML = '✕ Thoát bản in';
+        closeBtn.onclick = closePdfPrintScreen;
         document.body.appendChild(closeBtn);
       }
     } else if (existingCloseBtn) {
@@ -6090,10 +6137,16 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     }
   }
 
+  // Bắt cú bấm nút "Xuất PDF" hoặc "In A4" trên bất kỳ màn hình báo cáo nào
   document.addEventListener('click', function(ev) {
-    var btn = ev.target && ev.target.closest('button');
+    var btn = ev.target && ev.target.closest('button, a, [role="button"]');
     if (btn) {
       var txt = (btn.textContent || '').trim();
+      if (txt.indexOf('Xuất PDF') !== -1 || txt.indexOf('In A4') !== -1) {
+        forceShowPdfClose = true;
+        setTimeout(enhanceMobileUI, 100);
+        setTimeout(enhanceMobileUI, 400);
+      }
       if (txt.indexOf('Xác Nhận') !== -1 || txt.indexOf('Lưu') !== -1 || txt.indexOf('Chốt HĐ') !== -1) {
         setTimeout(scanAllStorages, 300);
         setTimeout(scanAllStorages, 1000);
@@ -6104,15 +6157,21 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     setTimeout(enhanceMobileUI, 300);
   }, true);
 
-  setTimeout(enhanceMobileUI, 400);
-  setInterval(enhanceMobileUI, 1000);
+  // Khi người dùng đóng hộp thoại in hệ thống trên iOS (afterprint), giữ nút thoát để quay lại app
+  window.addEventListener('afterprint', function() {
+    forceShowPdfClose = true;
+    setTimeout(enhanceMobileUI, 100);
+  });
+
+  setTimeout(enhanceMobileUI, 300);
+  setInterval(enhanceMobileUI, 800);
 
   setTimeout(scanAllStorages, 600);
   setInterval(scanAllStorages, 1500);
 
   document.addEventListener('keydown', function(ev) {
     if (ev.key === 'Escape') {
-      var pdfBtn = document.getElementById('tgka-v58-pdf-close-btn');
+      var pdfBtn = document.getElementById('tgka-v59-pdf-close-btn');
       if (pdfBtn) { pdfBtn.click(); return; }
       var modals = document.querySelectorAll('[id*="modal" i], [class*="fixed" i], [style*="position: fixed" i]');
       for (var i = modals.length - 1; i >= 0; i--) {
