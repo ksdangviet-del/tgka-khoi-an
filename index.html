@@ -202,7 +202,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v5.8.6.6.5.4.3.2 Enterprise)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v5.8.7 Enterprise)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -263,15 +263,17 @@
 
 
 
-<style id="tgka-v586-ui-style">
+
+
+<style id="tgka-v587-ui-style">
   @media print {
-    #tgka-v586-toast,
-    #tgka-v586-year-bar {
+    #tgka-v587-toast,
+    #tgka-v587-reset-year-btn {
       display: none !important;
     }
   }
 
-  .tgka-v586-pill-equal {
+  .tgka-v587-pill-equal {
     height: 32px !important;
     min-height: 32px !important;
     min-width: 84px !important;
@@ -287,14 +289,14 @@
     box-sizing: border-box !important;
   }
 
-  .tgka-v586-settlement-modal {
+  .tgka-v587-settlement-modal {
     display: flex !important;
     flex-direction: column !important;
     max-height: 88dvh !important;
     overflow: hidden !important;
   }
 
-  .tgka-v586-settlement-scroll {
+  .tgka-v587-settlement-scroll {
     flex: 1 1 auto !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
@@ -302,7 +304,7 @@
     padding-bottom: 12px !important;
   }
 
-  .tgka-v586-settlement-footer {
+  .tgka-v587-settlement-footer {
     flex: 0 0 auto !important;
     position: sticky !important;
     bottom: 0 !important;
@@ -313,62 +315,13 @@
     box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06) !important;
   }
 
-  /* Thanh lọc theo năm gọn gàng, khoa học trong Báo Cáo Công Nợ Đối Tác */
-  #tgka-v586-year-bar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 12px;
-    margin: 6px 0 8px 0;
-    background: #fff7ed;
-    border: 1px solid #fed7aa;
-    border-radius: 12px;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-  #tgka-v586-year-bar::-webkit-scrollbar {
-    display: none;
-  }
-  .tgka-v586-year-label {
-    font-size: 11.5px;
-    font-weight: 700;
-    color: #9a3412;
-    white-space: nowrap;
-    margin-right: 2px;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .tgka-v586-year-btn {
-    border: 1px solid #fdba74;
-    background: #ffffff;
-    color: #9a3412;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 11px;
-    border-radius: 9999px;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    line-height: 1.3;
-  }
-  .tgka-v586-year-btn:hover {
-    background: #ffedd5;
-  }
-  .tgka-v586-year-btn.active {
-    background: #ea580c;
-    color: #ffffff;
-    border-color: #ea580c;
-    box-shadow: 0 2px 6px rgba(234, 88, 12, 0.28);
-  }
-  .tgka-v586-clickable-badge {
+  .tgka-v587-year-badge {
     cursor: pointer !important;
-    transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+    transition: all 0.15s ease !important;
   }
-  .tgka-v586-clickable-badge:hover {
+  .tgka-v587-year-badge:hover {
+    filter: brightness(0.95);
     transform: translateY(-1px);
-    box-shadow: 0 2px 5px rgba(234, 88, 12, 0.22);
   }
 </style>
 </head>
@@ -399,7 +352,7 @@
           </div>
           <div id="sync-status-line" class="text-[11px] text-orange-100 flex items-center gap-1.5 mt-0.5 truncate">
             <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0"></span>
-            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v5.8.6.6.5.4.3.2.1)</span>
+            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v5.8.7)</span>
           </div>
         </div>
       </div>
@@ -950,7 +903,7 @@
     </div>
     <div class="tgka-sheet-body space-y-3">
       <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11.5px] text-emerald-900">
-        <strong>✓ Chế độ ghi từng dòng an toàn (v5.8.6.6.5.4.3.2.1):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
+        <strong>✓ Chế độ ghi từng dòng an toàn (v5.8.7):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-600 mb-1">Đường dẫn Web App Google Apps Script (/exec)</label>
@@ -1232,7 +1185,7 @@ async function sendApiAction(payloadObj, queueIfFailed = true) {
       if (data.token) { state.lastSyncToken = String(data.token); localStorage.setItem('tgka_sync_token_v4', state.lastSyncToken); }
       if (data.eventText) { state.lastEventText = String(data.eventText); localStorage.setItem('tgka_last_event_text_v4', state.lastEventText); }
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.8.6.6.5.4.3.2.1)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.8.7)';
       return data;
     }
     throw new Error((data && data.error) || 'Server rejected');
@@ -1394,7 +1347,7 @@ async function syncFromSheets(silent = false, pingEventText = '') {
       if (data.permissions) state.permissions = Object.assign({}, DEFAULT_PERMS, data.permissions);
       saveLocalState(); renderDashboard(); if (state.activeReport) renderActiveReport();
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.8.6.6.5.4.3.2.1)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.8.7)';
       playVietinBankChime();
       if (!silent) showToast(`Đã đồng bộ ${state.transactions.length} giao dịch & ${state.projects.length} CT`);
       else if (actualEventText) {
@@ -5608,9 +5561,9 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
                 })
               });
             }).then(function() {
-              console.log('[TGKA v4.5] Đã gọi deleteTransaction & batchUpsertTransactions thành công.');
+              console.log('[TGKA v5.8.7] Đã gọi deleteTransaction & batchUpsertTransactions thành công.');
             }).catch(function(err) {
-              console.error('[TGKA v4.5] Lỗi đồng bộ tách quyết toán:', err);
+              console.error('[TGKA v5.8.7] Lỗi đồng bộ tách quyết toán:', err);
             });
           }
 
@@ -5775,12 +5728,14 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
 
 
-<script id="tgka-v586-master-patch">
-(function installV586MasterPatch() {
+
+
+<script id="tgka-v587-master-patch">
+(function installV587MasterPatch() {
   // =========================================================================
   // PHẦN 1: ĐỒNG BỘ 2 CHIỀU CHUẨN HÓA (CHỐNG TRÙNG HĐ & TỰ XÓA PHIẾU GỐC)
   // =========================================================================
-  var capturedGasUrl = localStorage.getItem('tgka_v586_gas_url') || '';
+  var capturedGasUrl = localStorage.getItem('tgka_v587_gas_url') || '';
   var sheetsPartnersCache = [];
   var sheetsTransactionsCache = [];
   var knownTxMap = {};
@@ -5792,7 +5747,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     var u = typeof resource === 'string' ? resource : (resource && resource.url);
     if (u && u.indexOf('script.google.com/macros/s/') !== -1) {
       capturedGasUrl = u.split('?')[0].trim();
-      localStorage.setItem('tgka_v586_gas_url', capturedGasUrl);
+      localStorage.setItem('tgka_v587_gas_url', capturedGasUrl);
     }
     var p = origFetch.apply(this, arguments);
     if (u && u.indexOf('script.google.com/macros/s/') !== -1) {
@@ -5816,7 +5771,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
   function getGasUrl() {
     if (capturedGasUrl) return capturedGasUrl;
-    var keys = ['tgka_v586_gas_url', 'tgka_v585_gas_url', 'tgka_v584_gas_url', 'tgka_v583_gas_url'];
+    var keys = ['tgka_v587_gas_url', 'tgka_v586_gas_url', 'tgka_v585_gas_url', 'tgka_v584_gas_url'];
     for (var k = 0; k < keys.length; k++) {
       var v = localStorage.getItem(keys[k]);
       if (v && v.indexOf('script.google.com') !== -1) return v.trim();
@@ -5830,10 +5785,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }
 
   function showSyncToast(msg, isErr) {
-    var old = document.getElementById('tgka-v586-toast');
+    var old = document.getElementById('tgka-v587-toast');
     if (old) old.remove();
     var div = document.createElement('div');
-    div.id = 'tgka-v586-toast';
+    div.id = 'tgka-v587-toast';
     div.textContent = msg;
     div.style.cssText = 'position:fixed;bottom:16px;left:14px;right:14px;max-width:440px;z-index:99999;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,0.28);background:' + (isErr ? '#dc2626' : '#16a34a') + ';';
     document.body.appendChild(div);
@@ -6169,24 +6124,36 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }
 
   // =========================================================================
-  // PHẦN 2: LỌC THEO NĂM GỌN GÀNG, KHOA HỌC TRONG BÁO CÁO CÔNG NỢ ĐỐI TÁC
+  // PHẦN 2: KẾT NỐI THẺ NĂM TRÊN ĐỐI TÁC VỚI Ô LỌC NĂM GỐC CỦA HỆ THỐNG
   // =========================================================================
-  var selectedReportYear = 'ALL';
-
-  function formatVnd(num) {
-    return Math.round(Number(num) || 0).toLocaleString('vi-VN') + ' ₫';
+  function setNativeSelectValue(selectEl, targetYear) {
+    if (!selectEl) return false;
+    var matchedVal = null;
+    for (var i = 0; i < selectEl.options.length; i++) {
+      var opt = selectEl.options[i];
+      var optText = String(opt.text || '').trim();
+      var optVal = String(opt.value || '').trim();
+      if (targetYear === 'ALL') {
+        if (optText.indexOf('Tất cả năm') === 0 || optVal === 'ALL' || optVal === '') {
+          matchedVal = opt.value;
+          break;
+        }
+      } else if (optText.indexOf(targetYear) === 0 || optVal === targetYear) {
+        matchedVal = opt.value;
+        break;
+      }
+    }
+    if (matchedVal !== null) {
+      // Dùng native setter để bộ khung giao diện nhận biết thay đổi ngay lập tức
+      var nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+      nativeSetter.call(selectEl, matchedVal);
+      selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    }
+    return false;
   }
 
-  function parseVndNumber(str) {
-    if (!str) return 0;
-    var s = String(str).trim();
-    if (s.indexOf('Chưa chốt') !== -1 || s === '—' || s === '-') return 0;
-    var digits = s.replace(/[^\d]/g, '');
-    return digits ? Number(digits) : 0;
-  }
-
-  function applyPartnerReportYearFilter() {
-    // Tìm hộp thoại Báo Cáo Công Nợ Đối Tác đang mở
+  function bindReportYearBadges() {
     var reportHeader = null;
     var allEls = document.querySelectorAll('h1, h2, h3, div, span');
     for (var i = 0; i < allEls.length; i++) {
@@ -6195,217 +6162,69 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
         break;
       }
     }
-    if (!reportHeader) {
-      selectedReportYear = 'ALL';
-      return;
-    }
+    if (!reportHeader) return;
 
     var modalBox = reportHeader.closest('[class*="rounded-2xl"], [class*="rounded-3xl"], [class*="bg-white"], [class*="fixed"]');
     if (!modalBox) return;
 
-    // Thu thập tất cả các năm xuất hiện trong báo cáo (từ thẻ "Năm 2026: Nợ..." hoặc cột NĂM)
-    var yearsSet = {};
-    var badgeNodes = modalBox.querySelectorAll('span, div, button');
-    badgeNodes.forEach(function(el) {
+    // Tìm ô select "Tất cả năm (6)" có sẵn bên trong Báo Cáo Công Nợ Đối Tác
+    var yearSelect = null;
+    modalBox.querySelectorAll('select').forEach(function(sel) {
+      var firstOpt = sel.options && sel.options[0] ? sel.options[0].text : '';
+      if (firstOpt.indexOf('Tất cả năm') !== -1 || /^20\d{2}/.test(firstOpt.trim())) {
+        yearSelect = sel;
+      }
+    });
+    if (!yearSelect) return;
+
+    // Thêm nút nhanh "Tất cả năm" cạnh ô select khi đang chọn riêng 1 năm
+    var currentOptText = yearSelect.options[yearSelect.selectedIndex] ? yearSelect.options[yearSelect.selectedIndex].text : '';
+    var isFilteredYear = currentOptText.indexOf('Tất cả năm') === -1;
+    var resetBtn = document.getElementById('tgka-v587-reset-year-btn');
+    if (isFilteredYear) {
+      if (!resetBtn) {
+        resetBtn = document.createElement('button');
+        resetBtn.id = 'tgka-v587-reset-year-btn';
+        resetBtn.type = 'button';
+        resetBtn.textContent = '↺ Tất cả năm';
+        resetBtn.style.cssText = 'margin-left:6px;padding:4px 10px;border-radius:9999px;background:#ea580c;color:#fff;font-size:11.5px;font-weight:700;border:none;cursor:pointer;white-space:nowrap;';
+        resetBtn.onclick = function(ev) {
+          ev.stopPropagation();
+          setNativeSelectValue(yearSelect, 'ALL');
+        };
+        if (yearSelect.parentElement) {
+          yearSelect.parentElement.style.display = 'flex';
+          yearSelect.parentElement.style.alignItems = 'center';
+          yearSelect.parentElement.appendChild(resetBtn);
+        }
+      }
+    } else if (resetBtn) {
+      resetBtn.remove();
+    }
+
+    // Gắn sự kiện click trực tiếp lên các viên thuốc "Năm 2026: Nợ ...", "Năm 2025: Nợ ..."
+    modalBox.querySelectorAll('span, div, button').forEach(function(el) {
       if (el.children.length > 1) return;
       var txt = (el.textContent || '').trim();
       var m = txt.match(/^Năm\s+(20\d{2})\s*:/);
       if (m) {
-        yearsSet[m[1]] = true;
-        el.classList.add('tgka-v586-clickable-badge');
-        if (!el.dataset.tgkaYearBound) {
-          el.dataset.tgkaYearBound = '1';
+        el.classList.add('tgka-v587-year-badge');
+        if (!el.dataset.v587Bound) {
+          el.dataset.v587Bound = '1';
           el.addEventListener('click', function(ev) {
+            // Chặn nổi bọt để không làm thu gọn thẻ đối tác khi bấm vào năm
+            ev.preventDefault();
             ev.stopPropagation();
-            selectedReportYear = (selectedReportYear === m[1]) ? 'ALL' : m[1];
-            applyPartnerReportYearFilter();
-          });
-        }
-      }
-    });
-
-    var availableYears = Object.keys(yearsSet).sort(function(a, b) { return Number(b) - Number(a); });
-    if (availableYears.length === 0) return;
-
-    // Chèn thanh lọc theo năm gọn gàng ngay dưới hàng nút "Lưu Ảnh A4 | Xuất Excel | Xuất PDF"
-    var exportBtn = null;
-    modalBox.querySelectorAll('button').forEach(function(b) {
-      if ((b.textContent || '').indexOf('Xuất Excel') !== -1) exportBtn = b;
-    });
-
-    if (exportBtn && exportBtn.parentElement) {
-      var bar = document.getElementById('tgka-v586-year-bar');
-      if (!bar) {
-        bar = document.createElement('div');
-        bar.id = 'tgka-v586-year-bar';
-        exportBtn.parentElement.insertAdjacentElement('afterend', bar);
-      }
-
-      // Cập nhật danh sách nút năm nếu thay đổi
-      var expectedSig = ['ALL'].concat(availableYears).join(',') + '|' + selectedReportYear;
-      if (bar.dataset.sig !== expectedSig) {
-        bar.dataset.sig = expectedSig;
-        bar.innerHTML = '';
-
-        var lbl = document.createElement('span');
-        lbl.className = 'tgka-v586-year-label';
-        lbl.textContent = '📅 Niên độ:';
-        bar.appendChild(lbl);
-
-        var allBtn = document.createElement('button');
-        allBtn.type = 'button';
-        allBtn.className = 'tgka-v586-year-btn' + (selectedReportYear === 'ALL' ? ' active' : '');
-        allBtn.textContent = 'Tất cả năm';
-        allBtn.onclick = function() {
-          selectedReportYear = 'ALL';
-          applyPartnerReportYearFilter();
-        };
-        bar.appendChild(allBtn);
-
-        availableYears.forEach(function(yr) {
-          var yBtn = document.createElement('button');
-          yBtn.type = 'button';
-          yBtn.className = 'tgka-v586-year-btn' + (selectedReportYear === yr ? ' active' : '');
-          yBtn.textContent = 'Năm ' + yr;
-          yBtn.onclick = function() {
-            selectedReportYear = (selectedReportYear === yr) ? 'ALL' : yr;
-            applyPartnerReportYearFilter();
-          };
-          bar.appendChild(yBtn);
-        });
-      }
-    }
-
-    // Cập nhật dòng phụ đề "Phạm vi lọc: ..." trên tiêu đề cam
-    modalBox.querySelectorAll('div, p, span').forEach(function(el) {
-      if (el.children.length === 0) {
-        var t = (el.textContent || '').trim();
-        if (t.indexOf('Phạm vi lọc:') === 0) {
-          var targetSub = (selectedReportYear === 'ALL') ? 'Phạm vi lọc: Toàn bộ 2025–2026+' : ('Phạm vi lọc: Riêng Năm ' + selectedReportYear);
-          if (t !== targetSub) el.textContent = targetSub;
-        }
-      }
-    });
-
-    // Tìm các thẻ đối tác bên trong danh sách báo cáo
-    var partnerCards = [];
-    modalBox.querySelectorAll('div').forEach(function(card) {
-      var txt = card.innerText || '';
-      if (txt.indexOf('HĐ đã chốt:') !== -1 && txt.indexOf('Đã trả:') !== -1 && card.querySelectorAll('div').length < 60) {
-        // Loại trừ container tổng bao ngoài cùng
-        var nestedCards = card.querySelectorAll('[data-tgka-partner-card="1"]');
-        if (nestedCards.length === 0) {
-          card.dataset.tgkaPartnerCard = '1';
-          partnerCards.push(card);
-        }
-      }
-    });
-
-    // Lấy lại danh sách card chính xác từ attribute đã gắn
-    partnerCards = Array.from(modalBox.querySelectorAll('[data-tgka-partner-card="1"]'));
-    var grandContract = 0;
-    var grandPaid = 0;
-    var grandDebt = 0;
-
-    partnerCards.forEach(function(card) {
-      // Lưu snapshot số liệu gốc của thẻ đối tác nếu chưa lưu
-      var contractEl = null, paidEl = null, debtEl = null;
-      card.querySelectorAll('div, span').forEach(function(el) {
-        var t = (el.textContent || '').trim();
-        if (t.indexOf('HĐ đã chốt:') === 0 && el.children.length <= 1) contractEl = el;
-        if (t.indexOf('Đã trả:') === 0 && el.children.length <= 1) paidEl = el;
-        if (t.indexOf('Nợ:') === 0 && el.children.length <= 1) debtEl = el;
-      });
-
-      if (contractEl && !contractEl.dataset.origHtml) contractEl.dataset.origHtml = contractEl.innerHTML;
-      if (paidEl && !paidEl.dataset.origHtml) paidEl.dataset.origHtml = paidEl.innerHTML;
-      if (debtEl && !debtEl.dataset.origHtml) debtEl.dataset.origHtml = debtEl.innerHTML;
-
-      // Tìm các dòng chi tiết công trình theo từng năm bên trong card (hàng bắt đầu bằng 202x)
-      var projectRows = [];
-      card.querySelectorAll('div').forEach(function(r) {
-        if (r.children.length >= 3 && r.children.length <= 6) {
-          var firstCol = (r.children[0].textContent || '').trim();
-          if (/^20\d{2}$/.test(firstCol)) {
-            projectRows.push({ el: r, year: firstCol });
-          }
-        }
-      });
-
-      // Kiểm tra đối tác này có thẻ badge "Năm XXXX:" nào không
-      var cardYears = {};
-      card.querySelectorAll('span, div, button').forEach(function(el) {
-        if (el.children.length <= 1) {
-          var m = (el.textContent || '').trim().match(/^Năm\s+(20\d{2})\s*:/);
-          if (m) cardYears[m[1]] = true;
-        }
-      });
-      projectRows.forEach(function(pr) { cardYears[pr.year] = true; });
-
-      if (selectedReportYear === 'ALL') {
-        card.style.display = '';
-        projectRows.forEach(function(pr) { pr.el.style.display = ''; });
-        if (contractEl && contractEl.dataset.origHtml) contractEl.innerHTML = contractEl.dataset.origHtml;
-        if (paidEl && paidEl.dataset.origHtml) paidEl.innerHTML = paidEl.dataset.origHtml;
-        if (debtEl && debtEl.dataset.origHtml) debtEl.innerHTML = debtEl.dataset.origHtml;
-        return;
-      }
-
-      // Nếu đối tác không có dữ liệu trong năm đang chọn -> ẩn card đối tác
-      if (!cardYears[selectedReportYear]) {
-        card.style.display = 'none';
-        return;
-      }
-
-      card.style.display = '';
-      var yrContract = 0, yrPaid = 0, yrDebt = 0;
-
-      projectRows.forEach(function(pr) {
-        if (pr.year === selectedReportYear) {
-          pr.el.style.display = '';
-          // Đọc 3 cột số tiền cuối hàng: Giá trị HĐ | Đã trả | Còn nợ
-          var cols = pr.el.children;
-          if (cols.length >= 4) {
-            var cVal = parseVndNumber(cols[cols.length - 3].textContent);
-            var pVal = parseVndNumber(cols[cols.length - 2].textContent);
-            var dVal = parseVndNumber(cols[cols.length - 1].textContent);
-            yrContract += cVal;
-            yrPaid += pVal;
-            if (dVal > 0) yrDebt += dVal;
-          }
-        } else {
-          pr.el.style.display = 'none';
-        }
-      });
-
-      // Nếu card đang thu gọn (chưa xổ danh sách công trình) -> lấy số nợ từ badge "Năm XXXX: Nợ ..."
-      if (projectRows.length === 0) {
-        card.querySelectorAll('span, div, button').forEach(function(el) {
-          if (el.children.length <= 1) {
-            var bTxt = (el.textContent || '').trim();
-            if (bTxt.indexOf('Năm ' + selectedReportYear + ':') === 0) {
-              var trMatch = bTxt.match(/Nợ\s+([\d.,]+)\s*tr/i);
-              var dMatch = bTxt.match(/Nợ\s+([\d.,]+)\s*đ/i);
-              if (trMatch) yrDebt = Math.round(Number(trMatch[1].replace(/\./g, '').replace(',', '.')) * 1000000);
-              else if (dMatch) yrDebt = Number(dMatch[1].replace(/[^\d]/g, ''));
+            var targetYr = m[1];
+            var curText = yearSelect.options[yearSelect.selectedIndex] ? yearSelect.options[yearSelect.selectedIndex].text : '';
+            if (curText.indexOf(targetYr) === 0) {
+              setNativeSelectValue(yearSelect, 'ALL');
+            } else {
+              setNativeSelectValue(yearSelect, targetYr);
             }
-          }
-        });
+          }, true);
+        }
       }
-
-      if (contractEl && projectRows.length > 0) {
-        contractEl.innerHTML = 'HĐ đã chốt (' + selectedReportYear + '): <strong style="color:#111827">' + formatVnd(yrContract) + '</strong>';
-      }
-      if (paidEl && projectRows.length > 0) {
-        paidEl.innerHTML = 'Đã trả (' + selectedReportYear + '): <strong style="color:#059669">' + formatVnd(yrPaid) + '</strong>';
-      }
-      if (debtEl) {
-        debtEl.innerHTML = 'Nợ (' + selectedReportYear + '): <strong style="color:' + (yrDebt > 0 ? '#ea580c' : '#6b7280') + '">' + formatVnd(yrDebt) + '</strong>';
-      }
-
-      grandContract += yrContract;
-      grandPaid += yrPaid;
-      grandDebt += yrDebt;
     });
   }
 
@@ -6413,23 +6232,23 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     document.querySelectorAll('select').forEach(function(sel) {
       var txt = (sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : '';
       if ((/^20\d{2}$/.test(txt.trim()) || txt.trim() === 'Tất cả năm') && sel.getBoundingClientRect().top < 95) {
-        sel.classList.add('tgka-v586-pill-equal');
+        sel.classList.add('tgka-v587-pill-equal');
       }
     });
     document.querySelectorAll('button').forEach(function(btn) {
       var t = (btn.textContent || '').trim();
       if ((t === 'Đồng bộ' || t.indexOf('Đồng bộ') !== -1 || /^20\d{2}/.test(t)) && btn.getBoundingClientRect().top < 95) {
-        btn.classList.add('tgka-v586-pill-equal');
+        btn.classList.add('tgka-v587-pill-equal');
       }
       if (t.indexOf('Xác Nhận & Lưu') !== -1 || t.indexOf('Xác Nhận Tách') !== -1) {
         var modalContainer = btn.closest('[class*="rounded-2xl"], [class*="rounded-3xl"], [class*="bg-white"]');
         if (modalContainer && modalContainer.offsetHeight > 300) {
-          modalContainer.classList.add('tgka-v586-settlement-modal');
+          modalContainer.classList.add('tgka-v587-settlement-modal');
           var footerBox = btn.parentElement;
           if (footerBox && footerBox !== modalContainer) {
-            footerBox.classList.add('tgka-v586-settlement-footer');
+            footerBox.classList.add('tgka-v587-settlement-footer');
             var prevList = footerBox.previousElementSibling;
-            if (prevList) prevList.classList.add('tgka-v586-settlement-scroll');
+            if (prevList) prevList.classList.add('tgka-v587-settlement-scroll');
           }
         }
       }
@@ -6450,14 +6269,14 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       }
     }
     setTimeout(applyGentleMobilePolish, 120);
-    setTimeout(applyPartnerReportYearFilter, 150);
+    setTimeout(bindReportYearBadges, 120);
   }, true);
 
   setTimeout(ensureSheetsBaselineLoaded, 800);
   setTimeout(applyGentleMobilePolish, 400);
   setInterval(applyGentleMobilePolish, 1500);
-  setTimeout(applyPartnerReportYearFilter, 500);
-  setInterval(applyPartnerReportYearFilter, 1200);
+  setTimeout(bindReportYearBadges, 400);
+  setInterval(bindReportYearBadges, 1000);
   setTimeout(scanStorages, 500);
   setInterval(scanStorages, 1500);
 })();
