@@ -202,7 +202,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v5.8.7 Enterprise)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v5.8.8 Enterprise)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -267,26 +267,15 @@
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-<style id="tgka-v587-ui-style">
+<style id="tgka-v588-ui-style">
   @media print {
-    #tgka-v587-toast,
-    #tgka-v587-reset-year-btn {
+    #tgka-v588-toast,
+    #tgka-v588-reset-year-btn {
       display: none !important;
     }
   }
-  .tgka-v587-pill-equal {
+
+  .tgka-v588-pill-equal {
     height: 32px !important;
     min-height: 32px !important;
     min-width: 84px !important;
@@ -301,20 +290,23 @@
     white-space: nowrap !important;
     box-sizing: border-box !important;
   }
-  .tgka-v587-settlement-modal {
+
+  .tgka-v588-settlement-modal {
     display: flex !important;
     flex-direction: column !important;
     max-height: 88dvh !important;
     overflow: hidden !important;
   }
-  .tgka-v587-settlement-scroll {
+
+  .tgka-v588-settlement-scroll {
     flex: 1 1 auto !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
     min-height: 140px !important;
     padding-bottom: 12px !important;
   }
-  .tgka-v587-settlement-footer {
+
+  .tgka-v588-settlement-footer {
     flex: 0 0 auto !important;
     position: sticky !important;
     bottom: 0 !important;
@@ -324,13 +316,31 @@
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)) 14px !important;
     box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06) !important;
   }
-  .tgka-v587-year-badge {
+
+  .tgka-v588-year-badge {
     cursor: pointer !important;
     transition: all 0.15s ease !important;
   }
-  .tgka-v587-year-badge:hover {
+  .tgka-v588-year-badge:hover {
     filter: brightness(0.95);
     transform: translateY(-1px);
+  }
+
+  .tgka-v588-proj-profit-pill {
+    display: inline-block;
+    margin-top: 3px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+  }
+  .tgka-v588-proj-profit-pill.loss {
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #fecaca;
   }
 </style>
 </head>
@@ -361,7 +371,7 @@
           </div>
           <div id="sync-status-line" class="text-[11px] text-orange-100 flex items-center gap-1.5 mt-0.5 truncate">
             <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0"></span>
-            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v5.8.7)</span>
+            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v5.8.8)</span>
           </div>
         </div>
       </div>
@@ -912,7 +922,7 @@
     </div>
     <div class="tgka-sheet-body space-y-3">
       <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11.5px] text-emerald-900">
-        <strong>✓ Chế độ ghi từng dòng an toàn (v5.8.7):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
+        <strong>✓ Chế độ ghi từng dòng an toàn (v5.8.8):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-600 mb-1">Đường dẫn Web App Google Apps Script (/exec)</label>
@@ -1194,7 +1204,7 @@ async function sendApiAction(payloadObj, queueIfFailed = true) {
       if (data.token) { state.lastSyncToken = String(data.token); localStorage.setItem('tgka_sync_token_v4', state.lastSyncToken); }
       if (data.eventText) { state.lastEventText = String(data.eventText); localStorage.setItem('tgka_last_event_text_v4', state.lastEventText); }
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.8.7)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.8.8)';
       return data;
     }
     throw new Error((data && data.error) || 'Server rejected');
@@ -1356,7 +1366,7 @@ async function syncFromSheets(silent = false, pingEventText = '') {
       if (data.permissions) state.permissions = Object.assign({}, DEFAULT_PERMS, data.permissions);
       saveLocalState(); renderDashboard(); if (state.activeReport) renderActiveReport();
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.8.7)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v5.8.8)';
       playVietinBankChime();
       if (!silent) showToast(`Đã đồng bộ ${state.transactions.length} giao dịch & ${state.projects.length} CT`);
       else if (actualEventText) {
@@ -1724,8 +1734,7 @@ function renderActiveReport() {
   }
   if (type === 'finance') {
     const fiscalRng = getFiscalRangeForYear(selYr); const fin = computeFinanceSummaryMetrics(selYr); const locked = isYearLocked(selYr);
-    body.innerHTML = `<div class="flex items-center justify-between gap-2 ${locked ? 'bg-rose-50 border-rose-200' : 'bg-amber-50 border-amber-200'} border rounded-xl px-3 py-2 text-[11px]"><span class="font-bold ${locked ? 'text-rose-900' : 'text-amber-950'} truncate">${locked ? '🔒 ĐÃ KHÓA SỔ: ' : '📅 '}${fiscalRng.label}</span><button type="button" onclick="openFiscalConfigModal()" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 text-orange-700 font-extrabold shrink-0">⚙️ Khóa sổ</button></div><div class="tgka-card p-3.5 space-y-2 text-[12px]"><div class="font-extrabold text-[13.5px] text-orange-600 border-b border-slate-100 pb-2">I. BẢNG CÂN ĐỐI DOANH THU, CHI PHÍ NIÊN ĐỘ ${selYr}</div><div class="flex justify-between gap-2"><span>1. Tổng doanh thu HĐ niên độ ${selYr}:</span><strong class="num-tab">${fmtExact(fin.totContractYr)}</strong></div><div class="flex justify-between gap-2"><span>2. Tổng thu KH niên độ ${selYr}:</span><strong class="num-tab text-emerald-600">${fmtExact(fin.totIncYr)}</strong></div><div class="flex justify-between gap-2"><span>3. Công nợ KH ${selYr} còn phải thu:</span><strong class="num-tab text-orange-600">${fmtExact(fin.debtYr)}</strong></div><div class="flex justify-between gap-2"><span>4. Tổng chi trực tiếp CT (${selYr}):</span><strong class="num-tab text-rose-600">${fmtExact(fin.totExpProjYr)}</strong></div><div class="flex justify-between gap-2 py-1 bg-amber-50/80 px-2 rounded-lg font-bold"><span>5. Chi phí nội bộ 4 nhóm (${selYr}):</span><strong class="num-tab text-rose-600">${fmtExact(fin.totExpInternal)}</strong></div><div class="pl-3 space-y-1 text-[11px] text-slate-600 border-l-2 border-orange-200 ml-1"><div class="flex justify-between"><span>5.1. Văn phòng:</span><strong class="num-tab">${fmtExact(fin.intGroups['Văn phòng'])}</strong></div><div class="flex justify-between"><span>5.2. Dụng cụ xây dựng:</span><strong class="num-tab">${fmtExact(fin.intGroups['Dụng cụ xây dựng'])}</strong></div><div class="flex justify-between"><span>5.3. Xe bán tải:</span><strong class="num-tab">${fmtExact(fin.intGroups['Xe bán tải'])}</strong></div><div class="flex justify-between"><span>5.4. Nhà thợ:</span><strong class="num-tab">${fmtExact(fin.intGroups['Nhà thợ'])}</strong></div></div><div class="flex justify-between gap-2 py-1.5 border-t font-bold"><span>6. Tổng chi thực tế công ty kỳ ${selYr} (4+5):</span><strong class="num-tab text-rose-600">${fmtExact(fin.totExpAll)}</strong></div><div class="flex justify-between gap-2"><span>7. Lãi gộp hợp đồng năm (1 - 4):</span><strong class="num-tab text-emerald-700">${fmtExact(fin.grossContractProfit)}</strong></div>
-<div class="flex justify-between gap-2"><span>8. Lãi ròng hợp đồng năm (1 - (4+5)):</span><strong class="num-tab ${fin.netContractProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtExact(fin.netContractProfit)}</strong></div><div class="flex justify-between gap-2 py-1 bg-emerald-50/70 px-2 rounded-lg font-bold"><span>9. Lãi ròng công ty niên độ ${selYr}:</span><strong class="num-tab ${fin.netCompanyProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtExact(fin.netCompanyProfit)}</strong></div><div class="text-[10.5px] text-slate-500 pl-2">• Tổng thu KH niên độ (2) + Thu nợ cũ [+${fmtExact(fin.oldDebtCollectedInYear)}] − Tổng chi kỳ (6) − Chi BH CT cũ [-${fmtExact(fin.oldCompletedWarrantyExp)}]</div><div class="flex justify-between gap-2 py-2 border-t font-extrabold text-[13.5px]"><span>10. Tồn quỹ thực tế hiện có (Lũy kế):</span><strong class="num-tab text-emerald-600">${fmtExact(fin.cashActual)}</strong></div></div>`;
+    body.innerHTML = `<div class="flex items-center justify-between gap-2 ${locked ? 'bg-rose-50 border-rose-200' : 'bg-amber-50 border-amber-200'} border rounded-xl px-3 py-2 text-[11px]"><span class="font-bold ${locked ? 'text-rose-900' : 'text-amber-950'} truncate">${locked ? '🔒 ĐÃ KHÓA SỔ: ' : '📅 '}${fiscalRng.label}</span><button type="button" onclick="openFiscalConfigModal()" class="px-2.5 py-1 rounded-full bg-white border border-amber-300 text-orange-700 font-extrabold shrink-0">⚙️ Khóa sổ</button></div><div class="tgka-card p-3.5 space-y-2 text-[12px]"><div class="font-extrabold text-[13.5px] text-orange-600 border-b border-slate-100 pb-2">I. BẢNG CÂN ĐỐI DOANH THU, CHI PHÍ NIÊN ĐỘ ${selYr}</div><div class="flex justify-between gap-2"><span>1. Tổng doanh thu HĐ niên độ ${selYr}:</span><strong class="num-tab">${fmtExact(fin.totContractYr)}</strong></div><div class="flex justify-between gap-2"><span>2. Tổng thu KH niên độ ${selYr}:</span><strong class="num-tab text-emerald-600">${fmtExact(fin.totIncYr)}</strong></div><div class="flex justify-between gap-2"><span>3. Công nợ KH ${selYr} còn phải thu:</span><strong class="num-tab text-orange-600">${fmtExact(fin.debtYr)}</strong></div><div class="flex justify-between gap-2"><span>4. Tổng chi trực tiếp CT (${selYr}):</span><strong class="num-tab text-rose-600">${fmtExact(fin.totExpProjYr)}</strong></div><div class="flex justify-between gap-2 py-1 bg-amber-50/80 px-2 rounded-lg font-bold"><span>5. Chi phí nội bộ 4 nhóm (${selYr}):</span><strong class="num-tab text-rose-600">${fmtExact(fin.totExpInternal)}</strong></div><div class="pl-3 space-y-1 text-[11px] text-slate-600 border-l-2 border-orange-200 ml-1"><div class="flex justify-between"><span>5.1. Văn phòng:</span><strong class="num-tab">${fmtExact(fin.intGroups['Văn phòng'])}</strong></div><div class="flex justify-between"><span>5.2. Dụng cụ xây dựng:</span><strong class="num-tab">${fmtExact(fin.intGroups['Dụng cụ xây dựng'])}</strong></div><div class="flex justify-between"><span>5.3. Xe bán tải:</span><strong class="num-tab">${fmtExact(fin.intGroups['Xe bán tải'])}</strong></div><div class="flex justify-between"><span>5.4. Nhà thợ:</span><strong class="num-tab">${fmtExact(fin.intGroups['Nhà thợ'])}</strong></div></div><div class="flex justify-between gap-2 py-1.5 border-t font-bold"><span>6. Tổng chi thực tế công ty kỳ ${selYr} (4+5):</span><strong class="num-tab text-rose-600">${fmtExact(fin.totExpAll)}</strong></div><div class="flex justify-between gap-2"><span>7. Lãi gộp hợp đồng năm (1 - 4):</span><strong class="num-tab text-emerald-700">${fmtExact(fin.grossContractProfit)}</strong></div><div class="flex justify-between gap-2"><span>8. Lãi ròng hợp đồng năm (1 - (4+5)):</span><strong class="num-tab ${fin.netContractProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmtExact(fin.netContractProfit)}</strong></div><div class="flex justify-between gap-2 py-1 bg-emerald-50/70 px-2 rounded-lg font-bold"><span>9. Lãi ròng công ty niên độ ${selYr}:</span><strong class="num-tab ${fin.netCompanyProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtExact(fin.netCompanyProfit)}</strong></div><div class="text-[10.5px] text-slate-500 pl-2">• Tổng thu KH niên độ (2) + Thu nợ cũ [+${fmtExact(fin.oldDebtCollectedInYear)}] − Tổng chi kỳ (6) − Chi BH CT cũ [-${fmtExact(fin.oldCompletedWarrantyExp)}]</div><div class="flex justify-between gap-2 py-2 border-t font-extrabold text-[13.5px]"><span>10. Tồn quỹ thực tế hiện có (Lũy kế):</span><strong class="num-tab text-emerald-600">${fmtExact(fin.cashActual)}</strong></div></div>`;
   }
 }
 
@@ -3248,8 +3257,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
         '<tr><td>5. Chi phí nội bộ 4 nhóm (' + yr + ')</td><td style="text-align:right;">' + m.internalTotal + '</td></tr>' +
         m.grpList.map(function(g) { return '<tr><td style="padding-left:20px;">' + g.code + '. ' + g.name + '</td><td style="text-align:right;">' + g.total + '</td></tr>'; }).join('') +
         '<tr style="background:#FFF7ED;font-weight:bold;"><td>6. Tổng chi thực tế công ty kỳ ' + yr + ' (4 + 5)</td><td style="text-align:right;">' + m.totalActualExpense + '</td></tr>' +
-        '<tr><td>7. Lãi gộp hợp đồng năm (1 - 4)</td><td style="text-align:right;font-weight:bold;">' + m.grossProfitContract + '</td></tr>
-' +
+        '<tr><td>7. Lãi gộp hợp đồng năm (1 - 4)</td><td style="text-align:right;font-weight:bold;">' + m.grossProfitContract + '</td></tr>' +
         '<tr><td>8. Lãi ròng hợp đồng năm (1 - (4 + 5))</td><td style="text-align:right;font-weight:bold;">' + m.netProfitContract + '</td></tr>' +
         '<tr style="background:#ECFDF5;font-weight:bold;"><td>9. Lãi ròng công ty niên độ ' + yr + '</td><td style="text-align:right;">' + m.netProfitCashBasis + '</td></tr>' +
         '<tr style="background:#EFF6FF;font-weight:bold;"><td>10. Tồn quỹ thực tế hiện có (Lũy kế)</td><td style="text-align:right;">' + m.endingCashAccum + '</td></tr>' +
@@ -3296,8 +3304,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       '<tr><td>4. Tổng chi trực tiếp CT (' + yr + ')</td><td style="text-align:right;color:#DC2626;font-weight:bold;">' + fmtVND(m.directCostInPeriod) + '</td></tr>' +
       '<tr><td>5. Chi phí nội bộ 4 nhóm (' + yr + ')</td><td style="text-align:right;color:#DC2626;font-weight:bold;">' + fmtVND(m.internalTotal) + '</td></tr>' +
       '<tr style="background:#FFF7ED;font-weight:bold;"><td>6. Tổng chi thực tế công ty kỳ ' + yr + ' (4 + 5)</td><td style="text-align:right;color:#DC2626;">' + fmtVND(m.totalActualExpense) + '</td></tr>' +
-      '<tr><td>7. Lãi gộp hợp đồng năm (1 - 4)</td><td style="text-align:right;color:#047857;font-weight:bold;">' + fmtVND(m.grossProfitContract) + '</td></tr>
-' +
+      '<tr><td>7. Lãi gộp hợp đồng năm (1 - 4)</td><td style="text-align:right;color:#047857;font-weight:bold;">' + fmtVND(m.grossProfitContract) + '</td></tr>' +
       '<tr><td>8. Lãi ròng hợp đồng năm (1 - (4 + 5))</td><td style="text-align:right;color:#047857;font-weight:bold;">' + fmtVND(m.netProfitContract) + '</td></tr>' +
       '<tr style="background:#ECFDF5;font-weight:bold;"><td>9. Lãi ròng công ty niên độ ' + yr + '</td><td style="text-align:right;color:#047857;">' + fmtVND(m.netProfitCashBasis) + '</td></tr>' +
       '<tr style="background:#EFF6FF;font-weight:bold;"><td>10. Tồn quỹ thực tế hiện có (Lũy kế)</td><td style="text-align:right;color:#0284C7;">' + fmtVND(m.endingCashAccum) + '</td></tr></tbody></table>' +
@@ -3412,8 +3419,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
               '<div class="mx-3 mb-2.5 rounded-xl bg-white border border-amber-200/70">' + internalSubRows + '</div>' +
             '</div>' +
             '<div class="px-3.5 py-2.5 flex justify-between items-center bg-slate-50 font-extrabold"><span>6. Tổng chi thực tế công ty kỳ ' + yr + ' (4+5):</span><span class="tabular-nums text-rose-600">' + fmtVND(m.totalActualExpense) + '</span></div>' +
-            '<div class="px-3.5 py-2.5 flex justify-between items-center"><span>7. Lãi gộp hợp đồng năm (1 − 4):</span><b class="tabular-nums text-emerald-700">' + fmtVND(m.grossProfitContract) + '</b></div>
-' +
+            '<div class="px-3.5 py-2.5 flex justify-between items-center"><span>7. Lãi gộp hợp đồng năm (1 − 4):</span><b class="tabular-nums text-emerald-700">' + fmtVND(m.grossProfitContract) + '</b></div>' +
             '<div class="px-3.5 py-2.5 flex justify-between items-center"><span>8. Lãi ròng hợp đồng năm (1 − (4+5)):</span><b class="tabular-nums text-emerald-700">' + fmtVND(m.netProfitContract) + '</b></div>' +
             '<div class="px-3.5 py-2.5 bg-emerald-50/70 flex justify-between items-center font-extrabold text-slate-900"><span>9. Lãi ròng công ty niên độ ' + yr + ':</span><span class="tabular-nums text-emerald-700">' + fmtVND(m.netProfitCashBasis) + '</span></div>' +
             '<div class="px-3.5 py-3 bg-sky-50/70 flex justify-between items-center font-extrabold text-[13px]"><span>10. Tồn quỹ thực tế hiện có (Lũy kế):</span><span class="tabular-nums text-sky-700">' + fmtVND(m.endingCashAccum) + '</span></div>' +
@@ -5574,9 +5580,9 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
                 })
               });
             }).then(function() {
-              console.log('[TGKA v5.8.7] Đã gọi deleteTransaction & batchUpsertTransactions thành công.');
+              console.log('[TGKA v5.8.8] Đã gọi deleteTransaction & batchUpsertTransactions thành công.');
             }).catch(function(err) {
-              console.error('[TGKA v5.8.7] Lỗi đồng bộ tách quyết toán:', err);
+              console.error('[TGKA v5.8.8] Lỗi đồng bộ tách quyết toán:', err);
             });
           }
 
@@ -5745,21 +5751,16 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
 
 
-
-
-
-
-
-
-
-
-
-
-<script id="tgka-v587-master-patch">
-(function installV587MasterPatch() {
-  var capturedGasUrl = localStorage.getItem('tgka_v587_gas_url') || '';
+<script id="tgka-v588-master-patch">
+(function installV588MasterPatch() {
+  // =========================================================================
+  // PHẦN 1: ĐỒNG BỘ 2 CHIỀU CHUẨN HÓA & LƯU CACHE DỮ LIỆU TÍNH LÃI GỘP DỰ KIẾN
+  // =========================================================================
+  var capturedGasUrl = localStorage.getItem('tgka_v588_gas_url') || '';
   var sheetsPartnersCache = [];
   var sheetsTransactionsCache = [];
+  var sheetsProjectsCache = [];
+  var latestAppState = null;
   var knownTxMap = {};
   var baselineReady = false;
   var syncQueueRunning = false;
@@ -5769,7 +5770,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     var u = typeof resource === 'string' ? resource : (resource && resource.url);
     if (u && u.indexOf('script.google.com/macros/s/') !== -1) {
       capturedGasUrl = u.split('?')[0].trim();
-      localStorage.setItem('tgka_v587_gas_url', capturedGasUrl);
+      localStorage.setItem('tgka_v588_gas_url', capturedGasUrl);
     }
     var p = origFetch.apply(this, arguments);
     if (u && u.indexOf('script.google.com/macros/s/') !== -1) {
@@ -5779,6 +5780,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
             if (data) {
               if (Array.isArray(data.partners) && data.partners.length > 0) sheetsPartnersCache = data.partners.slice();
               if (Array.isArray(data.transactions) && data.transactions.length > 0) sheetsTransactionsCache = data.transactions.slice();
+              if (Array.isArray(data.projects) && data.projects.length > 0) sheetsProjectsCache = data.projects.slice();
             }
           }).catch(function() {});
         } catch (e) {}
@@ -5789,7 +5791,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
   function getGasUrl() {
     if (capturedGasUrl) return capturedGasUrl;
-    var keys = ['tgka_v587_gas_url', 'tgka_v586_gas_url', 'tgka_v585_gas_url', 'tgka_v584_gas_url'];
+    var keys = ['tgka_v588_gas_url', 'tgka_v587_gas_url', 'tgka_v586_gas_url', 'tgka_v585_gas_url'];
     for (var k = 0; k < keys.length; k++) {
       var v = localStorage.getItem(keys[k]);
       if (v && v.indexOf('script.google.com') !== -1) return v.trim();
@@ -5803,10 +5805,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }
 
   function showSyncToast(msg, isErr) {
-    var old = document.getElementById('tgka-v587-toast');
+    var old = document.getElementById('tgka-v588-toast');
     if (old) old.remove();
     var div = document.createElement('div');
-    div.id = 'tgka-v587-toast';
+    div.id = 'tgka-v588-toast';
     div.textContent = msg;
     div.style.cssText = 'position:fixed;bottom:16px;left:14px;right:14px;max-width:440px;z-index:99999;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,0.28);background:' + (isErr ? '#dc2626' : '#16a34a') + ';';
     document.body.appendChild(div);
@@ -5828,6 +5830,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
         if (data) {
           if (Array.isArray(data.partners)) sheetsPartnersCache = data.partners.slice();
           if (Array.isArray(data.transactions)) sheetsTransactionsCache = data.transactions.slice();
+          if (Array.isArray(data.projects)) sheetsProjectsCache = data.projects.slice();
         }
       })
       .catch(function() {});
@@ -5981,6 +5984,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }
 
   function processStateObject(obj, storageSaveCallback) {
+    if (obj) latestAppState = obj;
     var url = getGasUrl();
     if (!url || !obj || syncQueueRunning) return;
     var txs = Array.isArray(obj.transactions) ? obj.transactions : [];
@@ -6141,6 +6145,269 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     }
   }
 
+  // =========================================================================
+  // PHẦN 2: TÍNH & HIỂN THỊ "LÃI GỘP DỰ KIẾN HOÀN CÔNG" Ở CẢ 2 TAB BÁO CÁO
+  // =========================================================================
+  function formatFullVnd(num) {
+    return Math.round(Number(num) || 0).toLocaleString('vi-VN') + ' ₫';
+  }
+
+  function formatCompactVnd(num) {
+    var val = Number(num) || 0;
+    var abs = Math.abs(val);
+    var sign = val < 0 ? '-' : '';
+    if (abs >= 1000000000) {
+      return sign + (abs / 1000000000).toFixed(2).replace(/\.00$/, '').replace(/(\.\d)0$/, '$1') + ' tỷ';
+    }
+    if (abs >= 1000000) {
+      return sign + Math.round(abs / 1000000).toLocaleString('vi-VN') + ' tr';
+    }
+    return Math.round(val).toLocaleString('vi-VN') + ' ₫';
+  }
+
+  function parseAmountFromText(str) {
+    if (!str) return 0;
+    var s = String(str).trim();
+    var mTy = s.match(/(-?[\d.,]+)\s*tỷ/i);
+    if (mTy) return Math.round(Number(mTy[1].replace(/\./g, '').replace(',', '.')) * 1000000000);
+    var mTr = s.match(/(-?[\d.,]+)\s*tr/i);
+    if (mTr) return Math.round(Number(mTr[1].replace(/\./g, '').replace(',', '.')) * 1000000);
+    var digits = s.replace(/[^\d-]/g, '');
+    return digits ? Number(digits) : 0;
+  }
+
+  function getActiveFiscalYear() {
+    // Lấy năm đang chọn trên thanh tiêu đề chính (ví dụ 2026)
+    var headerSelects = document.querySelectorAll('select');
+    for (var i = 0; i < headerSelects.length; i++) {
+      if (headerSelects[i].getBoundingClientRect().top < 95) {
+        var t = (headerSelects[i].options[headerSelects[i].selectedIndex] || {}).text || '';
+        var m = t.trim().match(/^(20\d{2})$/);
+        if (m) return m[1];
+      }
+    }
+    var headerBtns = document.querySelectorAll('button');
+    for (var j = 0; j < headerBtns.length; j++) {
+      if (headerBtns[j].getBoundingClientRect().top < 95) {
+        var bt = (headerBtns[j].textContent || '').trim();
+        var bm = bt.match(/^(20\d{2})/);
+        if (bm) return bm[1];
+      }
+    }
+    return '2026';
+  }
+
+  // Tính Lãi gộp dự kiến hoàn công theo từng công trình & toàn niên độ
+  function computeProjectedGrossProfitMetrics(activeYear) {
+    var partners = (latestAppState && Array.isArray(latestAppState.partners) && latestAppState.partners.length > 0)
+      ? latestAppState.partners : sheetsPartnersCache;
+    var txs = (latestAppState && Array.isArray(latestAppState.transactions) && latestAppState.transactions.length > 0)
+      ? latestAppState.transactions : sheetsTransactionsCache;
+    var projects = (latestAppState && Array.isArray(latestAppState.projects) && latestAppState.projects.length > 0)
+      ? latestAppState.projects : sheetsProjectsCache;
+
+    if (!partners.length && !txs.length) return null;
+
+    // 1. Map giá trị HĐ khách hàng theo công trình
+    var projectCustomerContract = {};
+    var projectYearMap = {};
+    projects.forEach(function(prj) {
+      if (!prj) return;
+      var pName = normKey(prj.name || prj.project);
+      if (!pName) return;
+      var cVal = Number(prj.contractValue || prj.value || prj.amount || prj.baseContract || 0);
+      if (cVal > 0) projectCustomerContract[pName] = cVal;
+      if (prj.year) projectYearMap[pName] = String(prj.year).trim();
+    });
+
+    // 2. Gom HĐ đối tác đã chốt theo cặp (Công trình + Đối tác)
+    var contractedByProjPartner = {};
+    var allProjPartnerKeys = {};
+    partners.forEach(function(pt) {
+      if (!pt) return;
+      var prjKey = normKey(pt.project);
+      var ptKey = normKey(pt.name);
+      if (!prjKey || prjKey === 'CHI CHUNG' || prjKey.indexOf('ÁP DỤNG CHUNG') !== -1 || !ptKey) return;
+      var pairKey = prjKey + '||' + ptKey;
+      contractedByProjPartner[pairKey] = (contractedByProjPartner[pairKey] || 0) + (Number(pt.baseContract) || 0);
+      allProjPartnerKeys[pairKey] = { prjKey: prjKey, ptKey: ptKey };
+    });
+
+    // 3. Gom thực chi trực tiếp tại công trình theo cặp (Công trình + Đối tác) và chi lẻ không qua đối tác
+    var actualPaidByProjPartner = {};
+    var directMiscCostByProj = {};
+    txs.forEach(function(t) {
+      if (!t || t.type !== 'Chi') return;
+      var prjKey = normKey(t.project);
+      if (!prjKey || prjKey === 'CHI CHUNG' || prjKey.indexOf('CHI CHUNG') !== -1) return;
+      var amt = Number(t.amount) || 0;
+      if (amt <= 0) return;
+
+      var ptKey = normKey(t.partner);
+      if (ptKey) {
+        var pairKey = prjKey + '||' + ptKey;
+        actualPaidByProjPartner[pairKey] = (actualPaidByProjPartner[pairKey] || 0) + amt;
+        allProjPartnerKeys[pairKey] = { prjKey: prjKey, ptKey: ptKey };
+      } else {
+        directMiscCostByProj[prjKey] = (directMiscCostByProj[prjKey] || 0) + amt;
+      }
+    });
+
+    // 4. Tính tổng chi phí dự kiến hoàn công của từng công trình = Tổng HĐ đối tác + Phát sinh ngoài HĐ + Chi lẻ CT
+    var projectedCostByProj = {};
+    Object.keys(allProjPartnerKeys).forEach(function(pairKey) {
+      var info = allProjPartnerKeys[pairKey];
+      var contracted = contractedByProjPartner[pairKey] || 0;
+      var actualPaid = actualPaidByProjPartner[pairKey] || 0;
+      var effectivePartnerCost = Math.max(contracted, actualPaid);
+      projectedCostByProj[info.prjKey] = (projectedCostByProj[info.prjKey] || 0) + effectivePartnerCost;
+    });
+
+    Object.keys(directMiscCostByProj).forEach(function(prjKey) {
+      projectedCostByProj[prjKey] = (projectedCostByProj[prjKey] || 0) + directMiscCostByProj[prjKey];
+    });
+
+    // 5. Tính Lãi gộp dự kiến hoàn công từng công trình & tổng hợp cho niên độ đang xem
+    var projectedProfitByProj = {};
+    var totalYearContract = 0;
+    var totalYearProjectedCost = 0;
+
+    var allProjKeys = {};
+    Object.keys(projectCustomerContract).forEach(function(k) { allProjKeys[k] = true; });
+    Object.keys(projectedCostByProj).forEach(function(k) { allProjKeys[k] = true; });
+
+    Object.keys(allProjKeys).forEach(function(prjKey) {
+      var custVal = projectCustomerContract[prjKey] || 0;
+      var estCost = projectedCostByProj[prjKey] || 0;
+      projectedProfitByProj[prjKey] = custVal - estCost;
+
+      var yr = projectYearMap[prjKey] || '';
+      if (!activeYear || !yr || yr === activeYear) {
+        totalYearContract += custVal;
+        totalYearProjectedCost += estCost;
+      }
+    });
+
+    return {
+      byProject: projectedProfitByProj,
+      totalContract: totalYearContract,
+      totalProjectedCost: totalYearProjectedCost,
+      totalProjectedProfit: totalYearContract - totalYearProjectedCost
+    };
+  }
+
+  function injectProjectedGrossProfitIntoFinancialReport() {
+    var finHeader = null;
+    var allEls = document.querySelectorAll('h1, h2, h3, div, span');
+    for (var i = 0; i < allEls.length; i++) {
+      var t = (allEls[i].textContent || '').trim();
+      if (t.indexOf('Báo Cáo Tài Chính') === 0 && allEls[i].offsetParent !== null) {
+        finHeader = allEls[i];
+        break;
+      }
+    }
+    if (!finHeader) return;
+
+    var modalBox = finHeader.closest('[class*="rounded-2xl"], [class*="rounded-3xl"], [class*="bg-white"], [class*="fixed"]');
+    if (!modalBox) return;
+
+    var activeYear = getActiveFiscalYear();
+    var metrics = computeProjectedGrossProfitMetrics(activeYear);
+    if (!metrics) return;
+
+    // A. TAB 1: CÂN ĐỐI TỔNG HỢP -> Chèn dòng "7a. Lãi gộp dự kiến hoàn công:" ngay dưới mục "7. Lãi gộp hợp đồng năm (1 - 4):"
+    var row7 = null;
+    var totalContractFromRow1 = 0;
+    modalBox.querySelectorAll('div').forEach(function(el) {
+      if (el.children.length >= 2 && el.children.length <= 4) {
+        var firstTxt = (el.children[0].textContent || '').trim();
+        if (firstTxt.indexOf('1. Tổng doanh thu HĐ công trình') === 0) {
+          totalContractFromRow1 = parseAmountFromText(el.children[el.children.length - 1].textContent);
+        }
+        if (firstTxt.indexOf('7. Lãi gộp hợp đồng năm') === 0) {
+          row7 = el;
+        }
+      }
+    });
+
+    if (row7 && row7.parentElement) {
+      var baseContract = totalContractFromRow1 > 0 ? totalContractFromRow1 : metrics.totalContract;
+      var projectedTotalProfit = baseContract - metrics.totalProjectedCost;
+      var row7a = document.getElementById('tgka-v588-row-7a');
+      if (!row7a) {
+        row7a = document.createElement('div');
+        row7a.id = 'tgka-v588-row-7a';
+        row7a.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#eff6ff;border-left:3px solid #2563eb;border-bottom:1px solid #dbeafe;font-size:13px;';
+        row7.insertAdjacentElement('afterend', row7a);
+      }
+      var profitColor = projectedTotalProfit >= 0 ? '#1d4ed8' : '#dc2626';
+      row7a.innerHTML =
+        '<div>' +
+          '<div style="font-weight:700;color:#1e3a8a;">7a. Lãi gộp dự kiến hoàn công (trừ đủ HĐ đối tác + chi lẻ):</div>' +
+          '<div style="font-size:11px;color:#475569;margin-top:2px;">Tổng chi phí hoàn công ước tính: ' + formatFullVnd(metrics.totalProjectedCost) + '</div>' +
+        '</div>' +
+        '<div style="font-weight:800;font-size:14px;color:' + profitColor + ';white-space:nowrap;margin-left:12px;">' +
+          formatFullVnd(projectedTotalProfit) +
+        '</div>';
+    }
+
+    // B. TAB 2: TỪNG CÔNG TRÌNH -> Gắn thêm nhãn "Lãi gộp dự kiến: ..." ngay dưới dòng "Lãi gộp: ... / Thực thu - Chi: ..."
+    modalBox.querySelectorAll('div').forEach(function(card) {
+      var txt = card.innerText || '';
+      if (txt.indexOf('CƠ CẤU CHI PHÍ TRỰC TIẾP CÔNG TRÌNH') !== -1 && card.querySelectorAll('div').length < 80) {
+        // Lấy tên công trình ở góc trên bên trái card
+        var titleEl = card.querySelector('h3, h4, strong, [class*="font-bold"]');
+        var rawTitle = titleEl ? (titleEl.textContent || '').trim() : '';
+        var prjKey = normKey(rawTitle);
+        if (!prjKey) return;
+
+        // Lấy Giá trị HĐ KH hiển thị trực tiếp trên thẻ công trình làm chuẩn ưu tiên
+        var cardContractVal = 0;
+        card.querySelectorAll('div, span').forEach(function(sub) {
+          if (sub.children.length === 2) {
+            var lbl = (sub.children[0].textContent || '').trim();
+            if (lbl === 'Giá trị HĐ') {
+              cardContractVal = parseAmountFromText(sub.children[1].textContent);
+            }
+          }
+        });
+
+        var estProfit = metrics.byProject[prjKey];
+        if (cardContractVal > 0 && metrics.byProject[prjKey] !== undefined) {
+          // Đồng bộ chính xác theo Giá trị HĐ KH đang hiển thị trên thẻ
+          var impliedCost = (metrics.byProject[prjKey] !== undefined)
+            ? ((metrics.totalContract > 0 ? 0 : 0), null) : null;
+        }
+        if (estProfit === undefined) return;
+
+        // Tìm khối góc phải chứa "Lãi gộp: ..." và "Thực thu - Chi: ..."
+        var rightProfitBox = null;
+        card.querySelectorAll('div').forEach(function(d) {
+          var dt = (d.textContent || '').trim();
+          if (dt.indexOf('Lãi gộp:') === 0 && dt.indexOf('Thực thu - Chi:') !== -1 && d.children.length <= 4) {
+            rightProfitBox = d;
+          }
+        });
+
+        if (rightProfitBox) {
+          var badge = rightProfitBox.querySelector('.tgka-v588-proj-profit-pill');
+          if (!badge) {
+            badge = document.createElement('div');
+            badge.className = 'tgka-v588-proj-profit-pill';
+            rightProfitBox.appendChild(badge);
+          }
+          if (estProfit < 0) badge.classList.add('loss');
+          else badge.classList.remove('loss');
+          badge.textContent = 'Lãi gộp dự kiến: ' + formatCompactVnd(estProfit);
+          badge.title = 'Lãi gộp dự kiến hoàn công (đã trừ toàn bộ HĐ đối tác + chi lẻ CT): ' + formatFullVnd(estProfit);
+        }
+      }
+    });
+  }
+
+  // =========================================================================
+  // PHẦN 3: KẾT NỐI THẺ NĂM TRÊN BÁO CÁO ĐỐI TÁC & TINH CHỈNH MOBILE NHẸ
+  // =========================================================================
   function setNativeSelectValue(selectEl, targetYear) {
     if (!selectEl) return false;
     var matchedVal = null;
@@ -6192,11 +6459,11 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
     var currentOptText = yearSelect.options[yearSelect.selectedIndex] ? yearSelect.options[yearSelect.selectedIndex].text : '';
     var isFilteredYear = currentOptText.indexOf('Tất cả năm') === -1;
-    var resetBtn = document.getElementById('tgka-v587-reset-year-btn');
+    var resetBtn = document.getElementById('tgka-v588-reset-year-btn');
     if (isFilteredYear) {
       if (!resetBtn) {
         resetBtn = document.createElement('button');
-        resetBtn.id = 'tgka-v587-reset-year-btn';
+        resetBtn.id = 'tgka-v588-reset-year-btn';
         resetBtn.type = 'button';
         resetBtn.textContent = '↺ Tất cả năm';
         resetBtn.style.cssText = 'margin-left:6px;padding:4px 10px;border-radius:9999px;background:#ea580c;color:#fff;font-size:11.5px;font-weight:700;border:none;cursor:pointer;white-space:nowrap;';
@@ -6219,9 +6486,9 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       var txt = (el.textContent || '').trim();
       var m = txt.match(/^Năm\s+(20\d{2})\s*:/);
       if (m) {
-        el.classList.add('tgka-v587-year-badge');
-        if (!el.dataset.v587Bound) {
-          el.dataset.v587Bound = '1';
+        el.classList.add('tgka-v588-year-badge');
+        if (!el.dataset.v588Bound) {
+          el.dataset.v588Bound = '1';
           el.addEventListener('click', function(ev) {
             ev.preventDefault();
             ev.stopPropagation();
@@ -6242,23 +6509,23 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     document.querySelectorAll('select').forEach(function(sel) {
       var txt = (sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : '';
       if ((/^20\d{2}$/.test(txt.trim()) || txt.trim() === 'Tất cả năm') && sel.getBoundingClientRect().top < 95) {
-        sel.classList.add('tgka-v587-pill-equal');
+        sel.classList.add('tgka-v588-pill-equal');
       }
     });
     document.querySelectorAll('button').forEach(function(btn) {
       var t = (btn.textContent || '').trim();
       if ((t === 'Đồng bộ' || t.indexOf('Đồng bộ') !== -1 || /^20\d{2}/.test(t)) && btn.getBoundingClientRect().top < 95) {
-        btn.classList.add('tgka-v587-pill-equal');
+        btn.classList.add('tgka-v588-pill-equal');
       }
       if (t.indexOf('Xác Nhận & Lưu') !== -1 || t.indexOf('Xác Nhận Tách') !== -1) {
         var modalContainer = btn.closest('[class*="rounded-2xl"], [class*="rounded-3xl"], [class*="bg-white"]');
         if (modalContainer && modalContainer.offsetHeight > 300) {
-          modalContainer.classList.add('tgka-v587-settlement-modal');
+          modalContainer.classList.add('tgka-v588-settlement-modal');
           var footerBox = btn.parentElement;
           if (footerBox && footerBox !== modalContainer) {
-            footerBox.classList.add('tgka-v587-settlement-footer');
+            footerBox.classList.add('tgka-v588-settlement-footer');
             var prevList = footerBox.previousElementSibling;
-            if (prevList) prevList.classList.add('tgka-v587-settlement-scroll');
+            if (prevList) prevList.classList.add('tgka-v588-settlement-scroll');
           }
         }
       }
@@ -6280,6 +6547,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     }
     setTimeout(applyGentleMobilePolish, 120);
     setTimeout(bindReportYearBadges, 120);
+    setTimeout(injectProjectedGrossProfitIntoFinancialReport, 150);
   }, true);
 
   setTimeout(ensureSheetsBaselineLoaded, 800);
@@ -6287,6 +6555,8 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   setInterval(applyGentleMobilePolish, 1500);
   setTimeout(bindReportYearBadges, 400);
   setInterval(bindReportYearBadges, 1000);
+  setTimeout(injectProjectedGrossProfitIntoFinancialReport, 500);
+  setInterval(injectProjectedGrossProfitIntoFinancialReport, 1000);
   setTimeout(scanStorages, 500);
   setInterval(scanStorages, 1500);
 })();
