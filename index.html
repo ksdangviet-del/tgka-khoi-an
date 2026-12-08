@@ -202,7 +202,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="TGKA Khởi An" />
-  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v6.0.2 Enterprise)</title>
+  <title>TGKA Khởi An — Quản Lý Xây Dựng Trọn Gói (v6.0.3 Enterprise)</title>
   <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23F97316'/%3E%3Cstop offset='100%25' stop-color='%23DC2626'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='120' height='120' rx='26' fill='url(%23g)'/%3E%3Cpath d='M16 54 L60 22 L104 54' fill='none' stroke='%23FFFFFF' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='24' y='28' width='11' height='64' rx='5.5' fill='%23FFFFFF'/%3E%3Cpath d='M36 53 L52 43 L52 84 L41 84 L36 64 Z' fill='%23FED7AA'/%3E%3Crect x='54' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='40' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='54' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='65' y='51' width='8' height='8' rx='1.5' fill='%23FFFFFF'/%3E%3Ctext x='68' y='83' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='15' letter-spacing='2' fill='%23FFFFFF'%3EHOME%3C/text%3E%3C/svg%3E" />
   <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -295,21 +295,23 @@
 
 
 
-<style id="tgka-v602-ui-style">
+
+
+<style id="tgka-v603-ui-style">
   @media print {
-    #tgka-v602-toast,
-    #tgka-v602-reset-year-btn {
+    #tgka-v603-toast,
+    #tgka-v603-reset-year-btn {
       display: none !important;
     }
   }
 
-  .tgka-v602-hidden-btn {
+  .tgka-v603-hidden-btn {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
   }
 
-  .tgka-v602-pill-equal {
+  .tgka-v603-pill-equal {
     height: 32px !important;
     min-height: 32px !important;
     min-width: 84px !important;
@@ -325,14 +327,14 @@
     box-sizing: border-box !important;
   }
 
-  .tgka-v602-settlement-modal {
+  .tgka-v603-settlement-modal {
     display: flex !important;
     flex-direction: column !important;
     max-height: 88dvh !important;
     overflow: hidden !important;
   }
 
-  .tgka-v602-settlement-scroll {
+  .tgka-v603-settlement-scroll {
     flex: 1 1 auto !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
@@ -340,7 +342,7 @@
     padding-bottom: 12px !important;
   }
 
-  .tgka-v602-settlement-footer {
+  .tgka-v603-settlement-footer {
     flex: 0 0 auto !important;
     position: sticky !important;
     bottom: 0 !important;
@@ -351,16 +353,16 @@
     box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.06) !important;
   }
 
-  .tgka-v602-year-badge {
+  .tgka-v603-year-badge {
     cursor: pointer !important;
     transition: all 0.15s ease !important;
   }
-  .tgka-v602-year-badge:hover {
+  .tgka-v603-year-badge:hover {
     filter: brightness(0.95);
     transform: translateY(-1px);
   }
 
-  .tgka-v602-proj-profit-pill {
+  .tgka-v603-proj-profit-pill {
     display: inline-block;
     margin-top: 4px;
     padding: 2px 7px;
@@ -372,13 +374,13 @@
     border: 1px solid #bfdbfe;
     white-space: nowrap;
   }
-  .tgka-v602-proj-profit-pill.loss {
+  .tgka-v603-proj-profit-pill.loss {
     background: #fef2f2;
     color: #dc2626;
     border-color: #fecaca;
   }
 
-  .tgka-v602-quyen-note {
+  .tgka-v603-quyen-note {
     display: inline-block;
     margin-left: 6px;
     padding: 1px 6px;
@@ -389,14 +391,14 @@
     font-weight: 600;
   }
 
-  #tgka-v602-full-tx-results {
+  #tgka-v603-full-tx-results {
     margin-top: 8px;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
     background: #ffffff;
     overflow: hidden;
   }
-  .tgka-v602-tx-row {
+  .tgka-v603-tx-row {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
@@ -405,10 +407,10 @@
     font-size: 12.5px;
     gap: 10px;
   }
-  .tgka-v602-tx-row:last-child {
+  .tgka-v603-tx-row:last-child {
     border-bottom: none;
   }
-  .tgka-v602-tx-row:hover {
+  .tgka-v603-tx-row:hover {
     background: #f8fafc;
   }
 </style>
@@ -440,7 +442,7 @@
           </div>
           <div id="sync-status-line" class="text-[11px] text-orange-100 flex items-center gap-1.5 mt-0.5 truncate">
             <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0"></span>
-            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v6.0.2)</span>
+            <span id="sync-text" class="truncate">Đồng bộ thời gian thực (v6.0.3)</span>
           </div>
         </div>
       </div>
@@ -991,7 +993,7 @@
     </div>
     <div class="tgka-sheet-body space-y-3">
       <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11.5px] text-emerald-900">
-        <strong>✓ Chế độ ghi từng dòng an toàn (v6.0.2):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
+        <strong>✓ Chế độ ghi từng dòng an toàn (v6.0.3):</strong> Mọi giao dịch mới chỉ nối thêm 1 dòng duy nhất, tuyệt đối không ghi đè dữ liệu lịch sử trên Sheets và tự động đồng bộ mỗi 15 giây.
       </div>
       <div>
         <label class="block text-[11px] font-bold text-slate-600 mb-1">Đường dẫn Web App Google Apps Script (/exec)</label>
@@ -1273,7 +1275,7 @@ async function sendApiAction(payloadObj, queueIfFailed = true) {
       if (data.token) { state.lastSyncToken = String(data.token); localStorage.setItem('tgka_sync_token_v4', state.lastSyncToken); }
       if (data.eventText) { state.lastEventText = String(data.eventText); localStorage.setItem('tgka_last_event_text_v4', state.lastEventText); }
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v6.0.2)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v6.0.3)';
       return data;
     }
     throw new Error((data && data.error) || 'Server rejected');
@@ -1435,7 +1437,7 @@ async function syncFromSheets(silent = false, pingEventText = '') {
       if (data.permissions) state.permissions = Object.assign({}, DEFAULT_PERMS, data.permissions);
       saveLocalState(); renderDashboard(); if (state.activeReport) renderActiveReport();
       document.getElementById('sync-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0';
-      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v6.0.2)';
+      document.getElementById('sync-text').textContent = 'Đồng bộ thời gian thực (v6.0.3)';
       playVietinBankChime();
       if (!silent) showToast(`Đã đồng bộ ${state.transactions.length} giao dịch & ${state.projects.length} CT`);
       else if (actualEventText) {
@@ -5649,9 +5651,9 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
                 })
               });
             }).then(function() {
-              console.log('[TGKA v6.0.2] Đã gọi deleteTransaction & batchUpsertTransactions thành công.');
+              console.log('[TGKA v6.0.3] Đã gọi deleteTransaction & batchUpsertTransactions thành công.');
             }).catch(function(err) {
-              console.error('[TGKA v6.0.2] Lỗi đồng bộ tách quyết toán:', err);
+              console.error('[TGKA v6.0.3] Lỗi đồng bộ tách quyết toán:', err);
             });
           }
 
@@ -5848,9 +5850,11 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
 
 
-<script id="tgka-v602-master-patch">
-(function installV602MasterPatch() {
-  var capturedGasUrl = localStorage.getItem('tgka_v602_gas_url') || '';
+
+
+<script id="tgka-v603-master-patch">
+(function installV603MasterPatch() {
+  var capturedGasUrl = localStorage.getItem('tgka_v603_gas_url') || '';
   var allPartnersCache = [];
   var allTransactionsCache = [];
   var allProjectsCache = [];
@@ -5861,7 +5865,6 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   var syncQueueRunning = false;
   var lastUserTypingAt = 0;
 
-  // Xóa cache cũ bị sai từ v6.0.1 nếu có
   localStorage.removeItem('tgka_v601_cash_3staff');
 
   // =========================================================================
@@ -5906,8 +5909,8 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     if (!modalBox) return;
 
     var q = normalizeSearchText(queryRaw);
-    var existingBox = document.getElementById('tgka-v602-full-tx-results');
-    var existingSummary = document.getElementById('tgka-v602-full-tx-summary');
+    var existingBox = document.getElementById('tgka-v603-full-tx-results');
+    var existingSummary = document.getElementById('tgka-v603-full-tx-summary');
 
     if (!q) {
       if (existingBox) existingBox.remove();
@@ -5965,7 +5968,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
     if (!existingSummary) {
       existingSummary = document.createElement('div');
-      existingSummary.id = 'tgka-v602-full-tx-summary';
+      existingSummary.id = 'tgka-v603-full-tx-summary';
       existingSummary.style.cssText = 'margin-top:8px;padding:8px 12px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12px;font-weight:700;color:#1e3a8a;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;';
       anchorEl.insertAdjacentElement('afterend', existingSummary);
     }
@@ -5976,7 +5979,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
     if (!existingBox) {
       existingBox = document.createElement('div');
-      existingBox.id = 'tgka-v602-full-tx-results';
+      existingBox.id = 'tgka-v603-full-tx-results';
       existingSummary.insertAdjacentElement('afterend', existingBox);
     }
 
@@ -5998,7 +6001,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       var subText = [item.category, item.note].filter(Boolean).join(' • ') || '(Không có ghi chú)';
 
       htmlRows.push(
-        '<div class="tgka-v602-tx-row">' +
+        '<div class="tgka-v603-tx-row">' +
           '<div style="min-width:0;flex:1;">' +
             '<div style="font-weight:700;color:#1e293b;font-size:12px;">' + metaParts.join(' • ') + partnerTag + recvTag + '</div>' +
             '<div style="color:#475569;margin-top:2px;word-break:break-word;">' + subText + '</div>' +
@@ -6097,14 +6100,14 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }
 
   function deepExtractCollections(node, depth) {
-    if (!node || depth > 6) return;
+    if (!node || depth > 7) return;
     if (typeof node === 'string') {
       var trimmed = node.trim();
       if (trimmed.indexOf('script.google.com/macros/s/') !== -1) {
         var m = trimmed.match(/https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec/);
         if (m) {
           capturedGasUrl = m[0];
-          localStorage.setItem('tgka_v602_gas_url', capturedGasUrl);
+          localStorage.setItem('tgka_v603_gas_url', capturedGasUrl);
         }
       }
       if ((trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[') && trimmed.length > 20) {
@@ -6114,8 +6117,8 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     }
     if (typeof node !== 'object') return;
 
-    if (depth <= 2 && !Array.isArray(node)) {
-      if (rawStateObjects.length > 40) rawStateObjects.shift();
+    if (depth <= 3 && !Array.isArray(node)) {
+      if (rawStateObjects.length > 50) rawStateObjects.shift();
       rawStateObjects.push(node);
     }
 
@@ -6159,7 +6162,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     var u = typeof resource === 'string' ? resource : (resource && resource.url);
     if (u && u.indexOf('script.google.com/macros/s/') !== -1) {
       capturedGasUrl = u.split('?')[0].trim();
-      localStorage.setItem('tgka_v602_gas_url', capturedGasUrl);
+      localStorage.setItem('tgka_v603_gas_url', capturedGasUrl);
     }
     var p = origFetch.apply(this, arguments);
     if (u && u.indexOf('script.google.com/macros/s/') !== -1) {
@@ -6180,7 +6183,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
   function getGasUrl() {
     if (capturedGasUrl) return capturedGasUrl;
-    var keys = ['tgka_v602_gas_url', 'tgka_v601_gas_url', 'tgka_v600_gas_url', 'tgka_v599_gas_url', 'tgka_v598_gas_url'];
+    var keys = ['tgka_v603_gas_url', 'tgka_v602_gas_url', 'tgka_v601_gas_url', 'tgka_v600_gas_url', 'tgka_v599_gas_url'];
     for (var k = 0; k < keys.length; k++) {
       var v = localStorage.getItem(keys[k]);
       if (v && v.indexOf('script.google.com') !== -1) return v.trim();
@@ -6194,10 +6197,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   }
 
   function showSyncToast(msg, isErr) {
-    var old = document.getElementById('tgka-v602-toast');
+    var old = document.getElementById('tgka-v603-toast');
     if (old) old.remove();
     var div = document.createElement('div');
-    div.id = 'tgka-v602-toast';
+    div.id = 'tgka-v603-toast';
     div.textContent = msg;
     div.style.cssText = 'position:fixed;bottom:16px;left:14px;right:14px;max-width:440px;z-index:99999;padding:10px 14px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,0.28);background:' + (isErr ? '#dc2626' : '#16a34a') + ';';
     document.body.appendChild(div);
@@ -6607,11 +6610,13 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   // PHẦN 2: ĐỒNG BỘ QUỸ TIỀN MẶT 3 NHÂN SỰ (VIỆT KA + HIẾU KA + SEN KA)
   // =========================================================================
   function getStoredThreeStaffCash(periodKey) {
-    var k = periodKey ? ('tgka_v602_cash3_' + periodKey) : 'tgka_v602_cash3_ALL';
-    var v = localStorage.getItem(k);
-    if (v !== null && v !== '') return Number(v);
-    var vAll = localStorage.getItem('tgka_v602_cash3_ALL');
-    if (vAll !== null && vAll !== '') return Number(vAll);
+    var keys = periodKey
+      ? ['tgka_v603_cash3_' + periodKey, 'tgka_v602_cash3_' + periodKey, 'tgka_v603_cash3_ALL', 'tgka_v602_cash3_ALL']
+      : ['tgka_v603_cash3_ALL', 'tgka_v602_cash3_ALL'];
+    for (var i = 0; i < keys.length; i++) {
+      var v = localStorage.getItem(keys[i]);
+      if (v !== null && v !== '') return Number(v);
+    }
     return null;
   }
 
@@ -6634,55 +6639,59 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     if (fundTitleEl) {
       var fundModal = fundTitleEl.closest('[class*="rounded-2xl"], [class*="rounded-3xl"], [class*="bg-white"], [class*="fixed"]') || document.body;
 
-      // Xác định bộ lọc thời gian đang chọn trên Sổ Quỹ (ví dụ: "Lũy kế toàn bộ (2025–nay)" hoặc "2026")
       var periodSel = fundModal.querySelector('select');
       var periodLabel = periodSel && periodSel.options[periodSel.selectedIndex] ? periodSel.options[periodSel.selectedIndex].text : '';
       var yrMatch = periodLabel.match(/20\d{2}/);
       var isCumulativeAll = periodLabel.indexOf('Lũy kế') !== -1 || periodLabel.indexOf('2025') !== -1 || !yrMatch;
       var periodKey = isCumulativeAll ? 'ALL' : yrMatch[0];
 
-      // Đọc trực tiếp giá trị "TỒN QUỸ THỰC CẦM" trên 3 thẻ Việt KA, Sen KA, Hiếu KA
+      // Tìm thẻ nhân sự theo khối chứa "TỒN QUỸ THỰC CẦM"
       var balByPerson = {};
-      for (var n = 0; n < allEls.length; n++) {
-        var el = allEls[n];
-        if (!fundModal.contains(el) || el.offsetParent === null) continue;
-        if (el.children.length > 0) continue;
-        var nameTxt = (el.textContent || '').trim();
-        if (nameTxt !== 'Việt KA' && nameTxt !== 'Sen KA' && nameTxt !== 'Hiếu KA' && nameTxt !== 'Quyển KA') continue;
+      var staffNames = ['Việt KA', 'Sen KA', 'Hiếu KA', 'Quyển KA'];
 
-        if (nameTxt === 'Quyển KA') {
-          if (el.parentElement && !el.parentElement.querySelector('.tgka-v602-quyen-note')) {
-            var badge = document.createElement('span');
-            badge.className = 'tgka-v602-quyen-note';
-            badge.textContent = 'Chi trước ứng sau (không tính quỹ mặt)';
-            el.insertAdjacentElement('afterend', badge);
-          }
-          continue;
-        }
+      fundModal.querySelectorAll('div').forEach(function(card) {
+        if (card.offsetParent === null) return;
+        var cTxt = (card.innerText || '').trim();
+        if (cTxt.indexOf('TỒN QUỸ THỰC CẦM') === -1) return;
+        if ((cTxt.match(/TỒN QUỸ THỰC CẦM/g) || []).length !== 1) return;
 
-        // Leo lên đúng thẻ của nhân sự này để lấy số "TỒN QUỸ THỰC CẦM"
-        var card = el.parentElement;
-        while (card && card !== fundModal) {
-          var cTxt = card.innerText || '';
-          if (cTxt.indexOf('TỒN QUỸ THỰC CẦM') !== -1) break;
-          card = card.parentElement;
-        }
-        if (card && card !== fundModal && (card.innerText.match(/TỒN QUỸ THỰC CẦM/g) || []).length === 1) {
-          var mBal = (card.innerText || '').match(/TỒN QUỸ THỰC CẦM\s*(-?[\d.,]+)\s*₫/i);
-          if (mBal) {
-            balByPerson[nameTxt] = Number(mBal[1].replace(/[^\d-]/g, '')) || 0;
+        var matchedName = '';
+        for (var s = 0; s < staffNames.length; s++) {
+          if (cTxt.indexOf(staffNames[s]) === 0 || cTxt.split('\n')[0].trim().indexOf(staffNames[s]) === 0) {
+            matchedName = staffNames[s];
+            break;
           }
         }
-      }
+        if (!matchedName) return;
+
+        if (matchedName === 'Quyển KA') {
+          card.querySelectorAll('span, div').forEach(function(el) {
+            if (el.children.length === 0 && (el.textContent || '').trim() === 'Quyển KA') {
+              if (el.parentElement && !el.parentElement.querySelector('.tgka-v603-quyen-note')) {
+                var badge = document.createElement('span');
+                badge.className = 'tgka-v603-quyen-note';
+                badge.textContent = 'Chi trước ứng sau (không tính quỹ mặt)';
+                el.insertAdjacentElement('afterend', badge);
+              }
+            }
+          });
+          return;
+        }
+
+        var mBal = cTxt.match(/TỒN QUỸ THỰC CẦM\s*(-?[\d.,]+)\s*₫/i);
+        if (mBal) {
+          balByPerson[matchedName] = Number(mBal[1].replace(/[^\d-]/g, '')) || 0;
+        }
+      });
 
       if ('Việt KA' in balByPerson && 'Sen KA' in balByPerson && 'Hiếu KA' in balByPerson) {
         liveThreeStaffTotal = balByPerson['Việt KA'] + balByPerson['Sen KA'] + balByPerson['Hiếu KA'];
-        localStorage.setItem('tgka_v602_cash3_' + periodKey, String(liveThreeStaffTotal));
+        localStorage.setItem('tgka_v603_cash3_' + periodKey, String(liveThreeStaffTotal));
         if (isCumulativeAll) {
-          localStorage.setItem('tgka_v602_cash3_ALL', String(liveThreeStaffTotal));
+          localStorage.setItem('tgka_v603_cash3_ALL', String(liveThreeStaffTotal));
         }
 
-        // Cập nhật trực tiếp ô hiển thị "TỔNG QUỸ TIỀN MẶT TOÀN CÔNG TY"
+        // Cập nhật trực tiếp ô số "TỔNG QUỸ TIỀN MẶT TOÀN CÔNG TY"
         var formattedTotal = Math.round(liveThreeStaffTotal).toLocaleString('vi-VN') + ' ₫';
         for (var k = 0; k < allEls.length; k++) {
           var lblEl = allEls[k];
@@ -6697,7 +6706,6 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
               searchScope.querySelectorAll('div, span, p, strong, b').forEach(function(numEl) {
                 if (numEl === lblEl || numEl.children.length > 0) return;
                 var nt = (numEl.textContent || '').trim();
-                // Tìm số lớn của Tổng Quỹ Tiền Mặt Toàn Công Ty (không phải Tồn đầu kỳ / Tổng Thu / Tổng Chi)
                 var parentTxt = (numEl.parentElement && numEl.parentElement.innerText) || '';
                 if (/^-?[\d.,]+\s*₫$/.test(nt) && parentTxt.indexOf('Tồn đầu kỳ') === -1 && parentTxt.indexOf('Tổng Thu') === -1 && parentTxt.indexOf('Tổng Chi') === -1) {
                   if (nt !== formattedTotal) {
@@ -6758,8 +6766,8 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     document.querySelectorAll('button').forEach(function(btn) {
       var txt = (btn.textContent || '').trim();
       if (txt.indexOf('Lấy theo Nhật ký') !== -1 || txt.indexOf('Lấy theo nhật ký') !== -1) {
-        if (!btn.classList.contains('tgka-v602-hidden-btn')) {
-          btn.classList.add('tgka-v602-hidden-btn');
+        if (!btn.classList.contains('tgka-v603-hidden-btn')) {
+          btn.classList.add('tgka-v603-hidden-btn');
         }
       }
     });
@@ -6800,7 +6808,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     });
 
     if (countCards > 0) {
-      localStorage.setItem('tgka_v602_book_labor_' + targetYear, String(sumBookLabor));
+      localStorage.setItem('tgka_v603_book_labor_' + targetYear, String(sumBookLabor));
     }
 
     var modalRoot = panel.closest('[class*="rounded-2xl"], [class*="rounded-3xl"], [class*="bg-white"], [class*="fixed"]') || document.body;
@@ -6808,7 +6816,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     if (mAdvance) {
       var advVal = Number(mAdvance[1].replace(/[^\d]/g, '')) || 0;
       if (advVal > 0) {
-        localStorage.setItem('tgka_v602_quyen_advance_' + targetYear, String(advVal));
+        localStorage.setItem('tgka_v603_quyen_advance_' + targetYear, String(advVal));
       }
     }
   }
@@ -6817,6 +6825,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     var yr = String(yearStr || '').trim();
     if (!yr) return 0;
 
+    // 1. Tính trực tiếp từ danh sách thợ & bản ghi công sổ Quyển trong kho dữ liệu IndexedDB/localStorage
     if (allWorkersCache.length > 0 && rawStateObjects.length > 0) {
       var bookMap = null;
       for (var s = rawStateObjects.length - 1; s >= 0; s--) {
@@ -6851,15 +6860,25 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
           }
         });
         if (foundAny) {
-          localStorage.setItem('tgka_v602_book_labor_' + yr, String(computedSum));
+          localStorage.setItem('tgka_v603_book_labor_' + yr, String(computedSum));
           return computedSum;
         }
       }
     }
 
-    var cached = localStorage.getItem('tgka_v602_book_labor_' + yr) || localStorage.getItem('tgka_v601_book_labor_' + yr) || localStorage.getItem('tgka_v600_book_labor_' + yr);
-    if (cached !== null && cached !== '') {
-      return Number(cached) || 0;
+    // 2. Kế thừa từ cache của các phiên bản gần nhất
+    var cacheKeys = [
+      'tgka_v603_book_labor_' + yr,
+      'tgka_v602_book_labor_' + yr,
+      'tgka_v601_book_labor_' + yr,
+      'tgka_v600_book_labor_' + yr,
+      'tgka_v599_book_labor_' + yr
+    ];
+    for (var c = 0; c < cacheKeys.length; c++) {
+      var cached = localStorage.getItem(cacheKeys[c]);
+      if (cached !== null && cached !== '' && Number(cached) > 0) {
+        return Number(cached);
+      }
     }
     return 0;
   }
@@ -6867,13 +6886,14 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
   function getQuyenAdvanceTotalForPeriod(yearStr, modalBox) {
     var yr = String(yearStr || '').trim();
 
+    // 1. Đọc trực tiếp nếu mục 5.4 đang xổ chi tiết trên màn hình
     if (modalBox) {
       var mText = modalBox.innerText || '';
       var mDirect1 = mText.match(/Quỹ ứng lương thợ:\s*([\d.,]+)\s*₫/i);
       if (mDirect1) {
         var v1 = Number(mDirect1[1].replace(/[^\d]/g, '')) || 0;
         if (v1 > 0) {
-          if (yr) localStorage.setItem('tgka_v602_quyen_advance_' + yr, String(v1));
+          if (yr) localStorage.setItem('tgka_v603_quyen_advance_' + yr, String(v1));
           return v1;
         }
       }
@@ -6881,12 +6901,13 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       if (mDirect2) {
         var v2 = Number(mDirect2[1].replace(/[^\d]/g, '')) || 0;
         if (v2 > 0) {
-          if (yr) localStorage.setItem('tgka_v602_quyen_advance_' + yr, String(v2));
+          if (yr) localStorage.setItem('tgka_v603_quyen_advance_' + yr, String(v2));
           return v2;
         }
       }
     }
 
+    // 2. Xác định chính xác khoảng ngày niên độ từ tiêu đề bảng (ví dụ 23/02/2026 - 06/02/2027)
     var startIso = yr ? (yr + '-01-01') : '';
     var endIso = yr ? (yr + '-12-31') : '';
     if (modalBox) {
@@ -6897,33 +6918,42 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       }
     }
 
+    // 3. Quét toàn bộ phiếu chi thuộc nhóm Ứng công thợ Quyển KA trong đúng khoảng ngày niên độ
     if (allTransactionsCache.length > 0 && startIso && endIso) {
       var sum = 0;
       allTransactionsCache.forEach(function(t) {
         if (!t || t.type !== 'Chi') return;
         var d = String(t.date || '').trim();
         if (d < startIso || d > endIso) return;
-        var cat = removeVietnameseTones(t.category || '');
-        var note = removeVietnameseTones(t.note || '');
-        var partner = removeVietnameseTones(t.partner || '');
-        var receiver = removeVietnameseTones(t.receiver || '');
+        var allFields = removeVietnameseTones([t.category, t.note, t.partner, t.receiver].join(' '));
         var isQuyenAdvance =
-          (cat.indexOf('ung cong tho') !== -1 && (cat.indexOf('quyen') !== -1 || note.indexOf('quyen') !== -1 || partner.indexOf('quyen') !== -1 || receiver.indexOf('quyen') !== -1)) ||
-          (note.indexOf('quyen ka nhan quy tra luong tho') !== -1) ||
-          (cat.indexOf('quyen ka nhan quy tra luong tho') !== -1);
+          allFields.indexOf('ung cong tho') !== -1 ||
+          allFields.indexOf('quyen ka nhan quy') !== -1 ||
+          (allFields.indexOf('quyen ka') !== -1 && (allFields.indexOf('tra luong tho') !== -1 || allFields.indexOf('nhan quy') !== -1));
         if (isQuyenAdvance) {
           sum += Number(t.amount) || 0;
         }
       });
       if (sum > 0) {
-        if (yr) localStorage.setItem('tgka_v602_quyen_advance_' + yr, String(sum));
+        if (yr) localStorage.setItem('tgka_v603_quyen_advance_' + yr, String(sum));
         return sum;
       }
     }
 
+    // 4. Kế thừa từ cache đã lưu
     if (yr) {
-      var cached = localStorage.getItem('tgka_v602_quyen_advance_' + yr) || localStorage.getItem('tgka_v601_quyen_advance_' + yr) || localStorage.getItem('tgka_v600_quyen_advance_' + yr);
-      if (cached !== null && cached !== '') return Number(cached) || 0;
+      var cacheKeys = [
+        'tgka_v603_quyen_advance_' + yr,
+        'tgka_v602_quyen_advance_' + yr,
+        'tgka_v601_quyen_advance_' + yr,
+        'tgka_v600_quyen_advance_' + yr
+      ];
+      for (var c = 0; c < cacheKeys.length; c++) {
+        var cached = localStorage.getItem(cacheKeys[c]);
+        if (cached !== null && cached !== '' && Number(cached) > 0) {
+          return Number(cached);
+        }
+      }
     }
     return 0;
   }
@@ -7092,7 +7122,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       var totalEstCost = totalDirectCostRow4 + totalUnpaidPartnerObligation + adjustedNhaTho;
       var projectedTotalProfit = totalContractRow1 - totalEstCost;
       var profitColor = projectedTotalProfit >= 0 ? '#1d4ed8' : '#dc2626';
-      var row7a = document.getElementById('tgka-v602-row-7a');
+      var row7a = document.getElementById('tgka-v603-row-7a');
 
       var workerBreakdown = bookLaborTotal > 0
         ? (' + Nhà thợ: ' + formatCompactVnd(adjustedNhaTho) + ' [Sổ Quyển: ' + formatCompactVnd(bookLaborTotal) + ' + Chi khác: ' + formatCompactVnd(otherWorkerExpenses) + ']')
@@ -7106,7 +7136,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       if (row7.tagName === 'TR') {
         if (!row7a) {
           row7a = document.createElement('tr');
-          row7a.id = 'tgka-v602-row-7a';
+          row7a.id = 'tgka-v603-row-7a';
           row7a.style.cssText = 'background:#eff6ff;border-left:4px solid #2563eb;';
           row7.insertAdjacentElement('afterend', row7a);
         }
@@ -7119,7 +7149,7 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       } else {
         if (!row7a) {
           row7a = document.createElement('div');
-          row7a.id = 'tgka-v602-row-7a';
+          row7a.id = 'tgka-v603-row-7a';
           row7a.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 14px;margin:4px 0;background:#eff6ff;border-left:4px solid #2563eb;border-radius:6px;';
           row7.insertAdjacentElement('afterend', row7a);
         }
@@ -7166,10 +7196,10 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       var rightContainer = el.parentElement;
       if (rightContainer) {
         var labelTxt = 'Lãi gộp dự kiến: ' + formatCompactVnd(estProfit);
-        var badge = rightContainer.querySelector('.tgka-v602-proj-profit-pill');
+        var badge = rightContainer.querySelector('.tgka-v603-proj-profit-pill');
         if (!badge) {
           badge = document.createElement('div');
-          badge.className = 'tgka-v602-proj-profit-pill';
+          badge.className = 'tgka-v603-proj-profit-pill';
           rightContainer.appendChild(badge);
         }
         if (badge.textContent !== labelTxt) {
@@ -7238,11 +7268,11 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
 
     var currentOptText = yearSelect.options[yearSelect.selectedIndex] ? yearSelect.options[yearSelect.selectedIndex].text : '';
     var isFilteredYear = currentOptText.indexOf('Tất cả năm') === -1;
-    var resetBtn = document.getElementById('tgka-v602-reset-year-btn');
+    var resetBtn = document.getElementById('tgka-v603-reset-year-btn');
     if (isFilteredYear) {
       if (!resetBtn) {
         resetBtn = document.createElement('button');
-        resetBtn.id = 'tgka-v602-reset-year-btn';
+        resetBtn.id = 'tgka-v603-reset-year-btn';
         resetBtn.type = 'button';
         resetBtn.textContent = '↺ Tất cả năm';
         resetBtn.style.cssText = 'margin-left:6px;padding:4px 10px;border-radius:9999px;background:#ea580c;color:#fff;font-size:11.5px;font-weight:700;border:none;cursor:pointer;white-space:nowrap;';
@@ -7265,9 +7295,9 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
       var txt = (el.textContent || '').trim();
       var m = txt.match(/^Năm\s+(20\d{2})\s*:/);
       if (m) {
-        el.classList.add('tgka-v602-year-badge');
-        if (!el.dataset.v602Bound) {
-          el.dataset.v602Bound = '1';
+        el.classList.add('tgka-v603-year-badge');
+        if (!el.dataset.v603Bound) {
+          el.dataset.v603Bound = '1';
           el.addEventListener('click', function(ev) {
             ev.preventDefault();
             ev.stopPropagation();
@@ -7291,23 +7321,23 @@ if (state.gasUrl) { flushOfflineQueue(true).then(() => syncFromSheets(true)); }
     document.querySelectorAll('select').forEach(function(sel) {
       var txt = (sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : '';
       if ((/^20\d{2}$/.test(txt.trim()) || txt.trim() === 'Tất cả năm') && sel.getBoundingClientRect().top < 95) {
-        sel.classList.add('tgka-v602-pill-equal');
+        sel.classList.add('tgka-v603-pill-equal');
       }
     });
     document.querySelectorAll('button').forEach(function(btn) {
       var t = (btn.textContent || '').trim();
       if ((t === 'Đồng bộ' || t.indexOf('Đồng bộ') !== -1 || /^20\d{2}/.test(t)) && btn.getBoundingClientRect().top < 95) {
-        btn.classList.add('tgka-v602-pill-equal');
+        btn.classList.add('tgka-v603-pill-equal');
       }
       if (t.indexOf('Xác Nhận & Lưu') !== -1 || t.indexOf('Xác Nhận Tách') !== -1) {
         var modalContainer = btn.closest('[class*="rounded-2xl"], [class*="rounded-3xl"], [class*="bg-white"]');
         if (modalContainer && modalContainer.offsetHeight > 300) {
-          modalContainer.classList.add('tgka-v602-settlement-modal');
+          modalContainer.classList.add('tgka-v603-settlement-modal');
           var footerBox = btn.parentElement;
           if (footerBox && footerBox !== modalContainer) {
-            footerBox.classList.add('tgka-v602-settlement-footer');
+            footerBox.classList.add('tgka-v603-settlement-footer');
             var prevList = footerBox.previousElementSibling;
-            if (prevList) prevList.classList.add('tgka-v602-settlement-scroll');
+            if (prevList) prevList.classList.add('tgka-v603-settlement-scroll');
           }
         }
       }
